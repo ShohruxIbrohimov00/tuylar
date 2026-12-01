@@ -13,9 +13,10 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 | Qism | Holat |
 |---|---|
 | Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
-| Backend (MVP: bosqich A + B) | ✅ Yozilgan, bazaga ulangan, 40/40 test o'tadi |
+| Backend (MVP: bosqich A + B) + marketplace (E1–E3) | ✅ Yozilgan, bazaga ulangan, 49/49 test o'tadi |
 | Frontend | ✅ MVP (0–11-bosqichlar) yozilgan; asosiy va tahrirlash/o'chirish oqimlari brauzerda haqiqiy backend bilan tekshirilgan (8-bo'lim) |
-| Marketplace (vendorlar, to'yxonalar katalogi, sharhlar), admin panel, Telegram bot, to'lovlar | ❌ Backendda yo'q — keyingi bosqichlar (E, F) |
+| Marketplace (katalog, vendor kabineti, so'rov/sharh/sevimlilar), admin panel | ✅ Backend (E1–E3) va frontend (E4–E5) yozilgan, brauzerda tekshirilgan |
+| Telegram bot, o'tirish rejasi, to'lovlar (Click/Payme), to'yga vendor biriktirish (`wedding_vendors`) | ❌ Yo'q — bosqich F |
 | Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
 
 ### Boshqa qurilmadan (uydan, telefondan) davom etish
@@ -160,8 +161,10 @@ Konvensiyalar:
 | invitations | `invitation_templates` (theme, default_blocks JSONB), `invitation_sites` (wedding_id unique, slug unique, blocks JSONB), `invitation_views` |
 | notifications, audit | `notifications` (type, payload JSONB, read_at), `audit_logs` |
 
-Arxitekturada bor, lekin **jadvali yo'q**: `vendors`, `venue_details`, `venue_halls`, `vendor_*`, `reviews`, `favorites`,
-`inquiries`, `wedding_vendors` (marketplace bosqichi).
+Marketplace jadvallari (migratsiyalar `fcbf215ea739`, `4887f8170892`): `vendors` (status draft/pending/active/rejected/suspended, `owner_user_id` unique —
+bitta foydalanuvchi bitta profil), `venue_details` (1:1, faqat `category.kind='venue'`), `venue_halls`, `vendor_features`, `vendor_services`
+(paketlar), `vendor_portfolio`, `vendor_busy_dates`, `reviews` (unique vendor+author, status pending/published/rejected), `favorites`, `inquiries`.
+Hali **yo'q**: `wedding_vendors`, `review_media` (sharhga rasm).
 
 ---
 
@@ -194,7 +197,26 @@ Arxitekturada bor, lekin **jadvali yo'q**: `vendors`, `venue_details`, `venue_ha
 | `GET /public/invitations/{slug}?g={token}`, `POST /public/invitations/{slug}/rsvp` | public |
 | `GET /health`, `GET /ready` (prefikssiz) | public |
 
-`...` = `/weddings/{weddingId}`. Aniq sxemalar — OpenAPI (`/api/v1/openapi.json`, 56 path, 119 sxema).
+`...` = `/weddings/{weddingId}`. Aniq sxemalar — OpenAPI (`/api/v1/openapi.json`).
+
+**Marketplace API** (E1–E3):
+
+| Endpoint | Ruxsat |
+|---|---|
+| `GET /vendors` (filtrlar: `category` slug, `regionId`, `districtId`, `priceMax`, `capacity`, `venueTypeId`, `featureIds` (takroriy), `homeVisit`, `date`, `q`, `minRating`, `sort=rating/price_asc/price_desc/new/popular`, `page`, `pageSize`), `GET /vendors/{slug}`, `GET /vendors/{slug}/availability?month=YYYY-MM`, `GET /vendors/{slug}/reviews` | public (faqat `active`) |
+| `POST /vendors/{slug}/inquiries` (telefon 3/kun, IP 20/kun) | public (token bo'lsa foydalanuvchiga bog'lanadi) |
+| `POST /vendors/{slug}/reviews`, `GET /vendors/{slug}/reviews/mine`, `GET/PUT/DELETE /me/favorites[...]`, `GET /me/favorites/ids`, `GET /me/inquiries` | user |
+| `POST/GET/PATCH /me/vendor`, `POST /me/vendor/submit`, `PUT /me/vendor/features`, `PUT /me/vendor/venue`, `POST/PUT/DELETE /me/vendor/halls[/{id}]`, `POST/PATCH/DELETE /me/vendor/services[/{id}]`, `POST/DELETE /me/vendor/portfolio[/{id}]`, `PUT /me/vendor/busy-dates`, `GET /me/vendor/inquiries`, `PATCH /me/vendor/inquiries/{id}`, `GET /me/vendor/reviews`, `POST /me/vendor/reviews/{id}/reply`, `GET /me/vendor/stats` | user (o'z profili) |
+| `GET /admin/stats`, `GET /admin/users` | `audit:read` / `users:read` (moderator, admin) |
+| `PATCH /admin/users/{id}` (rol, `isActive`) | `users:manage` (faqat admin; o'zini o'zgartirib bo'lmaydi) |
+| `GET /admin/vendors[/{id}]`, `POST .../approve`, `.../reject {reason}`, `.../suspend {reason}`, `PATCH .../flags` | `vendors:moderate` |
+| `GET /admin/reviews?status`, `POST /admin/reviews/{id}/approve|reject`, `GET /admin/audit-logs` | `reviews:moderate` / `audit:read` |
+
+Biznes qoidalari: vendor profili yaratilganda foydalanuvchi roli `couple` → `vendor`. Yuborish (`submit`) uchun majburiy: tavsif, telefon, viloyat,
+kamida 1 rasm (to'yxona uchun joy turi va maksimal sig'im ham); aks holda 422 `VENDOR_INCOMPLETE` (`details=[{field}]`). Faqat `active` ommaviy;
+moderatsiyadan keyin tahrirlar darhol saqlanadi (qayta moderatsiya yo'q). Reyting faqat `published` sharhlardan; sharh tasdiqlanganda qayta
+hisoblanadi. Xabarnomalar: `inquiry_received`, `vendor_approved/rejected/suspended`, `review_published`. Birinchi admin: `python -m app.cli set-role +998... admin`.
+Admin: spravochniklar (kategoriya, hudud, shablon) CRUD **yo'q** — hali faqat `seed.py`.
 
 ### Frontend uchun shartnoma qoidalari (✅ kodda tekshirilgan)
 - **JSON kalitlari camelCase**, query parametrlar ham camelCase (`pageSize`, `groupId`, `unreadOnly`). Backend kirishda snake_case'ni ham qabul qiladi (`populate_by_name`), lekin **query parametrlarda faqat camelCase alias ishlaydi**.
@@ -319,7 +341,17 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   bilan cheklash, taklifni bekor qilish, o'zini to'ydan chiqarish, galereya ko'p rasm va hikoya rasmi, `PATCH` da `null` bilan maydon tozalash
   (guruh/tomon bo'shatish), S3 saqlash. Audio fayl mazmuni backendda tekshirilmaydi (faqat MIME va hajm).
 
-Marketplace sahifalari — backend bosqichi E bajarilgach.
+- [x] E4. Katalog (`/katalog`, `/katalog/[slug]`, `/sevimlilar`, `/sorovlarim`): fayllar `app/(hisob)/(sayt)/…`, `components/market/*`, `components/layout/site-header.tsx`,
+  `lib/api/market.ts`; matnlar `site.*`, `catalog.*`, `vendor.*`, `personal.*`. Katalog ochiq (sessiya tiklanadi, lekin kirish talab qilinmaydi); filtrlar sheet'da,
+  kategoriya URL'da (`?category=`). Vendor sahifasi: galereya, qulayliklar, zallar, paketlar, bandlik kalendari (band kun rang + "band" belgisi), sharhlar, so'rov formasi, sevimli yurakcha.
+- [x] E5. Vendor kabineti (`/biznes`) va admin (`/admin`): `(shaxsiy)/biznes/*` (profil, zal, paketlar, rasmlar, band kunlar, so'rovlar, sharhlar, holat banneri),
+  `(shaxsiy)/admin/*` (umumiy, vendorlar, sharhlar, foydalanuvchilar, tarix); `lib/api/business.ts`, `lib/api/admin.ts`; matnlar `biz.*`, `admin.*`.
+  ✅ Brauzerda haqiqiy backend bilan tekshirilgan (2026-12-01, telefon o'lchami + admin 1100px): katalog (filtr: kategoriya, qidiruv, sig'im, band sana), vendor sahifasi,
+  bandlik kalendari, so'rov (mehmon), sevimli (kirmagan → kirish → qo'shish), sharh yozish, vendor profil yaratish/to'ldirish/rasm/paket/band kun/yuborish, admin ruxsati
+  (oddiy foydalanuvchi ko'rmaydi), tasdiqlash, belgi (verified), rad etish (sabab majburiy, vendor ko'radi), sharh moderatsiyasi → vendor javobi, foydalanuvchilar ro'yxati, audit tarixi.
+  ⚠️ Tekshirilmagan: ruscha katalog/kabinet/admin ekranlari, planshet o'lchami, zal qo'shish/tahrirlash (to'yxona vendori kabineti), vendor sahifasida zallar ko'rinishi (ma'lumot bilan skript orqali tekshirilgan, UI emas),
+  admin: to'xtatish va foydalanuvchi rolini/blokini UI orqali o'zgartirish, moderator roli ko'rinishi, sevimlilar sahifalash, katalogda 12 dan ortiq natija (sahifalash).
+  Ma'lum cheklov: vendor sahifasining `<title>` umumiy (SSR'da fetch qilinmaydi); xarita tanlagich yo'q (koordinata qo'lda); sharhga rasm yo'q; vendorni to'y budjetiga biriktirish yo'q.
 
 ### API va i18n qanday ishlaydi
 - Tiplar: `npm run api:types` (backend 8100 da ishlab tursin) → `src/lib/api/schema.d.ts` (qo'lda tahrirlanmaydi).

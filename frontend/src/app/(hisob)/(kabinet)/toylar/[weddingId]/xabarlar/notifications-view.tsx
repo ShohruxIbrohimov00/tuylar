@@ -59,6 +59,13 @@ export function NotificationsView() {
         href: weddingId ? `/toylar/${weddingId}/mehmonlar` : null,
       };
     }
+    if (n.type === "inquiry_received") {
+      return { icon: Bell, text: t("inquiryReceived", { name: str(p.name) || "—" }), href: "/biznes" };
+    }
+    if (n.type === "vendor_approved") return { icon: CircleCheckBig, text: t("vendorApproved"), href: "/biznes" };
+    if (n.type === "vendor_rejected") return { icon: Bell, text: t("vendorRejected", { reason: str(p.reason) }), href: "/biznes" };
+    if (n.type === "vendor_suspended") return { icon: Bell, text: t("vendorSuspended", { reason: str(p.reason) }), href: "/biznes" };
+    if (n.type === "review_published") return { icon: Bell, text: t("reviewPublished", { rating: num(p.rating) }), href: "/biznes" };
     return { icon: Bell, text: t("unknown"), href: null };
   }
 

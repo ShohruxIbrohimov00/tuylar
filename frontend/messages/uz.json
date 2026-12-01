@@ -25,7 +25,8 @@
     "titleStart": "Toʻyingizni oson",
     "titleAccent": "rejalashtiring",
     "subtitle": "Xarajatlar, mehmonlar roʻyxati va elektron taklifnoma bir joyda.",
-    "start": "Boshlash"
+    "start": "Boshlash",
+    "catalog": "Katalogni koʻrish"
   },
   "auth": {
     "phoneTitle": "Telefon raqamingiz",
@@ -489,7 +490,12 @@
     "memberJoined": "{name} toʻyga qoʻshildi ({role}).",
     "rsvpReceived": "{name}: {status}.",
     "rsvpPeople": "{name}: {status}, {count} kishi.",
-    "unknown": "Yangi xabar."
+    "unknown": "Yangi xabar.",
+    "inquiryReceived": "{name} sizga soʻrov yubordi.",
+    "vendorApproved": "Profilingiz tasdiqlandi va katalogda koʻrinadi.",
+    "vendorRejected": "Profilingiz rad etildi: {reason}",
+    "vendorSuspended": "Profilingiz toʻxtatildi: {reason}",
+    "reviewPublished": "Sizga yangi sharh qoʻshildi ({rating}/5)."
   },
   "invitation": {
     "title": "Taklifnoma",
@@ -773,5 +779,251 @@
     "inqSent": "Yuborilgan: {date}",
     "prev": "Oldingi",
     "next": "Keyingi"
+  },
+  "biz": {
+    "title": "Biznes kabineti",
+    "hint": "Toʻyxona yoki xizmat profilingizni boshqaring",
+    "onboardTitle": "Xizmat koʻrsatuvchi profilini yarating",
+    "onboardText": "Profil katalogda mijozlarga koʻrinadi. Avval asosiy maʼlumotni yozing, qolganini keyin toʻldirasiz. Eʼlon qilishdan oldin moderator tekshiradi.",
+    "category": "Nima bilan shugʻullanasiz",
+    "categoryPh": "Kategoriyani tanlang",
+    "name": "Nomi",
+    "namePh": "Masalan: Oqsaroy toʻyxonasi",
+    "create": "Profil yaratish",
+    "creating": "Yaratilmoqda...",
+    "needCategory": "Kategoriyani tanlang.",
+    "needName": "Nomini yozing (kamida 2 harf).",
+    "status": {
+      "draft": "Qoralama",
+      "pending": "Tekshiruvda",
+      "active": "Katalogda",
+      "rejected": "Rad etilgan",
+      "suspended": "Toʻxtatilgan"
+    },
+    "statusText": {
+      "draft": "Profil hali katalogda koʻrinmaydi. Majburiy maydonlarni toʻldirib, tekshiruvga yuboring.",
+      "pending": "Moderator profilingizni tekshiryapti. Odatda bir necha soat ichida.",
+      "active": "Profilingiz katalogda koʻrinadi. Oʻzgartirishlar darhol saqlanadi.",
+      "rejected": "Profil rad etildi. Sababni tuzatib, qayta yuboring.",
+      "suspended": "Profil vaqtincha katalogdan olib tashlangan."
+    },
+    "reason": "Sabab: {text}",
+    "submit": "Tekshiruvga yuborish",
+    "submitting": "Yuborilmoqda...",
+    "viewPublic": "Katalogdagi sahifani koʻrish",
+    "missingTitle": "Toʻldirilishi kerak:",
+    "missing": {
+      "description": "Tavsif",
+      "phone": "Telefon",
+      "regionId": "Viloyat",
+      "portfolio": "Kamida 1 ta rasm",
+      "venueTypeId": "Joy turi",
+      "capacityMax": "Eng koʻp sigʻim"
+    },
+    "stats": {
+      "views": "Koʻrishlar",
+      "favorites": "Sevimlilar",
+      "inquiries": "Yangi soʻrovlar",
+      "rating": "Reyting"
+    },
+    "noRating": "Hali yoʻq",
+    "tabs": {
+      "profile": "Profil",
+      "venue": "Zal",
+      "services": "Paketlar",
+      "photos": "Rasmlar",
+      "busy": "Band kunlar",
+      "inquiries": "Soʻrovlar",
+      "reviews": "Sharhlar"
+    },
+    "save": "Saqlash",
+    "saved": "Saqlandi",
+    "p": {
+      "name": "Nomi",
+      "descUz": "Tavsif (oʻzbekcha)",
+      "descRu": "Tavsif (ruscha, shart emas)",
+      "descHint": "Ruscha yozilmasa, oʻzbekcha matn koʻrsatiladi.",
+      "region": "Viloyat",
+      "regionPh": "Viloyatni tanlang",
+      "district": "Tuman",
+      "districtPh": "Tumanni tanlang",
+      "address": "Manzil",
+      "phone": "Telefon",
+      "telegram": "Telegram (username)",
+      "instagram": "Instagram (username)",
+      "priceFrom": "Narxi shundan boshlanadi",
+      "priceTo": "Narxi shundan oshmaydi",
+      "homeVisit": "Uyga boradi",
+      "features": "Qulayliklar",
+      "coords": "Xarita koordinatalari (shart emas)",
+      "lat": "Kenglik",
+      "lng": "Uzunlik",
+      "priceOrder": "Yuqori narx pastkisidan kichik boʻlmasin."
+    },
+    "v": {
+      "title": "Toʻyxona maʼlumoti",
+      "type": "Joy turi",
+      "typePh": "Turini tanlang",
+      "capMin": "Eng kam sigʻim",
+      "capMax": "Eng koʻp sigʻim",
+      "perPerson": "Kishi boshiga narx (dan)",
+      "parking": "Avtoturargoh oʻrinlari",
+      "halls": "Zallar",
+      "hallsHint": "Bir nechta zal boʻlsa, har birini alohida yozing.",
+      "hallAdd": "Zal qoʻshish",
+      "hallEdit": "Zalni tahrirlash",
+      "hallName": "Zal nomi",
+      "hallPrice": "Kishi boshiga narx",
+      "hallDelete": "Zalni oʻchirish",
+      "needHall": "Zal nomini yozing.",
+      "capRange": "Eng kami eng kopidan katta boʻlmasin.",
+      "empty": "Zallar yoʻq."
+    },
+    "s": {
+      "title": "Narxlar va paketlar",
+      "hint": "Mijoz nima olishi va qancha turishini yozing.",
+      "add": "Paket qoʻshish",
+      "edit": "Paketni tahrirlash",
+      "nameUz": "Nomi (oʻzbekcha)",
+      "nameRu": "Nomi (ruscha, shart emas)",
+      "descUz": "Tavsif (oʻzbekcha)",
+      "descRu": "Tavsif (ruscha, shart emas)",
+      "price": "Narxi",
+      "unit": "Qanday hisoblanadi",
+      "active": "Katalogda koʻrsatilsin",
+      "hidden": "Yashirin",
+      "delete": "Paketni oʻchirish",
+      "needName": "Paket nomini yozing.",
+      "empty": "Paketlar yoʻq."
+    },
+    "ph": {
+      "title": "Rasmlar",
+      "hint": "Eng yaxshi ishlaringizni qoʻying. Birinchi rasm katalogda muqova boʻladi.",
+      "add": "Rasm qoʻshish",
+      "uploading": "Yuklanmoqda...",
+      "failed": "Rasmni yuklab boʻlmadi. JPG, PNG yoki WEBP, 10 MB gacha.",
+      "remove": "Rasmni olib tashlash",
+      "cover": "Muqova qilish",
+      "isCover": "Muqova",
+      "empty": "Hali rasm yoʻq.",
+      "max": "Eng koʻpi bilan 40 ta."
+    },
+    "b": {
+      "title": "Band kunlar",
+      "hint": "Band kunni bosing: mijozlar katalogda shu kunni band deb koʻradi va sana boʻyicha qidirganda sizni topmaydi.",
+      "busy": "band",
+      "free": "boʻsh",
+      "saving": "Saqlanmoqda..."
+    },
+    "i": {
+      "title": "Kelgan soʻrovlar",
+      "all": "Hammasi",
+      "empty": "Soʻrovlar yoʻq.",
+      "date": "Toʻy sanasi: {date}",
+      "guests": "{count} kishi",
+      "via": "Bogʻlanish: {channel}",
+      "call": "Qoʻngʻiroq: {phone}",
+      "status": {
+        "new": "Yangi",
+        "viewed": "Koʻrilgan",
+        "replied": "Javob berilgan",
+        "won": "Kelishilgan",
+        "lost": "Kelishilmagan"
+      },
+      "changeStatus": "Holatni oʻzgartirish: {name}",
+      "at": "Kelgan: {date}"
+    },
+    "r": {
+      "title": "Sharhlar",
+      "empty": "Hali eʼlon qilingan sharh yoʻq.",
+      "reply": "Javob yozish",
+      "replyPh": "Mijozga javobingiz",
+      "send": "Javobni yuborish",
+      "yourReply": "Sizning javobingiz",
+      "pending": "Tekshiruvdagi sharhlar: {count}"
+    }
+  },
+  "admin": {
+    "title": "Admin panel",
+    "hint": "Moderatsiya va boshqaruv",
+    "noAccess": "Bu boʻlim faqat moderator va administratorlar uchun.",
+    "tabs": {
+      "stats": "Umumiy",
+      "vendors": "Vendorlar",
+      "reviews": "Sharhlar",
+      "users": "Foydalanuvchilar",
+      "audit": "Tarix"
+    },
+    "stat": {
+      "users": "Foydalanuvchilar",
+      "weddings": "Toʻylar",
+      "inquiries": "Soʻrovlar",
+      "reviewsPending": "Tekshiruvdagi sharhlar",
+      "invitations": "Eʼlon qilingan taklifnomalar",
+      "vendorsActive": "Katalogdagi vendorlar",
+      "vendorsPending": "Tekshiruv kutayotgan",
+      "byRole": "Rollar boʻyicha",
+      "byStatus": "Vendorlar holati boʻyicha"
+    },
+    "role": {
+      "couple": "Juftlik",
+      "vendor": "Vendor",
+      "moderator": "Moderator",
+      "admin": "Administrator"
+    },
+    "vendors": {
+      "all": "Hammasi",
+      "search": "Nomi boʻyicha qidirish",
+      "empty": "Vendorlar yoʻq.",
+      "owner": "Egasi: {phone}",
+      "open": "Batafsil",
+      "approve": "Tasdiqlash",
+      "reject": "Rad etish",
+      "suspend": "Toʻxtatish",
+      "verify": "Tasdiqlangan belgisi",
+      "pro": "PRO belgisi",
+      "reasonTitle": "Sababni yozing",
+      "reasonText": "Vendor bu sababni oʻz kabinetida koʻradi.",
+      "reasonLabel": "Sabab",
+      "reasonPh": "Masalan: rasmlar sifatsiz",
+      "reasonNeed": "Sababni yozing (kamida 3 harf).",
+      "confirm": "Tasdiqlash",
+      "cancel": "Bekor qilish",
+      "detail": "Profil maʼlumoti",
+      "view": "Katalogdagi sahifa",
+      "missing": "Toʻldirilmagan:",
+      "photos": "Rasmlar: {count}",
+      "services": "Paketlar: {count}"
+    },
+    "reviews": {
+      "empty": "Tekshiruvda sharh yoʻq.",
+      "about": "{vendor} haqida",
+      "approve": "Eʼlon qilish",
+      "reject": "Rad etish",
+      "status": {
+        "pending": "Kutilmoqda",
+        "published": "Eʼlon qilingan",
+        "rejected": "Rad etilgan"
+      }
+    },
+    "users": {
+      "search": "Telefon yoki ism boʻyicha qidirish",
+      "allRoles": "Hamma rol",
+      "blocked": "Bloklangan",
+      "block": "Bloklash: {name}",
+      "unblock": "Blokdan chiqarish: {name}",
+      "role": "Rol: {name}",
+      "empty": "Foydalanuvchilar topilmadi.",
+      "joined": "Qoʻshilgan: {date}",
+      "unnamed": "Nomsiz",
+      "self": "Siz",
+      "blockBtn": "Bloklash",
+      "unblockBtn": "Blokdan chiqarish"
+    },
+    "audit": {
+      "empty": "Yozuvlar yoʻq.",
+      "by": "Kim: {name}",
+      "system": "tizim"
+    }
   }
 }
