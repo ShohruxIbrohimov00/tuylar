@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Copy, Minus, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
@@ -194,7 +195,7 @@ function GuestForm({
               {t("group")}
             </FieldLabel>
             <Select value={groupId} onValueChange={setGroupId}>
-              <SelectTrigger id="g-group" className="h-12 w-full">
+              <SelectTrigger id="g-group" className="h-12! rounded-full bg-card px-4 text-base w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -212,7 +213,7 @@ function GuestForm({
               {t("side")}
             </FieldLabel>
             <Select value={side} onValueChange={setSide}>
-              <SelectTrigger id="g-side" className="h-12 w-full">
+              <SelectTrigger id="g-side" className="h-12! rounded-full bg-card px-4 text-base w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -288,7 +289,7 @@ function RsvpSection({ weddingId, guest, readOnly }: { weddingId: string; guest:
             <Field>
               <FieldLabel htmlFor="rsvp-people">{t("rsvpPeople")}</FieldLabel>
               <Select value={String(people)} onValueChange={(v) => setPeople(Number(v))}>
-                <SelectTrigger id="rsvp-people" className="h-12 w-full">
+                <SelectTrigger id="rsvp-people" className="h-12! rounded-full bg-card px-4 text-base w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -376,7 +377,16 @@ function LinkSection({ weddingId, guest, readOnly }: { weddingId: string; guest:
           {errorText(link.error)}
         </p>
       )}
-      {link.data && (
+      {link.data && /\/i\/-(\?|$)/.test(link.data.url) && (
+        // Taklifnoma yaratilmagan: backend "/i/-?g=..." beradi, bu havola ishlamaydi
+        <div className="space-y-2 rounded-2xl bg-warning-soft px-4 py-3">
+          <p className="font-semibold text-warning">{t("noInvitation")}</p>
+          <Button asChild variant="secondary" size="sm">
+            <Link href={`/toylar/${weddingId}/taklifnoma`}>{t("noInvitationGo")}</Link>
+          </Button>
+        </div>
+      )}
+      {link.data && !/\/i\/-(\?|$)/.test(link.data.url) && (
         <>
           {!link.data.invitationPublished && (
             <p className="rounded-2xl bg-warning-soft px-4 py-3 font-semibold text-warning">{t("linkNotPublished")}</p>

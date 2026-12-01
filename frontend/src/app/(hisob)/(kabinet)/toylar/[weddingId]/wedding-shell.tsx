@@ -17,7 +17,7 @@ import { saveLastWedding } from "@/lib/last-wedding";
 import { useErrorText } from "@/lib/use-error-text";
 
 /** Tayyor boʻlimlar. Yangi sahifa qoʻshilganda shu roʻyxatga yozilsa, menyuda yoqiladi. */
-const READY = ["", "xarajatlar", "mehmonlar", "ishlar", "reja", "yordamchilar", "xabarlar", "toy", "sozlamalar"] as const;
+const READY = ["", "xarajatlar", "mehmonlar", "ishlar", "reja", "taklifnoma", "yordamchilar", "xabarlar", "toy", "sozlamalar"] as const;
 
 export function WeddingShell({ children }: { children: React.ReactNode }) {
   const { weddingId } = useParams<{ weddingId: string }>();

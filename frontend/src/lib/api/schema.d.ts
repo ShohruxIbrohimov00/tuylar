@@ -1846,6 +1846,8 @@ export interface components {
             slug: string;
             /** Ispreview */
             isPreview: boolean;
+            /** Locale */
+            locale: string;
             /** Theme */
             theme: Record<string, never>;
             /** Blocks */
@@ -2081,6 +2083,10 @@ export interface components {
             blocks: (components["schemas"]["CoverBlock"] | components["schemas"]["CountdownBlock"] | components["schemas"]["StoryBlock-Output"] | components["schemas"]["ScheduleBlock-Output"] | components["schemas"]["LocationBlock"] | components["schemas"]["GalleryBlock"] | components["schemas"]["DressCodeBlock"] | components["schemas"]["RsvpBlock"] | components["schemas"]["GiftsBlock"] | components["schemas"]["ContactsBlock-Output"] | components["schemas"]["VideoBlock"] | components["schemas"]["CustomTextBlock"])[];
             coverMedia: components["schemas"]["MediaOut"] | null;
             musicMedia: components["schemas"]["MediaOut"] | null;
+            /** Media */
+            media: {
+                [key: string]: components["schemas"]["MediaOut"];
+            };
             /** Rsvpenabled */
             rsvpEnabled: boolean;
             /** Rsvpdeadline */

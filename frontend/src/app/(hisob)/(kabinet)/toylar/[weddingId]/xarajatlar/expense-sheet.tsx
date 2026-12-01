@@ -164,7 +164,7 @@ function ExpenseForm({
                 {t("fieldCategory")}
               </FieldLabel>
               <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger id="exp-category" className="h-12 w-full">
+                <SelectTrigger id="exp-category" className="h-12! rounded-full bg-card px-4 text-base w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -453,7 +453,7 @@ function Payments({
                   {t("paymentMethod")}
                 </FieldLabel>
                 <Select value={method} onValueChange={setMethod}>
-                  <SelectTrigger id="pay-method" className="h-12 w-full">
+                  <SelectTrigger id="pay-method" className="h-12! rounded-full bg-card px-4 text-base w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

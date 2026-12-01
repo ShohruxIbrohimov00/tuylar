@@ -109,7 +109,7 @@ export function TeamView({ weddingId }: { weddingId: string }) {
                     onValueChange={(role) => changeRole.mutate({ userId: m.userId, role: role as Role })}
                     disabled={changeRole.isPending}
                   >
-                    <SelectTrigger aria-label={t("changeRole", { name })} className="h-11 w-full sm:w-64">
+                    <SelectTrigger aria-label={t("changeRole", { name })} className="h-12! rounded-full bg-card px-4 text-base w-full sm:w-64">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -234,7 +234,7 @@ function InviteForm({ weddingId }: { weddingId: string }) {
             {t("inviteRole")}
           </FieldLabel>
           <Select value={role} onValueChange={(v) => setRole(v as (typeof INVITE_ROLES)[number])}>
-            <SelectTrigger id="inv-role" className="h-12 w-full">
+            <SelectTrigger id="inv-role" className="h-12! rounded-full bg-card px-4 text-base w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

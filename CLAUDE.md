@@ -14,7 +14,7 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 |---|---|
 | Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
 | Backend (MVP: bosqich A + B) | ✅ Yozilgan, bazaga ulangan, 40/40 test o'tadi |
-| Frontend | 🟡 Qaytadan yozilmoqda: 0–3-bosqich tayyor; 4-bosqich (to'ylar, bosh sahifa) yozilgan, tekshiruvi tugallanmagan (8-bo'lim) |
+| Frontend | 🟡 0–10-bosqichlar yozilgan va brauzerda asosiy oqimlar tekshirilgan; 11-bosqich (sayqal) qoldi (8-bo'lim) |
 | Marketplace (vendorlar, to'yxonalar katalogi, sharhlar), admin panel, Telegram bot, to'lovlar | ❌ Backendda yo'q — keyingi bosqichlar (E, F) |
 | Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
 
@@ -24,6 +24,10 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 - Bulutli (yangi) muhitda `.env`, `.venv`, `node_modules` va baza **yo'q** (git'ga kirmaydi). Frontend: `cd frontend; npm install`,
   so'ng `npm run lint`, `npm run typecheck`, `npm run build` — bular backend'siz ishlaydi. Backend va brauzer sinovi uchun
   PostgreSQL kerak, `backend/.env` esa `.env.example` asosida yaratiladi. Sinab bo'lmagan narsani "tekshirilgan" demang.
+- Bulutli muhitda to'liq sinash mumkin (✅ 2026-12-01 qilingan): PostgreSQL 16 va Chromium bor. `service postgresql start`, `tuylar`/`tuylar_test`
+  bazalari, `python3 -m venv` + `pip install -r requirements-dev.txt`, `DATABASE_URL`/`SECRET_KEY` ni muhit o'zgaruvchisi qilib `alembic upgrade head`,
+  `python -m app.seed`, `python dev.py` (8100), `npm run dev` (3100, `NEXT_PUBLIC_API_URL=http://localhost:8100`), Playwright (`require('playwright')`).
+  OTP kodi backend logida (`DEV OTP`). Eslatma: OTP IP limiti 20/soat (xotirada) — ko'p sinovda backendni qayta ishga tushiring.
 - 3-bo'limdagi portlar, yo'llar va `.env` holati faqat foydalanuvchining ofis kompyuteriga tegishli.
 
 ### Tasdiqlangan qarorlar (foydalanuvchi bilan kelishilgan)
@@ -36,8 +40,7 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
   (suzuvchi ko'k menyu), planshet va kompyuterda admin panel kabi chap menyu. Urbanist shrifti, Lucide ikonkalar, shadcn/ui keng.
   Talab: sodda, O'zbekiston sharoitida tushunarli, chiroyli.
 - Eski frontend yangisi bilan almashtirildi. Lokal portlar: backend 8100, frontend 3100.
-- Backendga ikkita qo'shimcha javob maydoni tasdiqlangan (hali qilinmagan): `PublicInvitationOut.locale` (ommaviy sahifadan oldin) va
-  `SiteOut.media` lug'ati (konstruktordan oldin). Biznes mantiq va baza o'zgarmaydi; testlari bilan qo'shiladi.
+- Backendga ikkita qo'shimcha javob maydoni qo'shildi (✅ 40/40 test): `PublicInvitationOut.locale` va `SiteOut.media`.
 
 ---
 
@@ -278,29 +281,36 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
     xatolari, to'y yaratish, bosh sahifa, ishni bajarildi qilish va bekor qilish, "Yana" menyusi, tahrirlab saqlash, "To'yim".
   - **Tekshirilmagan (keyingi ish):** kompyuter/planshet ko'rinishi, rus tili, to'yni o'chirish, begona/yo'q to'y (404 ekrani),
     `viewer` roli (faqat ko'rish), `/toylar` ro'yxati ko'rinishi.
-- [x] 5. Budjet (`/toylar/[id]/xarajatlar`) va 6. Ishlar (`/ishlar`) va toʻy kuni rejasi (`/reja`) — **kod yozilgan, lint/typecheck/build o'tgan.**
-  Fayllar: `lib/api/budget.ts`, `lib/api/plan.ts`, sahifalar shu nomli papkalarda; matnlar `budget.*`, `plan.*` (uz/ru).
-  **Brauzerda haqiqiy backend bilan tekshirilmagan** (bulutli muhitda baza/backend ko'tarilmagan): xarajat/to'lov/bo'lim/ish/tayming
-  yaratish-tahrirlash-o'chirish, `viewer` roli (faqat ko'rish), rus tili, kompyuter ko'rinishi. `PATCH` da `null` yuborilsa backend
-  maydonni tozalaydimi — tekshirilmagan.
-- [x] 7. Mehmonlar (`/toylar/[id]/mehmonlar`) — **kod yozilgan, lint/typecheck/build o'tgan; brauzerda tekshirilmagan.**
-  Fayllar: `lib/api/guests.ts`, `mehmonlar/{guests-view,guest-sheet,group-sheet,import-sheet}.tsx`; matnlar `guests.*`, `rsvp.*` (uz/ru).
-  Bor: statistika, qidiruv (300 ms debounce), RSVP va guruh filtri, sahifalash (20 ta), qo'shish/tahrirlash/o'chirish, guruhlar,
-  qo'lda RSVP (qo'yish/o'chirish), taklif havolasi + QR + nusxa olish, "yuborildi" belgisi, havolani qayta yaratish, CSV import/eksport.
-  **Tekshirilmagan:** CSV import (multipart `bodySerializer`) va eksport (`parseAs: "blob"`) haqiqiy backend bilan; `mark-sent` va
-  `regenerate-link` javob shakli; `PATCH` da `null` (guruh/tomonni tozalash); `rsvp-badge.tsx` endi tarjimali (`/dizayn` ham uz'da ishlaydi).
-  `ImportResultOut.errors` tipsiz — import xatolari ekranda ko'rsatilmaydi (faqat created/skipped).
-- [x] 10. `/join/[token]`, yordamchilar (`/toylar/[id]/yordamchilar`), xabarlar (`/toylar/[id]/xabarlar`) — **kod yozilgan,
-  lint/typecheck/build o'tgan; brauzerda tekshirilmagan.** Fayllar: `lib/api/team.ts`, `(hisob)/join/[token]/`, `yordamchilar/`, `xabarlar/`;
-  matnlar `team.*`, `join.*`, `notifications.*`, `shell.bell*`. Yuqori paneldagi qo'ng'iroqcha (>=768px) o'qilmaganlar sonini ko'rsatadi
-  (60 s da yangilanadi); telefonda "Yana" menyusidan "Xabarlar".
-  Bor: sherik taklif havolasi yaratish (rol, ixtiyoriy telefon), kutilayotgan takliflar va bekor qilish, a'zolar ro'yxati, rol o'zgartirish
-  (faqat owner), a'zoni chiqarish / o'zini chiqarish, taklifni qabul qilish (kirmagan bo'lsa `/kirish?next=/join/...`), xabarlar ro'yxati
-  (faqat `member_joined`, `rsvp_received` turlari), bittasini yoki hammasini o'qilgan qilish.
-  **Tekshirilmagan:** barcha oqim haqiqiy backend bilan; `phone` berilgan taklifni boshqa raqam qabul qilganda xato matni;
-  xabarlar sahifasi barcha to'ylar uchun umumiy (foydalanuvchi darajasida), har bir xabar o'z to'yiga olib boradi.
-  Yo'q: a'zo egasi boshqa to'yga o'tganda xabar href'i `viewer` bo'lsa ruxsat (404/403 ekrani chiqadi).
-- [ ] 8. Konstruktor. 9. `/i/[slug]` (avval backendga `SiteOut.media`, `PublicInvitationOut.locale` qo'shiladi). 11. Yakuniy sayqal.
+- [x] 5. Budjet (`/toylar/[id]/xarajatlar`) va 6. Ishlar (`/ishlar`), toʻy kuni rejasi (`/reja`).
+  Fayllar: `lib/api/budget.ts`, `lib/api/plan.ts`; matnlar `budget.*`, `plan.*` (uz/ru).
+  ✅ 2026-12-01 brauzerda (Playwright, haqiqiy backend, telefon o'lchami, uz) tekshirilgan: xarajat yaratish, to'lov qo'shish,
+  bo'lim qo'shish, ishlar ro'yxati/belgilash/yangi ish, reja tadbiri. Kompyuter o'lchami va rus tilida ekran rasmlari ko'rilgan.
+  ⚠️ Tekshirilmagan: tahrirlash/o'chirish tugmalari (xarajat, to'lov, bo'lim, ish, tadbir), `PATCH` da `null` yuborish.
+- [x] 7. Mehmonlar (`/toylar/[id]/mehmonlar`). Fayllar: `lib/api/guests.ts`, `mehmonlar/{guests-view,guest-sheet,group-sheet,import-sheet}.tsx`;
+  matnlar `guests.*`, `rsvp.*` (uz/ru); `rsvp-badge.tsx` endi tarjimali.
+  Bor: statistika, qidiruv (300 ms debounce), RSVP va guruh filtri, sahifalash (20), qo'shish/tahrirlash/o'chirish, guruhlar,
+  qo'lda RSVP, taklif havolasi + QR + nusxa, "yuborildi", havolani qayta yaratish, CSV import/eksport.
+  Taklifnoma yaratilmagan bo'lsa backend `/i/-?g=...` beradi — frontend buni aniqlab havolani yopadi.
+  ✅ Brauzerda tekshirilgan (2026-12-01): qo'shish, qo'lda RSVP, qidiruv, havola (taklifnomadan oldin va keyin), CSV import (2 ta) va eksport.
+  ⚠️ Tekshirilmagan: tahrirlash/o'chirish, `regenerate-link`, `mark-sent`, sahifalash (>20 mehmon). `ImportResultOut.errors` tipsiz — xato qatorlar ko'rsatilmaydi.
+- [x] 10. `/join/[token]`, yordamchilar (`/yordamchilar`), xabarlar (`/xabarlar`). Fayllar: `lib/api/team.ts`, `(hisob)/join/[token]/`;
+  matnlar `team.*`, `join.*`, `notifications.*`, `shell.bell*`. Qo'ng'iroqcha faqat >=768px yuqori panelda (60 s da yangilanadi); telefonda "Yana" menyusi.
+  ✅ Brauzerda tekshirilgan: taklif yaratish, kirmagan odam → `/kirish?next=/join/..` → qabul qilish, egaga `member_joined` xabari va mehmon
+  javobi xabari, rol o'zgartirish (owner), `viewer` faqat ko'radi (qo'shish tugmasi yo'q), a'zoni chiqarish → chiqarilgan odamga 404 ekrani.
+  ⚠️ Tekshirilmagan: telefon bilan cheklangan taklif (boshqa raqam qabul qilsa), taklifni bekor qilish, o'zini chiqarish.
+- [x] 8. Konstruktor (`/toylar/[id]/taklifnoma`) va 9. Ommaviy sahifa (`/i/[slug]`).
+  Backendga qo'shildi (+test, 40/40): `SiteOut.media` (blok rasmlari lug'ati, holati bilan) va `PublicInvitationOut.locale`.
+  Fayllar: `components/invitation/{invitation-view,rsvp-form,fonts,texts}.tsx` (ommaviy sahifa va konstruktor ko'rinishi umumiy),
+  `app/i/[slug]/`, `taklifnoma/{builder,editor,block-form,media-field}.tsx`, `lib/api/invitation.ts`; matnlar `invitation.*`.
+  Ommaviy sahifa matnlari taklifnoma tilida (`locale`), `components/invitation/texts.ts` da (next-intl emas); 8 ta shrift `next/font` bilan
+  (parametrlar literal bo'lishi shart). Ma'lumot faqat brauzerdan olinadi; sessiya tiklanmaydi. Mazmuni yo'q bloklar mehmonga ko'rsatilmaydi.
+  Konstruktor: shablon tanlash → bo'limlar (tartib, yashirish, qo'shish/o'chirish, 12 tur formalari, rasm yuklash) / dizayn (4 rang, 2 shrift,
+  shablonni almashtirish) / sozlamalar (slug, RSVP, muddat, o'chirish); jonli ko'rib chiqish (saqlamasdan); e'lon qilish/olib tashlash.
+  ✅ Brauzerda tekshirilgan: shablon → yaratish, bo'lim qo'shish/tahrirlash/saqlash, ko'rib chiqish, e'lon, ommaviy sahifa (mehmon tokeni bilan
+  salomlashish, RSVP yuborish va o'zgartirish, umumiy havolada forma yo'q, yo'q slug → "topilmadi"), muqova rasmini yuklash va ommaviy sahifada ko'rish.
+  ⚠️ Tekshirilmagan: musiqa (audio) yuklash (UI yo'q), galereya ko'p rasm, hikoya rasmi, slug o'zgartirish/band slug xatosi,
+  taklifnomani o'chirish, RSVP muddati o'tgan holat, rus tilidagi ommaviy sahifa, kompyuterda konstruktor tahrirlash.
+- [ ] 11. Yakuniy sayqal (`/dizayn` ni o'chirish, audio yuklash, a11y/ruscha tekshiruv, sinalmagan tugmalar).
 
 Marketplace sahifalari — backend bosqichi E bajarilgach.
 

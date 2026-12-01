@@ -97,7 +97,7 @@ export function GuestsView({ weddingId }: { weddingId: string }) {
               groups={groups.data}
               editable={editable}
               trigger={
-                <Button size="lg" variant="secondary">
+                <Button variant="secondary">
                   <FolderCog aria-hidden />
                   {t("groups")}
                 </Button>
@@ -107,14 +107,14 @@ export function GuestsView({ weddingId }: { weddingId: string }) {
               <ImportSheet
                 weddingId={weddingId}
                 trigger={
-                  <Button size="lg" variant="secondary">
+                  <Button variant="secondary">
                     <Upload aria-hidden />
                     {t("import")}
                   </Button>
                 }
               />
             )}
-            <Button size="lg" variant="secondary" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>
+            <Button variant="secondary" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>
               <Download aria-hidden />
               {t("export")}
             </Button>
