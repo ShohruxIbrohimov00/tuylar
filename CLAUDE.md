@@ -14,7 +14,7 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 |---|---|
 | Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
 | Backend (MVP: bosqich A + B) | ✅ Yozilgan, bazaga ulangan, 40/40 test o'tadi |
-| Frontend | 🟡 0–10-bosqichlar yozilgan va brauzerda asosiy oqimlar tekshirilgan; 11-bosqich (sayqal) qoldi (8-bo'lim) |
+| Frontend | ✅ MVP (0–11-bosqichlar) yozilgan; asosiy va tahrirlash/o'chirish oqimlari brauzerda haqiqiy backend bilan tekshirilgan (8-bo'lim) |
 | Marketplace (vendorlar, to'yxonalar katalogi, sharhlar), admin panel, Telegram bot, to'lovlar | ❌ Backendda yo'q — keyingi bosqichlar (E, F) |
 | Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
 
@@ -267,8 +267,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   Formalar `responsive-sheet.tsx` (telefonda pastdan, katta ekranda o'ngdan). Kirish ekranlari `hero-layout.tsx`.
 - Rasmlar: litsenziyali foto yo'q, `components/art/` da o'zimiz chizgan SVG. `art/cover.tsx` ga `src` berilsa haqiqiy foto chiqadi.
 - Eslatma: Windows'da shell orqali (sed) o'zgartirilgan CSS'ni dev server sezmasligi mumkin — serverni qayta ishga tushiring, kerak bo'lsa `.next` ni o'chiring.
-- `/dizayn` — faqat development'da ochiladigan namuna (production'da 404). Ma'lumoti `dizayn/namuna.ts` da; ilova sahifalari undan
-  foydalanmasin. Haqiqiy sahifalar tayyor bo'lgach `/dizayn` o'chiriladi.
+- `/dizayn` namuna sahifalari o'chirilgan (11-bosqich).
 
 ### Bosqichlar
 - [x] 0. Skelet, portlar, `launch.json`; CORS va refresh cookie brauzerda tekshirilgan.
@@ -310,7 +309,15 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   salomlashish, RSVP yuborish va o'zgartirish, umumiy havolada forma yo'q, yo'q slug → "topilmadi"), muqova rasmini yuklash va ommaviy sahifada ko'rish.
   ⚠️ Tekshirilmagan: musiqa (audio) yuklash (UI yo'q), galereya ko'p rasm, hikoya rasmi, slug o'zgartirish/band slug xatosi,
   taklifnomani o'chirish, RSVP muddati o'tgan holat, rus tilidagi ommaviy sahifa, kompyuterda konstruktor tahrirlash.
-- [ ] 11. Yakuniy sayqal (`/dizayn` ni o'chirish, audio yuklash, a11y/ruscha tekshiruv, sinalmagan tugmalar).
+- [x] 11. Yakuniy sayqal (2026-12-01): `/dizayn` namunasi o'chirildi; musiqa yuklash qo'shildi (konstruktor → Dizayn → Fon musiqasi;
+  mp3/m4a/aac/ogg, `lib/api/invitation.ts: uploadMedia`); haqiqiy xato topilib tuzatildi: mehmon va xarajat oynalari ochilgan paytdagi eski
+  nusxani ko'rsatardi (to'lov/"yuborildi"/javob yangilanmasdi) — endi ro'yxatdagi joriy nusxa olinadi.
+  ✅ Brauzerda tekshirilgan (haqiqiy backend): xarajat/to'lov/bo'lim/ish/tadbir/mehmon tahrirlash va o'chirish, mehmonlar sahifalash (25 ta, 2 sahifa),
+  `mark-sent`, `regenerate-link` (havola o'zgaradi), slug o'zgartirish va band slug xatosi, shrift o'zgartirish, taklifnomani o'chirish,
+  to'yni o'chirish → 404 ekrani, musiqa yuklash va ommaviy sahifada ko'rinishi, rus tilidagi to'y: ommaviy sahifa + RSVP, RSVP muddati o'tgan holat.
+  ⚠️ Tekshirilmagan: ekran o'qigich/klaviatura bilan to'liq sinov (a11y avtomatik tekshiruvi qilinmagan), planshet o'lchami, taklifni telefon
+  bilan cheklash, taklifni bekor qilish, o'zini to'ydan chiqarish, galereya ko'p rasm va hikoya rasmi, `PATCH` da `null` bilan maydon tozalash
+  (guruh/tomon bo'shatish), S3 saqlash. Audio fayl mazmuni backendda tekshirilmaydi (faqat MIME va hajm).
 
 Marketplace sahifalari — backend bosqichi E bajarilgach.
 
@@ -322,8 +329,7 @@ Marketplace sahifalari — backend bosqichi E bajarilgach.
 - `lib/api/hooks.ts` — React Query hooklari. Sessiya faqat `app/(hisob)/` guruhida tiklanadi; ommaviy `/i/...` bu guruhga kirmasin.
 - Kirishdan keyingi yo'l: `lib/safe-next.ts` (`DEFAULT_AFTER_LOGIN` = `/kabinet`). Shaxsiy sahifalar `app/(hisob)/(kabinet)/` da, `RequireAuth` bilan.
 - Matnlar: `messages/uz.json`, `ru.json` (yangi kalit ikkalasiga; yetishmasa typecheck xato beradi). Til `NEXT_LOCALE` cookie'da.
-  Namuna (`/dizayn`) va `nav-items.ts`, `rsvp-badge.tsx`, `money-field.tsx`, shadcn ichidagi "Yopish" hali faqat o'zbekcha —
-  haqiqiy sahifalarga ulanganda tarjimaga o'tkaziladi.
+  `nav-items.ts`, `rsvp-badge.tsx`, `money-field.tsx`, "Yopish" tarjimali.
 - `NEXT_PUBLIC_API_URL` — backend manzili (`/api/v1` siz), production build paytida majburiy.
 - Katta formalar React Hook Form + Zod (namuna: `components/wedding/`); kichiklari oddiy React state.
 

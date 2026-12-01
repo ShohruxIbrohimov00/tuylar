@@ -20,7 +20,7 @@ import { useDeleteSite, usePublishSite, useUpdateSite } from "@/lib/api/invitati
 import { canManage, useDashboard } from "@/lib/api/weddings";
 import { useErrorText } from "@/lib/use-error-text";
 import { BLOCK_TYPES, BlockForm, defaultData, type EditBlock } from "./block-form";
-import type { MediaMap } from "./media-field";
+import { MusicField, type MediaMap } from "./media-field";
 
 type Site = Schemas["SiteOut"];
 type Template = Schemas["TemplateOut"];
@@ -63,6 +63,7 @@ export function Editor({
   const [deadline, setDeadline] = useState(site.rsvpDeadline ?? "");
   const [templateId, setTemplateId] = useState(site.templateId);
   const [media, setMedia] = useState<MediaMap>(site.media);
+  const [music, setMusic] = useState<Schemas["MediaOut"] | null>(site.musicMedia);
   const [editing, setEditing] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -76,8 +77,9 @@ export function Editor({
       slug !== site.slug ||
       rsvpEnabled !== site.rsvpEnabled ||
       (deadline || null) !== site.rsvpDeadline ||
-      templateId !== site.templateId,
-    [blocks, overrides, slug, rsvpEnabled, deadline, templateId, site],
+      templateId !== site.templateId ||
+      (music?.id ?? null) !== (site.musicMedia?.id ?? null),
+    [blocks, overrides, slug, rsvpEnabled, deadline, templateId, music, site],
   );
 
   const activeTemplate = templates.find((x) => x.id === templateId) ?? template;
@@ -104,6 +106,7 @@ export function Editor({
         blocks: blocks as unknown as Schemas["SiteUpdate"]["blocks"],
         rsvpEnabled,
         rsvpDeadline: deadline || null,
+        musicMediaId: (music?.id ?? null) !== (site.musicMedia?.id ?? null) ? (music?.id ?? null) : undefined,
       },
       {
         onSuccess: (saved) => {
@@ -114,6 +117,7 @@ export function Editor({
           setRsvpEnabled(saved.rsvpEnabled);
           setDeadline(saved.rsvpDeadline ?? "");
           setTemplateId(saved.templateId);
+          setMusic(saved.musicMedia);
           setMedia((prev) => ({ ...prev, ...saved.media }));
           setSavedAt(true);
           setTimeout(() => setSavedAt(false), 2500);
@@ -134,7 +138,7 @@ export function Editor({
           Object.entries(media).map(([id, m]) => [id, { url: m.url, thumbUrl: m.thumbUrl ?? null, mediumUrl: m.mediumUrl ?? null, width: m.width ?? null, height: m.height ?? null }]),
         ),
         cover: null,
-        musicUrl: null,
+        musicUrl: music?.url ?? null,
         couple: { brideName: wedding.brideName, groomName: wedding.groomName },
         event: {
           date: wedding.eventDate, time: wedding.eventTime, venueName: wedding.venueName,
@@ -316,6 +320,11 @@ export function Editor({
                   {t(`design.${k}`)}
                 </label>
               ))}
+            </div>
+          </Panel>
+          <Panel title={t("music.title")}>
+            <div className="px-5 pb-5">
+              <MusicField media={music} onChange={setMusic} disabled={!editable} />
             </div>
           </Panel>
           <Panel title={t("design.fonts")}>

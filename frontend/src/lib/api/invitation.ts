@@ -82,11 +82,19 @@ export function useDeleteSite(weddingId: string) {
   });
 }
 
-/** Rasmni yuklaydi: ruxsat olish → faylni yuborish → tasdiqlash. Natija `ready` yoki `failed`. */
-export async function uploadImage(file: File): Promise<Schemas["MediaOut"]> {
+/** Brauzer ba'zan m4a ni "audio/x-m4a" deb beradi; backend "audio/mp4" kutadi */
+function normalizeMime(file: File): string {
+  if (/\.m4a$/i.test(file.name) || file.type === "audio/x-m4a") return "audio/mp4";
+  if (/\.mp3$/i.test(file.name) && !file.type) return "audio/mpeg";
+  return file.type;
+}
+
+/** Faylni yuklaydi: ruxsat olish → faylni yuborish → tasdiqlash. Natija `ready` yoki `failed`. */
+export async function uploadMedia(file: File, kind: "image" | "audio"): Promise<Schemas["MediaOut"]> {
+  const mime = normalizeMime(file);
   const created = await unwrap(
     api.POST("/api/v1/media/uploads", {
-      body: { kind: "image", mime: file.type, sizeBytes: file.size, filename: file.name.slice(0, 200) },
+      body: { kind, mime, sizeBytes: file.size, filename: file.name.slice(0, 200) },
     }),
   );
   const { url, method, headers } = created.upload;
@@ -94,3 +102,5 @@ export async function uploadImage(file: File): Promise<Schemas["MediaOut"]> {
   if (!put.ok) throw new ApiError(put.status, "UPLOAD_FAILED", "");
   return unwrap(api.POST("/api/v1/media/{media_id}/complete", { params: { path: { media_id: created.media.id } } }));
 }
+
+export const uploadImage = (file: File) => uploadMedia(file, "image");

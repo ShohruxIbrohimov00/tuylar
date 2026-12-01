@@ -335,7 +335,8 @@ export function BudgetView({ weddingId }: { weddingId: string }) {
 
       <ExpenseSheet
         weddingId={weddingId}
-        expense={sheet.expense}
+        // To'lov qo'shilganda oynadagi hisob yangilanishi uchun ro'yxatdagi joriy nusxa olinadi
+        expense={expenses.data.find((e) => e.id === sheet.expense?.id) ?? sheet.expense}
         categories={cats}
         defaultCategoryId={filter && filter !== UNCATEGORIZED ? filter : null}
         open={sheet.open}

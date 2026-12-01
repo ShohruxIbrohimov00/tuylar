@@ -292,7 +292,8 @@ export function GuestsView({ weddingId }: { weddingId: string }) {
 
       <GuestSheet
         weddingId={weddingId}
-        guest={sheet.guest}
+        // Oyna ochiq paytida yangilangan maʼlumot (javob, holat) koʻrinishi uchun roʻyxatdagi joriy nusxa olinadi
+        guest={list.items.find((g) => g.id === sheet.guest?.id) ?? sheet.guest}
         groups={groups.data}
         defaultGroupId={groupId}
         readOnly={!editable}

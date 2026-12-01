@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
-import { uploadImage } from "@/lib/api/invitation";
+import { uploadImage, uploadMedia } from "@/lib/api/invitation";
 
 export type MediaMap = Record<string, Schemas["MediaOut"]>;
 
@@ -139,6 +139,62 @@ export function MultiImageField({
         <ImagePlus aria-hidden />
         {pending ? t("uploading") : t("imageAdd")}
       </Button>
+      {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+/** Fon musiqasi (mp3, m4a, aac, ogg; 15 MB gacha) */
+export function MusicField({
+  media,
+  onChange,
+  disabled,
+}: {
+  media: Schemas["MediaOut"] | null;
+  onChange: (m: Schemas["MediaOut"] | null) => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations("invitation.music");
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div className="space-y-3">
+      <p className="text-muted-foreground">{t("hint")}</p>
+      {media && <audio controls src={media.url} className="w-full" />}
+      <input
+        ref={input}
+        type="file"
+        accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,.mp3,.m4a,.aac,.ogg"
+        className="sr-only"
+        aria-label={t("title")}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setPending(true);
+          setError("");
+          try {
+            const m = await uploadMedia(file, "audio");
+            if (m.status === "ready") onChange(m);
+            else setError(t("failed"));
+          } catch {
+            setError(t("failed"));
+          }
+          setPending(false);
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" disabled={pending || disabled} onClick={() => input.current?.click()}>
+          {pending ? t("uploading") : media ? t("change") : t("add")}
+        </Button>
+        {media && !disabled && (
+          <Button type="button" variant="ghost" className="text-destructive" onClick={() => onChange(null)}>
+            <Trash2 aria-hidden />
+            {t("remove")}
+          </Button>
+        )}
+      </div>
       {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
     </div>
   );

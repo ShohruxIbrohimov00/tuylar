@@ -598,6 +598,15 @@
       "role": "Kimligi (masalan: kelinning otasi)",
       "videoUrl": "Video havolasi (https://...)",
       "done": "Tayyor"
+    },
+    "music": {
+      "title": "Fon musiqasi",
+      "hint": "Mehmon sahifani ochganda oʻzi yoqib eshitishi mumkin. mp3, m4a, aac yoki ogg, 15 MB gacha.",
+      "add": "Musiqa tanlash",
+      "change": "Musiqani almashtirish",
+      "remove": "Musiqani olib tashlash",
+      "uploading": "Yuklanmoqda...",
+      "failed": "Musiqani yuklab boʻlmadi. mp3, m4a, aac yoki ogg, 15 MB gacha boʻlsin."
     }
   }
 }
