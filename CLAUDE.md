@@ -278,7 +278,11 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
     xatolari, to'y yaratish, bosh sahifa, ishni bajarildi qilish va bekor qilish, "Yana" menyusi, tahrirlab saqlash, "To'yim".
   - **Tekshirilmagan (keyingi ish):** kompyuter/planshet ko'rinishi, rus tili, to'yni o'chirish, begona/yo'q to'y (404 ekrani),
     `viewer` roli (faqat ko'rish), `/toylar` ro'yxati ko'rinishi.
-- [ ] 5. Budjet. 6. Vazifalar va tayming.
+- [x] 5. Budjet (`/toylar/[id]/xarajatlar`) va 6. Ishlar (`/ishlar`) va toʻy kuni rejasi (`/reja`) — **kod yozilgan, lint/typecheck/build o'tgan.**
+  Fayllar: `lib/api/budget.ts`, `lib/api/plan.ts`, sahifalar shu nomli papkalarda; matnlar `budget.*`, `plan.*` (uz/ru).
+  **Brauzerda haqiqiy backend bilan tekshirilmagan** (bulutli muhitda baza/backend ko'tarilmagan): xarajat/to'lov/bo'lim/ish/tayming
+  yaratish-tahrirlash-o'chirish, `viewer` roli (faqat ko'rish), rus tili, kompyuter ko'rinishi. `PATCH` da `null` yuborilsa backend
+  maydonni tozalaydimi — tekshirilmagan.
 - [ ] 7. Mehmonlar. 8. Konstruktor. 9. `/i/[slug]`. 10. `/join/[token]`, a'zolar, xabarnomalar. 11. Yakuniy sayqal.
 
 Marketplace sahifalari — backend bosqichi E bajarilgach.
