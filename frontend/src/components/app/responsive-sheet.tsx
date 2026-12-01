@@ -7,19 +7,23 @@ import { cn } from "@/lib/utils";
 /** Forma oynasi: telefonda pastdan, planshet va kompyuterda oʻng tomondan ochiladi. */
 export function ResponsiveSheet({
   trigger,
+  open,
+  onOpenChange,
   title,
   description,
   children,
 }: {
-  trigger: React.ReactNode;
+  trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   const isMobile = useIsMobile();
   return (
-    <Sheet>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         side={isMobile ? "bottom" : "right"}
         className={cn("overflow-y-auto", isMobile ? "max-h-[90dvh] rounded-t-3xl" : "w-full sm:max-w-md!")}
