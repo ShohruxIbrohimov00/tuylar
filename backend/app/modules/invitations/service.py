@@ -295,7 +295,8 @@ async def render_public(db: AsyncSession, site: InvitationSite, guest: Guest | N
         guest_out = PublicGuest(full_name=guest.full_name, max_party_size=guest.max_party_size,
                                 rsvp=RsvpOut.model_validate(rsvp) if rsvp else None)
     return PublicInvitationOut(
-        slug=site.slug, is_preview=is_preview, locale=wedding.locale, theme=merged_theme(template, site.theme_overrides),
+        slug=site.slug, is_preview=is_preview, locale=wedding.locale,
+        theme=merged_theme(template, site.theme_overrides),
         blocks=blocks,
         media={str(mid): _public_media(m) for mid, m in ready.items() if m.kind == MediaKind.image},
         cover=_public_media(cover) if cover else None,
