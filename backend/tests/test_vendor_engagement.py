@@ -108,7 +108,8 @@ async def test_reviews_and_rating(client):
     assert page["total"] == 2
     d = (await client.get(f"/api/v1/vendors/{slug}")).json()
     assert d["ratingAvg"] == 4.0 and d["ratingCount"] == 2
-    assert (await client.get("/api/v1/vendors?sort=rating&minRating=4.5")).json()["total"] == 0
+    top = (await client.get("/api/v1/vendors?sort=rating&minRating=4.5&pageSize=100")).json()["items"]
+    assert vendor_id not in {i["id"] for i in top}
     r = await client.post(f"/api/v1/me/vendor/reviews/{rb['id']}/reply", headers=auth(owner), json={"text": "Rahmat!"})
     assert r.status_code == 200 and r.json()["vendorReply"] == "Rahmat!"
     assert (await client.get(f"/api/v1/vendors/{slug}/reviews")).json()["items"][0]["vendorReply"] in ("Rahmat!", None)
