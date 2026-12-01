@@ -283,7 +283,14 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   **Brauzerda haqiqiy backend bilan tekshirilmagan** (bulutli muhitda baza/backend ko'tarilmagan): xarajat/to'lov/bo'lim/ish/tayming
   yaratish-tahrirlash-o'chirish, `viewer` roli (faqat ko'rish), rus tili, kompyuter ko'rinishi. `PATCH` da `null` yuborilsa backend
   maydonni tozalaydimi — tekshirilmagan.
-- [ ] 7. Mehmonlar. 8. Konstruktor. 9. `/i/[slug]`. 10. `/join/[token]`, a'zolar, xabarnomalar. 11. Yakuniy sayqal.
+- [x] 7. Mehmonlar (`/toylar/[id]/mehmonlar`) — **kod yozilgan, lint/typecheck/build o'tgan; brauzerda tekshirilmagan.**
+  Fayllar: `lib/api/guests.ts`, `mehmonlar/{guests-view,guest-sheet,group-sheet,import-sheet}.tsx`; matnlar `guests.*`, `rsvp.*` (uz/ru).
+  Bor: statistika, qidiruv (300 ms debounce), RSVP va guruh filtri, sahifalash (20 ta), qo'shish/tahrirlash/o'chirish, guruhlar,
+  qo'lda RSVP (qo'yish/o'chirish), taklif havolasi + QR + nusxa olish, "yuborildi" belgisi, havolani qayta yaratish, CSV import/eksport.
+  **Tekshirilmagan:** CSV import (multipart `bodySerializer`) va eksport (`parseAs: "blob"`) haqiqiy backend bilan; `mark-sent` va
+  `regenerate-link` javob shakli; `PATCH` da `null` (guruh/tomonni tozalash); `rsvp-badge.tsx` endi tarjimali (`/dizayn` ham uz'da ishlaydi).
+  `ImportResultOut.errors` tipsiz — import xatolari ekranda ko'rsatilmaydi (faqat created/skipped).
+- [ ] 8. Konstruktor. 9. `/i/[slug]`. 10. `/join/[token]`, a'zolar, xabarnomalar. 11. Yakuniy sayqal.
 
 Marketplace sahifalari — backend bosqichi E bajarilgach.
 

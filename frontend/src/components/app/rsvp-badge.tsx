@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Check, CircleHelp, Clock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -5,14 +8,15 @@ export type RsvpState = "attending" | "declined" | "maybe" | "none";
 
 // Holat faqat rang bilan emas: har doim ikonka va soʻz ham bor
 const STATES = {
-  attending: { label: "Keladi", icon: Check, tone: "bg-success-soft text-success" },
-  declined: { label: "Kelmaydi", icon: X, tone: "bg-destructive-soft text-destructive" },
-  maybe: { label: "Aniq emas", icon: CircleHelp, tone: "bg-warning-soft text-warning" },
-  none: { label: "Javob yoʻq", icon: Clock, tone: "bg-secondary text-muted-foreground" },
+  attending: { icon: Check, tone: "bg-success-soft text-success" },
+  declined: { icon: X, tone: "bg-destructive-soft text-destructive" },
+  maybe: { icon: CircleHelp, tone: "bg-warning-soft text-warning" },
+  none: { icon: Clock, tone: "bg-secondary text-muted-foreground" },
 } as const;
 
 export function RsvpBadge({ state, people }: { state: RsvpState; people?: number }) {
-  const { label, icon: Icon, tone } = STATES[state];
+  const t = useTranslations("rsvp");
+  const { icon: Icon, tone } = STATES[state];
   return (
     <span
       className={cn(
@@ -21,8 +25,8 @@ export function RsvpBadge({ state, people }: { state: RsvpState; people?: number
       )}
     >
       <Icon aria-hidden className="size-4" />
-      {label}
-      {state === "attending" && people ? `: ${people} kishi` : null}
+      {t(state)}
+      {state === "attending" && people ? `: ${t("people", { count: people })}` : null}
     </span>
   );
 }
