@@ -290,7 +290,17 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   **Tekshirilmagan:** CSV import (multipart `bodySerializer`) va eksport (`parseAs: "blob"`) haqiqiy backend bilan; `mark-sent` va
   `regenerate-link` javob shakli; `PATCH` da `null` (guruh/tomonni tozalash); `rsvp-badge.tsx` endi tarjimali (`/dizayn` ham uz'da ishlaydi).
   `ImportResultOut.errors` tipsiz — import xatolari ekranda ko'rsatilmaydi (faqat created/skipped).
-- [ ] 8. Konstruktor. 9. `/i/[slug]`. 10. `/join/[token]`, a'zolar, xabarnomalar. 11. Yakuniy sayqal.
+- [x] 10. `/join/[token]`, yordamchilar (`/toylar/[id]/yordamchilar`), xabarlar (`/toylar/[id]/xabarlar`) — **kod yozilgan,
+  lint/typecheck/build o'tgan; brauzerda tekshirilmagan.** Fayllar: `lib/api/team.ts`, `(hisob)/join/[token]/`, `yordamchilar/`, `xabarlar/`;
+  matnlar `team.*`, `join.*`, `notifications.*`, `shell.bell*`. Yuqori paneldagi qo'ng'iroqcha (>=768px) o'qilmaganlar sonini ko'rsatadi
+  (60 s da yangilanadi); telefonda "Yana" menyusidan "Xabarlar".
+  Bor: sherik taklif havolasi yaratish (rol, ixtiyoriy telefon), kutilayotgan takliflar va bekor qilish, a'zolar ro'yxati, rol o'zgartirish
+  (faqat owner), a'zoni chiqarish / o'zini chiqarish, taklifni qabul qilish (kirmagan bo'lsa `/kirish?next=/join/...`), xabarlar ro'yxati
+  (faqat `member_joined`, `rsvp_received` turlari), bittasini yoki hammasini o'qilgan qilish.
+  **Tekshirilmagan:** barcha oqim haqiqiy backend bilan; `phone` berilgan taklifni boshqa raqam qabul qilganda xato matni;
+  xabarlar sahifasi barcha to'ylar uchun umumiy (foydalanuvchi darajasida), har bir xabar o'z to'yiga olib boradi.
+  Yo'q: a'zo egasi boshqa to'yga o'tganda xabar href'i `viewer` bo'lsa ruxsat (404/403 ekrani chiqadi).
+- [ ] 8. Konstruktor. 9. `/i/[slug]` (avval backendga `SiteOut.media`, `PublicInvitationOut.locale` qo'shiladi). 11. Yakuniy sayqal.
 
 Marketplace sahifalari — backend bosqichi E bajarilgach.
 

@@ -26,6 +26,7 @@ export function AppShell({
   user,
   role,
   accountHref,
+  notifications,
   immersive = [],
   children,
 }: {
@@ -36,6 +37,8 @@ export function AppShell({
   role: string;
   /** Yuqori paneldagi avatar bosilganda ochiladigan sahifa */
   accountHref?: string;
+  /** Qoʻngʻiroqcha: sahifa manzili va oʻqilmaganlar soni */
+  notifications?: { href: string; unread: number };
   immersive?: string[];
   children: React.ReactNode;
 }) {
@@ -65,9 +68,32 @@ export function AppShell({
                 {title}, {subtitle}
               </p>
             </div>
-            <Button variant="outline" size="icon" aria-label={t("notificationsSoon")} disabled>
-              <Bell aria-hidden />
-            </Button>
+            {notifications ? (
+              <Button asChild variant="outline" size="icon" className="relative">
+                <Link
+                  href={notifications.href}
+                  aria-label={
+                    notifications.unread > 0
+                      ? t("bellUnread", { count: notifications.unread })
+                      : t("bell")
+                  }
+                >
+                  <Bell aria-hidden />
+                  {notifications.unread > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-bold text-white"
+                    >
+                      {notifications.unread > 99 ? "99+" : notifications.unread}
+                    </span>
+                  )}
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="outline" size="icon" aria-label={t("notificationsSoon")} disabled>
+                <Bell aria-hidden />
+              </Button>
+            )}
             {accountHref ? (
               <Link href={accountHref} aria-label={user} className="rounded-full">
                 {avatar}
