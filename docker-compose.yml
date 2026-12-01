@@ -1,0 +1,68 @@
+# VPS uchun: docker compose up -d --build
+# Oldin backend/.env ni to'ldiring (ENVIRONMENT=production, SECRET_KEY, Eskiz, S3).
+# DATABASE_URL va REDIS_URL quyida konteyner nomlari bilan beriladi.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tuylar
+      POSTGRES_USER: tuylar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD kerak}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tuylar -d tuylar"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://tuylar:${POSTGRES_PASSWORD}@postgres:5432/tuylar
+      REDIS_URL: redis://redis:6379/0
+      TASKS_MODE: arq
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    # Har deployda migratsiyalar avtomatik qo'llanadi
+    command: >
+      sh -c "alembic upgrade head && python -m app.seed &&
+             gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4 -b 0.0.0.0:8000
+             --forwarded-allow-ips '*' --access-logfile -"
+    expose: ["8000"]
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://tuylar:${POSTGRES_PASSWORD}@postgres:5432/tuylar
+      REDIS_URL: redis://redis:6379/0
+      TASKS_MODE: arq
+    depends_on: [api]
+    command: ["arq", "app.worker.WorkerSettings"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:

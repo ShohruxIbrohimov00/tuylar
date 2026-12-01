@@ -1,0 +1,21 @@
+"""Barcha modellar ro'yxati — Alembic va testlar metadata'ni shu yerdan oladi."""
+
+from app.core.db import Base
+from app.modules.audit.models import AuditLog
+from app.modules.auth.models import OtpRequest, RefreshToken
+from app.modules.budget.models import BudgetCategory, Expense, ExpensePayment
+from app.modules.guests.models import Guest, GuestGroup, RsvpResponse
+from app.modules.invitations.models import InvitationSite, InvitationTemplate, InvitationView
+from app.modules.media.models import Media
+from app.modules.notifications.models import Notification
+from app.modules.reference.models import Category, District, Feature, Region, VenueType
+from app.modules.tasks.models import Task, TaskTemplate, TimelineEvent
+from app.modules.users.models import User
+from app.modules.weddings.models import Wedding, WeddingMember, WeddingMemberInvite
+
+__all__ = [
+    "Base", "AuditLog", "OtpRequest", "RefreshToken", "BudgetCategory", "Expense", "ExpensePayment",
+    "Guest", "GuestGroup", "RsvpResponse", "InvitationSite", "InvitationTemplate", "InvitationView",
+    "Media", "Notification", "Category", "District", "Feature", "Region", "VenueType",
+    "Task", "TaskTemplate", "TimelineEvent", "User", "Wedding", "WeddingMember", "WeddingMemberInvite",
+]

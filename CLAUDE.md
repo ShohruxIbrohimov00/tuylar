@@ -1,0 +1,326 @@
+# Tuylar.uz — loyiha holati (Claude Code uchun)
+
+> O'zbekiston bozori uchun to'yni rejalashtirish platformasi (wedwed.ru'dan ilhomlangan).
+> Bu fayl yangi sessiya ishni uzluksiz davom ettirishi uchun. **Hujjatdagi har bir "✅ tekshirilgan" belgisi
+> 2026-12-01 holatida haqiqiy buyruq bilan tekshirilgan.** "⚠️ tekshirilmagan" — kod bor, lekin ishlatib ko'rilmagan.
+
+Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
+
+---
+
+## 1. Umumiy holat
+
+| Qism | Holat |
+|---|---|
+| Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
+| Backend (MVP: bosqich A + B) | ✅ Yozilgan, bazaga ulangan, 40/40 test o'tadi |
+| Frontend | ❌ Eski prototip. Yangi backendga **mos emas**, qaytadan yozilishi kerak (8-bo'lim) |
+| Marketplace (vendorlar, to'yxonalar katalogi, sharhlar), admin panel, Telegram bot, to'lovlar | ❌ Backendda yo'q — keyingi bosqichlar (E, F) |
+| Git | ❌ Loyiha git repozitoriy emas |
+
+### Tasdiqlangan qarorlar (foydalanuvchi bilan kelishilgan)
+- Backend noldan qayta yozildi; eski prototip o'chirildi, lokal baza toza boshlandi.
+- To'yxona = vendor (`category.kind='venue'` + qo'shimcha jadvallar) — marketplace bosqichida amalga oshiriladi.
+- Fon vazifalari: **ARQ** (Celery emas). API JSON: **camelCase**.
+- MVP'da kirish faqat telefon + SMS (Eskiz). Eskiz loyiha oxirida ulanadi.
+- Deploy: foydalanuvchining VPS'i (Docker Compose).
+
+---
+
+## 2. Papkalar
+
+```
+toyxona/
+├── CLAUDE.md                 # shu fayl
+├── docs/architecture.md      # tasdiqlangan arxitektura (rejalashtirilgan; kod bilan farqlari 9-bo'limda)
+├── docs/frontend/            # eski dizayn eslatmalari (ziddiyatli, 9-bo'lim)
+├── docker-compose.yml        # VPS: postgres, redis, api, worker, caddy  ⚠️ tekshirilmagan
+├── deploy/Caddyfile          # HTTPS reverse proxy  ⚠️ tekshirilmagan
+├── .claude/launch.json       # faqat eski frontend dev serveri
+├── backend/                  # YANGI backend (2-7 bo'limlar)
+└── frontend/                 # ESKI prototip (8-bo'lim)
+```
+
+Backend ichki tuzilmasi (modulli monolit):
+
+```
+backend/
+├── app/
+│   ├── main.py               # create_app(), routerlar, CORS, /files (lokal storage), /health, /ready
+│   ├── models.py             # barcha modellar ro'yxati (Alembic shu yerdan oladi)
+│   ├── seed.py               # spravochniklar (python -m app.seed), idempotent
+│   ├── worker.py             # ARQ: send_sms_task, process_media_task; WorkerSettings
+│   ├── core/                 # config, db, errors, schemas (CamelModel, Page), security, kv, ratelimit,
+│   │                         # tasks (enqueue), phone, types (str_enum, Asia/Tashkent)
+│   ├── shared/               # deps.py (CurrentUser, DbSession, client_ip), permissions.py
+│   ├── integrations/         # sms.py (Eskiz), storage.py (Local/S3)
+│   └── modules/<modul>/      # models.py, schemas.py, service.py, router.py
+│       auth, users, reference, media, weddings (+access.py), budget, tasks,
+│       guests, invitations (+blocks.py), notifications, audit
+├── migrations/versions/20261201_288c224bd607_initial_schema.py
+├── tests/                    # conftest.py, test_unit.py, test_auth.py, test_weddings.py, test_invitations.py
+├── requirements.txt, requirements-dev.txt, pyproject.toml (ruff, pytest)
+├── Dockerfile, .dockerignore, .env.example, README.md
+└── .venv/                    # Python 3.12 muhit (ishlaydi). backend/venv — ESKI, buzilgan, ishlatmang
+```
+
+Qatlam qoidasi: `router` (HTTP, validatsiya, ruxsat) → `service` (biznes mantiq, commit) → SQLAlchemy.
+Alohida `repository.py` qatlami **yo'q** (arxitektura hujjatida bor edi) — so'rovlar service ichida.
+
+---
+
+## 3. Ishga tushirish
+
+Shu kompyuterda (Windows): PostgreSQL 17 servis sifatida ishlaydi (5432). **Redis va Docker yo'q.**
+**8000 va 3000-portlarni boshqa loyiha (`vagonvision`) band qilgan** — backendni boshqa portda ishga tushiring (masalan 8100).
+
+```powershell
+cd backend
+.venv\Scripts\python -m pip install -r requirements-dev.txt   # allaqachon o'rnatilgan
+.venv\Scripts\alembic upgrade head
+.venv\Scripts\python -m app.seed
+$env:PYTHONUTF8=1; $env:API_PUBLIC_URL="http://localhost:8100"; .venv\Scripts\python -m uvicorn app.main:app --reload --port 8100
+```
+
+- `PYTHONUTF8=1` Windows'da kerak (konsol cp1251; log/emoji muammosi bo'lgan).
+- Swagger: `http://localhost:8100/docs`, OpenAPI: `http://localhost:8100/api/v1/openapi.json`.
+- SMS o'chiq bo'lsa (`SMS_ENABLED=false`) tasdiqlash kodi server logida `DEV OTP +99890***67: 123456` ko'rinishida chiqadi.
+- Testlar: `.venv\Scripts\python -m pytest` (✅ 40 passed, ~25 s). Lint: `.venv\Scripts\python -m ruff check app tests` (✅ toza).
+- Migratsiya: `alembic revision --autogenerate -m "..."`, `alembic upgrade head`, `alembic check`.
+
+### Environment o'zgaruvchilari (`backend/.env`, namuna: `backend/.env.example`)
+Qiymatlar hujjatga yozilmaydi. To'liq ro'yxat va standart qiymatlar: [backend/app/core/config.py](backend/app/core/config.py).
+
+| O'zgaruvchi | Vazifasi |
+|---|---|
+| `ENVIRONMENT` | `development` / `test` / `production` |
+| `DATABASE_URL` | `postgresql+asyncpg://...` (majburiy) |
+| `SECRET_KEY` | JWT, OTP hash, imzolar (majburiy; production'da ≥32 belgi) |
+| `ACCESS_TOKEN_TTL_MINUTES`=15, `REFRESH_TOKEN_TTL_DAYS`=30, `COOKIE_SECURE`=false | Token va cookie |
+| `OTP_TTL_SECONDS`=300, `OTP_MAX_ATTEMPTS`=5 | OTP |
+| `REDIS_URL` | Bo'sh yoki ulanib bo'lmasa (dev/test) — xotiradagi saqlash, ogohlantirish bilan |
+| `TASKS_MODE` | `inline` (shu jarayonda) / `arq` (worker orqali) |
+| `CORS_ORIGINS` (JSON ro'yxat), `PUBLIC_SITE_URL`, `API_PUBLIC_URL` | Frontend manzili; havolalar `PUBLIC_SITE_URL` bilan yasaladi |
+| `SMS_ENABLED`, `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM` | SMS faqat `SMS_ENABLED=true` bo'lsa yuboriladi |
+| `STORAGE_BACKEND` (`local`/`s3`), `STORAGE_LOCAL_DIR`, `S3_*` | Fayllar |
+| `MEDIA_MAX_IMAGE_MB`=10, `MEDIA_MAX_AUDIO_MB`=15, `TIMEZONE`=Asia/Tashkent | |
+
+Hozirgi `backend/.env` holati (✅ tekshirilgan, qiymatlarsiz): `ENVIRONMENT=development`, `REDIS_URL` berilgan, lekin Redis ishlamaydi
+(xotira ishlatiladi), `SMS_ENABLED` yo'q (= false), storage `local`, tasks `inline`. Faylda eski, ishlatilmaydigan kalitlar bor:
+`ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CLOUDINARY_*` (e'tiborsiz qoldiriladi). Undagi Eskiz login/parolini Eskiz rad etgan (401).
+
+Production'da (`ENVIRONMENT=production`) ilova quyidagilarsiz **ishga tushmaydi**: kuchli `SECRET_KEY`, `REDIS_URL`,
+`SMS_ENABLED=true` + Eskiz, `STORAGE_BACKEND=s3`.
+
+---
+
+## 4. Ma'lumotlar bazasi
+
+✅ `tuylar` bazasi: Alembic revision `288c224bd607 (head)`, `alembic check` → farq yo'q, downgrade/upgrade sinalgan.
+27 jadval (26 + `alembic_version`). Foydalanuvchi va to'ylar yo'q (0), faqat seed ma'lumotlari:
+regions 14, districts 12 (faqat Toshkent shahri), categories 15, venue_types 8, features 11, task_templates 17, invitation_templates 4.
+✅ `tuylar_test` — testlar uchun, conftest har safar `drop_all/create_all` qiladi (Alembic ishlatilmaydi).
+
+Konvensiyalar:
+- PK: UUID (`uuid4`, Python tomonida); spravochniklar — integer PK.
+- Enum'lar PostgreSQL ENUM emas: `VARCHAR + CHECK` (`core/types.py: str_enum`).
+- Vaqt: `timestamptz` (UTC). To'y sanasi/vaqti — `date` + `time` (mahalliy, vaqt zonasiz).
+- Pul: `BIGINT`, butun so'm. CHECK: summalar ≥ 0.
+- `Base.__mapper_args__ = {"eager_defaults": True}` — async'da `created_at` va h.k. darhol yuklanadi (lazy-load xatosi bo'lmasligi uchun).
+- `users.avatar_media_id → media.id` aylana bog'liqlik: migratsiyada FK alohida `op.create_foreign_key` bilan qo'shilgan (qo'lda tuzatilgan).
+
+| Modul | Jadvallar |
+|---|---|
+| users/auth | `users`, `otp_requests` (kod faqat HMAC hash), `refresh_tokens` (sha256 hash, `family_id`) |
+| reference | `regions`, `districts`, `categories`, `venue_types`, `features` |
+| media | `media` (storage_key, status pending/ready/failed, variants JSONB) |
+| weddings | `weddings`, `wedding_members` (PK wedding_id+user_id, role), `wedding_member_invites` (token hash) |
+| budget | `budget_categories`, `expenses`, `expense_payments` |
+| tasks | `task_templates`, `tasks` (`due_date_locked`, `source_template_id`), `timeline_events` |
+| guests | `guest_groups`, `guests` (`invite_token` unique, `max_party_size` 1–20, `invite_status`), `rsvp_responses` (PK guest_id) |
+| invitations | `invitation_templates` (theme, default_blocks JSONB), `invitation_sites` (wedding_id unique, slug unique, blocks JSONB), `invitation_views` |
+| notifications, audit | `notifications` (type, payload JSONB, read_at), `audit_logs` |
+
+Arxitekturada bor, lekin **jadvali yo'q**: `vendors`, `venue_details`, `venue_halls`, `vendor_*`, `reviews`, `favorites`,
+`inquiries`, `wedding_vendors` (marketplace bosqichi).
+
+---
+
+## 5. API (81 endpoint, prefiks `/api/v1`)
+
+✅ Ro'yxat `app.routes` dan olingan. Ruxsat ustuni: `public` — tokensiz; `user` — Bearer token; `wedding:view|edit|manage` — loyiha a'zoligi.
+
+| Endpoint | Ruxsat |
+|---|---|
+| `POST /auth/otp/send`, `POST /auth/otp/verify`, `POST /auth/refresh`, `POST /auth/logout` | public (refresh/logout — cookie) |
+| `GET/PATCH /me`; `GET /me/notifications` (sahifali, `unreadOnly`), `GET /me/notifications/unread-count`, `POST /me/notifications/read` | user |
+| `GET /regions` (tumanlar bilan), `/categories`, `/venue-types`, `/features`, `/invitation-templates` | public |
+| `POST /media/uploads`, `POST /media/{id}/complete`, `GET/DELETE /media/{id}` | user (faqat egasi) |
+| `PUT /media/{id}/content?exp&sig` | imzo bilan; faqat `STORAGE_BACKEND=local`; OpenAPI'da yashirin |
+| `GET/POST /weddings` | user |
+| `GET /weddings/{id}`, `GET .../dashboard`, `GET .../members` | wedding:view |
+| `PATCH /weddings/{id}` | wedding:edit |
+| `DELETE /weddings/{id}`, `PATCH .../members/{userId}`, `GET/POST .../member-invites`, `DELETE .../member-invites/{inviteId}` | wedding:manage |
+| `DELETE .../members/{userId}` | wedding:view (o'zini chiqarish) yoki manage |
+| `GET /wedding-invites/{token}` (public), `POST /wedding-invites/{token}/accept` (user) | |
+| `GET .../budget/summary`, `GET .../budget/categories`, `GET .../expenses?categoryId` | wedding:view |
+| `POST/PATCH/DELETE .../budget/categories[/{id}]`, `POST/PATCH/DELETE .../expenses[/{id}]`, `POST .../expenses/{id}/payments`, `DELETE .../payments/{paymentId}` | wedding:edit |
+| `GET .../tasks?done&category`, `GET .../timeline` | wedding:view |
+| `POST/PATCH/DELETE .../tasks[/{id}]`, `.../timeline[/{id}]` | wedding:edit |
+| `GET .../guest-groups`, `GET .../guests?groupId&side&rsvp(attending/declined/maybe/none)&q&page&pageSize`, `GET .../guests/stats`, `GET .../guests/export` (CSV), `GET .../guests/{id}`, `GET .../guests/{id}/invite-link` (url + QR data-URL) | wedding:view |
+| `POST/PATCH/DELETE .../guest-groups[/{id}]`, `POST/PATCH/DELETE .../guests[/{id}]`, `POST .../guests/import` (CSV, ≤1 MB), `POST .../guests/{id}/regenerate-link`, `POST .../mark-sent`, `PUT/DELETE .../guests/{id}/rsvp` (qo'lda) | wedding:edit |
+| `GET .../invitation`, `GET .../invitation/preview`, `GET .../invitation/views` | wedding:view |
+| `POST .../invitation` (shablondan yaratish), `PATCH .../invitation`, `POST .../invitation/publish`, `POST .../invitation/unpublish` | wedding:edit |
+| `DELETE .../invitation` | wedding:manage |
+| `GET /public/invitations/{slug}?g={token}`, `POST /public/invitations/{slug}/rsvp` | public |
+| `GET /health`, `GET /ready` (prefikssiz) | public |
+
+`...` = `/weddings/{weddingId}`. Aniq sxemalar — OpenAPI (`/api/v1/openapi.json`, 56 path, 119 sxema).
+
+### Frontend uchun shartnoma qoidalari (✅ kodda tekshirilgan)
+- **JSON kalitlari camelCase**, query parametrlar ham camelCase (`pageSize`, `groupId`, `unreadOnly`). Backend kirishda snake_case'ni ham qabul qiladi (`populate_by_name`), lekin **query parametrlarda faqat camelCase alias ishlaydi**.
+- Sahifali ro'yxat: `{ items, total, page, pageSize }`, `pageSize` ≤ 100. Ko'p ro'yxatlar (budjet, vazifalar, guruhlar) sahifasiz massiv qaytaradi.
+- Xato: `{ "error": { "code", "message", "details" } }`. `message` `Accept-Language` (`uz`/`ru`) bo'yicha. Kodlar: [core/errors.py](backend/app/core/errors.py) `MESSAGES`. 422 validatsiyada `details = [{field, message, type}]` (`field` camelCase). 429 da `Retry-After` header va `details.retryAfter`.
+- Sana `"2027-09-20"`, vaqt **`"18:00:00"`** (soniya bilan qaytadi; kirishda `"18:00"` ham qabul qilinadi). Pul — butun son (so'm).
+- Mahalliylashtirilgan nomlar: `name: { uz, ru }`.
+- Backend yasaydigan frontend havolalari (`PUBLIC_SITE_URL` asosida) — frontendda shu route'lar bo'lishi shart:
+  - mehmon taklifnomasi: `/i/{slug}?g={token}` (umumiy: `/i/{slug}`)
+  - sherikni taklif: `/join/{token}`
+- Taklifnoma bloklari: discriminated union `type` bo'yicha, 12 tur: `cover, countdown, story, schedule, location, gallery, dress_code, rsvp, gifts, contacts, video, custom_text` ([invitations/blocks.py](backend/app/modules/invitations/blocks.py)). Har blok `{id, type, enabled, data}`. Maks. 30 blok; `schedule.items[].time` `HH:MM`; `video/map_url` faqat `https://`.
+- Tema: shablon `theme` + `themeOverrides` (`primary/background/text/accent` hex, `headingFont/bodyFont` ruxsat etilgan ro'yxatdan: Playfair Display, Cormorant Garamond, Lora, Marck Script, Montserrat, Inter, Nunito, Manrope).
+- Fayl yuklash oqimi: `POST /media/uploads {kind, mime, sizeBytes, filename}` → javobdagi `upload.url` ga `upload.method` (PUT) + `upload.headers` bilan fayl → `POST /media/{id}/complete` → `status: ready|failed`. Rasm: jpeg/png/webp ≤10 MB; audio: mp3/m4a/aac/ogg ≤15 MB. `thumbUrl`/`mediumUrl` — webp nusxalar.
+- Ommaviy sahifa javobida `media` — `{ [mediaId]: {url, thumbUrl, mediumUrl, width, height} }` lug'ati; bloklardagi `mediaId` shu orqali topiladi. Faqat `enabled` bloklar qaytadi.
+
+---
+
+## 6. Autentifikatsiya, rollar, ruxsatlar
+
+**Kirish oqimi** ([auth/service.py](backend/app/modules/auth/service.py)):
+1. `otp/send {phone}` — telefon `+998XXXXXXXXX` ga normallashtiriladi (`core/phone.py`). Limitlar: raqamga 1/60 s va 5/soat, IP'ga 20/soat. 6 xonali kod `secrets` bilan, bazada `HMAC(SECRET_KEY, phone:code)`. SMS `send_sms_task` orqali.
+2. `otp/verify {phone, code}` — 5 noto'g'ri urinishdan keyin kod bekor; muvaffaqiyatda foydalanuvchi topiladi/yaratiladi (rol `couple`). Javob: `accessToken` (JWT HS256, 15 daqiqa, `sub`, `role`, `type=access`), `user`, `isNewUser`. **Refresh token** — httpOnly cookie `refresh_token`, `path=/api/v1/auth`, `SameSite=Lax`, `Secure`=`COOKIE_SECURE`.
+3. `refresh` — cookie'dan; har safar rotatsiya. Bekor qilingan token qayta ishlatilsa butun `family_id` bekor qilinadi.
+4. `logout` — refresh tokenni bekor qiladi, cookie o'chadi.
+
+Frontend: access tokenni xotirada saqlash, `Authorization: Bearer`; refresh/logout so'rovlari `credentials: "include"` bilan. CORS `allow_credentials=True`, ruxsat etilgan headerlar: `Authorization, Content-Type, Accept-Language`.
+
+**Platforma rollari** (`users.role`): `couple`, `vendor`, `moderator`, `admin` ([shared/permissions.py](backend/app/shared/permissions.py)).
+Hozir kodda ishlatiladigan yagona huquq: `weddings:create` (couple, vendor, admin). Moderator/admin huquqlari (`vendors:moderate` va h.k.)
+e'lon qilingan, lekin ular uchun endpoint yo'q. Admin har qanday to'yga `owner` sifatida kiradi.
+Foydalanuvchiga rol berish uchun API yo'q (faqat bazada qo'lda).
+
+**Loyiha rollari** (`wedding_members.role`, [weddings/access.py](backend/app/modules/weddings/access.py)):
+`view` — barcha a'zolar; `edit` — owner, partner, organizer; `manage` — faqat owner. `viewer` — faqat ko'rish.
+A'zo bo'lmagan foydalanuvchi **404** oladi (loyiha borligi oshkor qilinmaydi), a'zo-lekin-huquqsiz **403**.
+Oxirgi `owner` ni olib tashlash yoki pasaytirish — 409 `OWNER_REQUIRED`.
+Sherik taklifi: 7 kunlik bir martalik havola; `phone` berilsa faqat shu raqamli foydalanuvchi qabul qila oladi.
+
+Boshqa himoyalar: to'y yaratish 20/kun, a'zo taklifi 30/kun, RSVP IP'ga 60/soat va tokenga 10/soat, upload 200/soat.
+Taklifnoma ko'rishlari bir mehmon/IP uchun 30 daqiqada bir marta sanaladi. Audit log: to'y yaratish/o'chirish, a'zo o'zgarishlari,
+taklifnoma yaratish/nashr/o'chirish.
+
+---
+
+## 7. Modullar biznes mantig'i (qisqa)
+
+- **weddings**: yaratilganda bitta tranzaksiyada `owner` a'zo + 10 budjet kategoriyasi (foydalanuvchi tilida) + 17 vazifa (shablondan, muddat = to'y sanasi − N hafta, o'tib ketgan bo'lsa bugun). `eventDate` o'zgarsa — bajarilmagan va qo'lda o'zgartirilmagan (`due_date_locked=false`) vazifalar qayta hisoblanadi. Dashboard: qolgan kunlar, budjet xulosasi, vazifalar (jami/bajarilgan/kechikkan + 5 ta yaqin), mehmon statistikasi, taklifnoma.
+- **budget**: kategoriya `plannedAmount` = ajratilgan limit. Xarajat: reja, haqiqiy, to'lovlar. `remainingAmount = max(0, (actual ?? planned) − paid)`, `isOverpaid`. Xulosa: `expectedTotal` (har xarajat uchun actual ?? planned), `isOverBudget = expectedTotal > budgetTotal`, kategoriyasiz xarajatlar `categoryId: null` qatorida. Kategoriya o'chirilsa xarajatlar qoladi.
+- **guests**: guruhlar, tomon (`bride/groom/both`), `maxPartySize`. Har mehmonga tasodifiy `inviteToken`; havola qayta yaratilsa eskisi ishlamaydi. CSV import (UTF-8/CP1251, `,;\t`, o'zbek/rus sarlavhalari, maks. 2000 qator, to'yga maks. 3000 mehmon), eksport (BOM bilan). Qo'lda RSVP (`source=manual`).
+- **invitations**: to'y uchun bitta sayt. Shablondan yaratiladi, bloklar to'y ma'lumotlari bilan to'ldiriladi; slug ism-familiyadan (kirill/o'zbek apostroflari transliteratsiya). Slug qoidasi: 3–50 belgi, `a-z0-9-`, rezerv so'zlar taqiqlangan. Faqat `published` sayt ommaviy; egasi `preview` orqali qoralamani ko'radi. Mehmon tokeni boshqa to'yga tegishli bo'lsa `guest: null`. RSVP faqat shaxsiy token bilan (umumiy havolada mehmon formasi yo'q); `rsvpDeadline` (Toshkent sanasi, inclusive) dan keyin `RSVP_CLOSED`; `declined` da `partySize=0`. RSVP kelganda owner/partner/organizer'ga `rsvp_received` xabarnomasi.
+- **media**: rasm Pillow bilan tekshiriladi, qayta kodlanadi (EXIF/GPS o'chadi), `medium` (1600px) va `thumb` (480px) webp. Buzilgan fayl → `failed`. Blok/muqovada faqat to'y a'zolariga tegishli, `failed` bo'lmagan fayllar ishlatiladi.
+- **notifications**: hozir faqat `member_joined`, `rsvp_received` turlari yaratiladi.
+
+---
+
+## 8. Frontend — bajarilishi kerak bo'lgan ishlar (ketma-ketlikda)
+
+### Hozirgi frontend holati (✅ tekshirilgan)
+`frontend/` — eski prototip (Next.js 14.2.5, Tailwind, Zustand, React Query, axios, framer-motion, next-intl o'rnatilgan, lekin ishlatilmaydi).
+- `lib/api.ts` **mavjud bo'lmagan endpointlarga** murojaat qiladi (`/auth/send-otp`, `/planner/...`, `/vendors`, `/upload/image` ...).
+- `lib/case.ts` + `api.ts` interceptorlari kalitlarni snake_case ↔ camelCase o'giradi. Yangi backend camelCase bo'lgani uchun **bu keraksiz va zararli**: so'rovda `pageSize` → `page_size` bo'lib qoladi va backend uni e'tiborsiz qoldiradi. Yangi API mijozida ishlatmang.
+- Sahifalar mock ma'lumotlarda; `AuthModal` soxta token beradi; `app/vendor/[slug]/page.tsx` — planner nusxasi.
+- shadcn/ui o'rnatilmagan (`components.json` yo'q); `components/ui/` da faqat 3 ta maxsus komponent. `hooks/` bo'sh.
+- Shriftlar: Cormorant Garamond + Jost (`tailwind.config.ts`). `public/sw.js`, `public/workbox-*.js` — next-pwa build natijasi.
+- Oldingi sessiyada TypeScript xatolari tuzatilgan, `npm run build` o'tgan edi (eski kod uchun).
+
+Foydalanuvchi talabi: frontend **qaytadan**, ko'proq **shadcn/ui** bilan, tez, aniq va chiroyli dizayn; o'zbek (asosiy) va rus tillari; mobil-first.
+
+### Tavsiya etilgan tartib
+1. **Dizayn tizimi (bosqich C)** — avval foydalanuvchi bilan kelishish: ranglar, shriftlar (lotin + kirill qo'llab-quvvatlashi shart), komponentlar. shadcn/ui o'rnatish (`components.json`), Tailwind tokenlari, `next/font`. Eski `docs/frontend/*` ziddiyatli — faqat ilhom uchun.
+2. **API qatlami**: `openapi-typescript` bilan `/api/v1/openapi.json` dan tiplar generatsiyasi (skript sifatida); yangi API mijozi (`NEXT_PUBLIC_API_URL`, Bearer token xotirada, 401 da bir marta `/auth/refresh` → qayta urinish, `credentials: "include"`, `Accept-Language`); xato formatini o'qiydigan yordamchi; React Query hooklari.
+3. **i18n**: uz/ru (next-intl o'rnatilgan), backend `name: {uz, ru}` maydonlari va xato `message`lari.
+4. **Auth**: telefon → kod (60 s qayta yuborish taymeri, `attemptsLeft`, 429 `Retry-After`), yangi foydalanuvchi uchun ism (`PATCH /me`), sessiyani tiklash (`/auth/refresh`).
+5. **To'ylar**: ro'yxat/yaratish, sozlamalar (`PATCH`), dashboard.
+6. **Budjet**: kategoriyalar, xarajatlar, to'lovlar, xulosa.
+7. **Vazifalar** va **tayming**.
+8. **Mehmonlar**: guruhlar, filtr/qidiruv/sahifalash, CSV import/eksport, shaxsiy havola + QR, "yuborildi" belgisi, qo'lda RSVP, statistika.
+9. **Taklifnoma konstruktori**: shablon tanlash, bloklar tahriri (12 tur, tartib, yoqish/o'chirish), tema, muqova/galereya/musiqa yuklash, preview, publish, ko'rishlar.
+10. **Ommaviy sahifalar**: `/i/[slug]` (SSR, `?g=` token, RSVP formasi, countdown, xarita), `/join/[token]`.
+11. **A'zolar**: taklif havolasi, rollar, chiqish. **Xabarnomalar**.
+12. Eski prototip sahifalarini (marketplace/mock) olib tashlash yoki marketplace bosqichigacha yashirish — foydalanuvchi bilan kelishib.
+13. Har bosqichda haqiqiy backend bilan brauzerda tekshirish (`.claude/launch.json` ga backend konfiguratsiyasini qo'shish, port 8100).
+
+Marketplace sahifalari (katalog, vendor profili, to'yxonalar) — backend bosqichi E bajarilgach.
+
+---
+
+## 9. Muammolar va tekshirilmagan qismlar
+
+### ⚠️ Tekshirilmagan (kod bor, ishlatib ko'rilmagan)
+- `docker-compose.yml`, `backend/Dockerfile`, `deploy/Caddyfile` — bu kompyuterda Docker yo'q.
+- ARQ worker rejimi (`TASKS_MODE=arq`) va `RedisStore` — Redis yo'q; testlar va lokal ishga tushirish xotira + inline rejimda.
+- `S3Storage` (presigned PUT, head/get/put) — faqat `LocalStorage` sinalgan.
+- Eskiz orqali haqiqiy SMS yuborish. `.env` dagi login/parolni Eskiz 401 bilan rad etgan. `sms.OTP_TEMPLATE` matni Eskiz kabinetida shablon sifatida tasdiqlanishi kerak.
+- Bir nechta API jarayoni (gunicorn `-w 4`) bilan ishlash — Redis'siz limitlar jarayonlar orasida bo'linmaydi.
+- `mypy` ishlatilmagan; yuklama testi yo'q.
+
+### Ma'lum cheklovlar / kamchiliklar
+- Tumanlar faqat Toshkent shahri (12 ta). Spravochniklar uchun admin API yo'q — faqat `app/seed.py`.
+- Admin/moderator endpointlari, rol berish API, marketplace, Telegram, to'lovlar — yo'q.
+- Ommaviy taklifnoma javobi keshlanmaydi (arxitekturada kesh rejalashtirilgan edi).
+- RSVP umumiy havola orqali (tokensiz) qabul qilinmaydi.
+- Sherik taklifi SMS bilan yuborilmaydi — havola qaytariladi, egasi o'zi yuboradi.
+- Lokal upload (`PUT /media/{id}/content`) faylni to'liq xotiraga o'qiydi (faqat development uchun).
+- Shaffof (alpha) JPEG kelib qolsa PNG baytlari `.jpg` kalitda saqlanadi (`media/service.py:_process_image`) — chekka holat.
+- Caddy `request_body max_size 2MB` — production'da fayllar S3 ga to'g'ridan-to'g'ri ketgani uchun muammo emas, lokal upload rejimi production'da ishlatilmasligi kerak.
+
+### Hujjatlar va kod o'rtasidagi farqlar
+- `docs/architecture.md`: taklifnoma uchun `GET/PUT`; kodda `GET`, `POST` (yaratish), `PATCH` (tahrir). Kodga ishoning.
+- `docs/architecture.md` da `repository` qatlami, admin endpointlari va marketplace jadvallari bor — kodda yo'q (rejalashtirilgan).
+- `docs/frontend/global-rules.md` (Playfair Display + Inter/Montserrat, React Context) va `README.md`/eski frontend (Cormorant Garamond + Jost, Zustand) bir-biriga zid. `global-rules.md` boshida AI suhbatidan qolgan matn bor. Ildizdagi `README.md` eski prototipni tasvirlaydi va eskirgan.
+
+### Muhit
+- Loyiha git'da emas — o'zgarishlarni qaytarish qiyin. `git init` dan oldin `.gitignore` kerak (`.env`, `.venv`, `venv`, `node_modules`, `.next`, `backend/storage`, `public/sw.js`, `public/workbox-*`).
+- `backend/venv` — eski, mavjud bo'lmagan Python 3.13 ga bog'langan; ishlatilmaydi (foydalanuvchi o'chirishi mumkin). Ishlaydigan muhit — `backend/.venv` (Python 3.12).
+- 8000 va 3000-portlar boshqa loyiha tomonidan band.
+- `backend/storage/` — lokal fayllar papkasi (ilova ishga tushganda yaratiladi).
+
+---
+
+## 10. Muhim texnik qarorlar va sabablari
+
+| Qaror | Sabab |
+|---|---|
+| Modulli monolit | Bitta jamoa/baza, oson deploy; modul chegaralari aniq — keyin ajratish mumkin |
+| FastAPI + SQLAlchemy 2 async + asyncpg | Tashqi API (SMS, S3) kutishda bloklanmaslik |
+| camelCase API (`CamelModel`, Pydantic alias generator) | Frontend bilan nom nomuvofiqligi (oldingi prototipdagi muammo) takrorlanmasin; tiplar OpenAPI'dan generatsiya qilinadi |
+| `VARCHAR + CHECK` enum | Migratsiyada qiymat qo'shish oson |
+| `date` + `time` to'y uchun, qolgani `timestamptz` | "18:00" vaqt zonasi o'zgarsa ham siljimasligi; muddatlar Asia/Tashkent bo'yicha |
+| Pul `BIGINT` so'm | Float xatolari yo'q; UZS'da tiyin amalda ishlatilmaydi |
+| Refresh token httpOnly cookie + rotatsiya + oila bekor qilish | XSS'da token o'g'irlanmasin; o'g'irlangan token qayta ishlatilsa aniqlanadi |
+| OTP va tokenlar faqat hash ko'rinishida | Baza sizib chiqsa ham kod/token tiklanmaydi |
+| A'zo bo'lmaganga 404 | IDOR va loyiha borligini oshkor qilishdan himoya |
+| Redis'siz xotira fallback (faqat dev/test) | Bu kompyuterda Redis yo'q; production'da Redis majburiy (config validator) |
+| `TASKS_MODE=inline` dev uchun | Worker'siz lokal ishlash; production'da ARQ |
+| Presigned upload + lokal imzoli PUT | Fayl API serverdan o'tmaydi; dev'da S3'siz ishlaydi |
+| Taklifnoma bloklari JSONB + Pydantic discriminated union | Shablonga qarab o'zgaruvchan tuzilma; validatsiya markazlashgan |
+| `SMS_ENABLED` alohida flag | Dev'da tasodifan haqiqiy raqamlarga SMS ketmasin (sinovda shunday urinish bo'lgan) |
+| Testlar haqiqiy PostgreSQL bilan, har test alohida IP | IP limitlari testlar orasida yig'ilmasin |
+
+---
+
+## 11. Ishlash qoidalari (keyingi sessiya uchun)
+- Foydalanuvchi tasdig'isiz arxitektura qarorlarini o'zgartirmang; katta bosqich oldidan reja ko'rsating.
+- Mock/soxta API yaratmang — foydalanuvchi talabi: haqiqiy production loyiha.
+- Backend o'zgarsa: `alembic revision --autogenerate` → migratsiyani ko'zdan kechirish → `alembic upgrade head` → `alembic check` → `pytest` → `ruff check`.
+- Frontend tiplari backend OpenAPI'dan olinadi; backend sxemasi o'zgarsa tiplarni qayta generatsiya qiling.
+- Haqiqiy parol va sirlarni hujjat, log yoki chatga chiqarmang; `.env` qiymatlarini o'qimang (kalit nomlari yetarli).

@@ -1,0 +1,121 @@
+"""Markazlashgan xatolar. Javob formati: {"error": {"code", "message", "details"}}."""
+
+import logging
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+log = logging.getLogger("app.errors")
+
+# Kod → {uz, ru}. Kod frontend uchun barqaror, matn ko'rsatish uchun.
+MESSAGES: dict[str, dict[str, str]] = {
+    "VALIDATION_ERROR": {"uz": "Ma'lumotlar noto'g'ri", "ru": "Некорректные данные"},
+    "NOT_AUTHENTICATED": {"uz": "Tizimga kiring", "ru": "Требуется авторизация"},
+    "TOKEN_EXPIRED": {"uz": "Sessiya muddati tugadi", "ru": "Сессия истекла"},
+    "TOKEN_INVALID": {"uz": "Token yaroqsiz", "ru": "Недействительный токен"},
+    "FORBIDDEN": {"uz": "Bu amal uchun ruxsat yo'q", "ru": "Недостаточно прав"},
+    "NOT_FOUND": {"uz": "Topilmadi", "ru": "Не найдено"},
+    "RATE_LIMITED": {"uz": "Juda ko'p urinish. Birozdan keyin qayta urining", "ru": "Слишком много попыток. Повторите позже"},
+    "PHONE_INVALID": {"uz": "Telefon raqam +998XXXXXXXXX formatida bo'lishi kerak", "ru": "Номер должен быть в формате +998XXXXXXXXX"},
+    "OTP_INVALID": {"uz": "Kod noto'g'ri", "ru": "Неверный код"},
+    "OTP_EXPIRED": {"uz": "Kod muddati tugagan yoki topilmadi. Yangi kod so'rang", "ru": "Код истёк или не найден. Запросите новый"},
+    "OTP_TOO_MANY_ATTEMPTS": {"uz": "Urinishlar soni tugadi. Yangi kod so'rang", "ru": "Попытки исчерпаны. Запросите новый код"},
+    "SMS_FAILED": {"uz": "SMS yuborib bo'lmadi", "ru": "Не удалось отправить SMS"},
+    "USER_BLOCKED": {"uz": "Akkaunt bloklangan", "ru": "Аккаунт заблокирован"},
+    "CONFLICT": {"uz": "Ziddiyat", "ru": "Конфликт"},
+    "SLUG_TAKEN": {"uz": "Bu manzil band", "ru": "Этот адрес занят"},
+    "SLUG_INVALID": {"uz": "Manzil faqat lotin harflari, raqam va '-' dan iborat bo'lishi kerak", "ru": "Адрес может содержать только латиницу, цифры и '-'"},
+    "INVITE_INVALID": {"uz": "Taklif havolasi yaroqsiz yoki muddati tugagan", "ru": "Ссылка приглашения недействительна"},
+    "ALREADY_MEMBER": {"uz": "Siz allaqachon bu loyiha a'zosisiz", "ru": "Вы уже участник проекта"},
+    "OWNER_REQUIRED": {"uz": "Loyihada kamida bitta egasi bo'lishi kerak", "ru": "В проекте должен остаться владелец"},
+    "INVITATION_NOT_PUBLISHED": {"uz": "Taklifnoma nashr qilinmagan", "ru": "Приглашение не опубликовано"},
+    "INVITATION_EXISTS": {"uz": "Bu to'y uchun taklifnoma allaqachon bor", "ru": "Приглашение уже создано"},
+    "RSVP_CLOSED": {"uz": "Javob qabul qilish yopilgan", "ru": "Приём ответов закрыт"},
+    "PARTY_SIZE_INVALID": {"uz": "Kishilar soni ruxsat etilganidan ko'p", "ru": "Превышено количество гостей"},
+    "MEDIA_INVALID": {"uz": "Fayl turi yoki hajmi mos emas", "ru": "Недопустимый тип или размер файла"},
+    "MEDIA_NOT_UPLOADED": {"uz": "Fayl hali yuklanmagan", "ru": "Файл ещё не загружен"},
+    "IMPORT_INVALID": {"uz": "Faylni o'qib bo'lmadi", "ru": "Не удалось прочитать файл"},
+    "INTERNAL_ERROR": {"uz": "Server xatosi", "ru": "Ошибка сервера"},
+}
+
+
+class AppError(Exception):
+    status_code = 400
+    code = "BAD_REQUEST"
+
+    def __init__(self, code: str | None = None, message: str | None = None,
+                 details: Any = None, status_code: int | None = None):
+        self.code = code or self.code
+        self.message = message
+        self.details = details
+        if status_code:
+            self.status_code = status_code
+        super().__init__(self.code)
+
+
+class NotFound(AppError):
+    status_code = 404
+    code = "NOT_FOUND"
+
+
+class Unauthorized(AppError):
+    status_code = 401
+    code = "NOT_AUTHENTICATED"
+
+
+class Forbidden(AppError):
+    status_code = 403
+    code = "FORBIDDEN"
+
+
+class Conflict(AppError):
+    status_code = 409
+    code = "CONFLICT"
+
+
+class RateLimited(AppError):
+    status_code = 429
+    code = "RATE_LIMITED"
+
+
+def _locale(request: Request) -> str:
+    lang = request.headers.get("accept-language", "uz").lower()
+    return "ru" if lang.startswith("ru") else "uz"
+
+
+def _body(request: Request, code: str, message: str | None, details: Any = None) -> dict:
+    text = message or MESSAGES.get(code, {}).get(_locale(request)) or code
+    return {"error": {"code": code, "message": text, "details": details}}
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def _app_error(request: Request, exc: AppError):
+        headers = {"Retry-After": str(exc.details.get("retryAfter"))} if (
+            isinstance(exc, RateLimited) and isinstance(exc.details, dict) and exc.details.get("retryAfter")
+        ) else None
+        return JSONResponse(_body(request, exc.code, exc.message, exc.details), exc.status_code, headers=headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(request: Request, exc: RequestValidationError):
+        details = [
+            {"field": ".".join(str(p) for p in e["loc"] if p not in ("body", "query", "path")),
+             "message": e["msg"], "type": e["type"]}
+            for e in exc.errors()
+        ]
+        return JSONResponse(_body(request, "VALIDATION_ERROR", None, details), 422)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(request: Request, exc: StarletteHTTPException):
+        code = {401: "NOT_AUTHENTICATED", 403: "FORBIDDEN", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(
+            exc.status_code, "HTTP_ERROR")
+        message = None if code != "HTTP_ERROR" else str(exc.detail)
+        return JSONResponse(_body(request, code, message), exc.status_code)
+
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception):
+        log.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(_body(request, "INTERNAL_ERROR", None), 500)
