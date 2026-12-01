@@ -157,15 +157,19 @@ async def _template(db: AsyncSession, template_id: int) -> InvitationTemplate:
 
 async def site_out(db: AsyncSession, site: InvitationSite) -> SiteOut:
     template = await db.get(InvitationTemplate, site.template_id)
-    media = await media_service.get_many(db, [site.cover_media_id, site.music_media_id])
+    blocks = B.load(site.blocks)
+    block_ids = B.media_ids(blocks)
+    media = await media_service.get_many(
+        db, block_ids | {i for i in (site.cover_media_id, site.music_media_id) if i})
     cover = media.get(site.cover_media_id) if site.cover_media_id else None
     music = media.get(site.music_media_id) if site.music_media_id else None
     return SiteOut(
         id=site.id, wedding_id=site.wedding_id, template_id=site.template_id, slug=site.slug,
         url=public_url(site.slug), theme=merged_theme(template, site.theme_overrides),
-        theme_overrides=site.theme_overrides or {}, blocks=B.load(site.blocks),
+        theme_overrides=site.theme_overrides or {}, blocks=blocks,
         cover_media=media_service.media_out(cover) if cover else None,
         music_media=media_service.media_out(music) if music else None,
+        media={str(mid): media_service.media_out(m) for mid, m in media.items() if mid in block_ids},
         rsvp_enabled=site.rsvp_enabled, rsvp_deadline=site.rsvp_deadline, status=site.status,
         published_at=site.published_at, view_count=site.view_count, updated_at=site.updated_at,
     )
@@ -291,7 +295,7 @@ async def render_public(db: AsyncSession, site: InvitationSite, guest: Guest | N
         guest_out = PublicGuest(full_name=guest.full_name, max_party_size=guest.max_party_size,
                                 rsvp=RsvpOut.model_validate(rsvp) if rsvp else None)
     return PublicInvitationOut(
-        slug=site.slug, is_preview=is_preview, theme=merged_theme(template, site.theme_overrides),
+        slug=site.slug, is_preview=is_preview, locale=wedding.locale, theme=merged_theme(template, site.theme_overrides),
         blocks=blocks,
         media={str(mid): _public_media(m) for mid, m in ready.items() if m.kind == MediaKind.image},
         cover=_public_media(cover) if cover else None,
