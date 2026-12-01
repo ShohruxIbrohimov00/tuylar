@@ -9,6 +9,7 @@ import {
   Heart,
   House,
   Layers,
+  Store,
   Mail,
   Settings,
   UserPlus,
@@ -53,6 +54,7 @@ export function useNavItems(base: string, ready: readonly string[], account = fa
   const more = build(MORE);
   if (account) {
     more.push(
+      { key: "catalog", label: t("catalog"), icon: Store, href: "/katalog" },
       { key: "weddings", label: t("weddings"), icon: Layers, href: "/toylar" },
       { key: "profile", label: t("profile"), icon: CircleUserRound, href: "/profil" },
     );

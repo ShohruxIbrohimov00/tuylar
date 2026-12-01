@@ -36,9 +36,20 @@ const MONTHS: Record<Locale, string[]> = {
   ru: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
 };
 
+/** 0..11 → oy nomi (bosh harf bilan emas) */
+export function monthName(index: number, locale: Locale): string {
+  return MONTHS[locale][index];
+}
+
 const WEEKDAYS: Record<Locale, string[]> = {
   uz: ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"],
   ru: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
+};
+
+/** Hafta kunlarining qisqa nomlari, dushanbadan boshlab */
+export const WEEKDAYS_SHORT: Record<Locale, string[]> = {
+  uz: ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"],
+  ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
 };
 
 /** "2027-09-20" ni vaqt zonasiga bogʻlanmasdan ajratadi (`new Date(iso)` kunni surib yuborishi mumkin) */

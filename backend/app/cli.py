@@ -10,6 +10,7 @@ import sys
 
 from sqlalchemy import select
 
+import app.models  # noqa: F401  (barcha jadvallar metadata'ga yuklansin)
 from app.core.db import SessionLocal, engine
 from app.core.phone import normalize_phone
 from app.modules.users.models import User, UserRole
