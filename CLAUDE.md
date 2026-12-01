@@ -274,12 +274,12 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 - [x] 1. Dizayn tizimi va namuna ekranlar (ko'k-oq uslubda; foydalanuvchi tasdiqlagan).
 - [x] 2. API va i18n (brauzerda haqiqiy backend bilan tekshirilgan).
 - [x] 3. Kirish (`/kirish`) va profil (`/profil`). Avatar yuklash hali yo'q.
-- [ ] 4. To'ylar va bosh sahifa — **kod yozilgan, lint/typecheck/build o'tgan.** Yo'llar: `/kabinet` (yo'naltiruvchi), `/toylar`,
+- [x] 4. To'ylar va bosh sahifa — **kod yozilgan, lint/typecheck/build o'tgan.** Yo'llar: `/kabinet` (yo'naltiruvchi), `/toylar`,
   `/toylar/yangi`, `/toylar/[id]` (bosh sahifa), `/toy`, `/sozlamalar`. Menyuda yangi bo'limni yoqish: `wedding-shell.tsx` dagi `READY`.
   - Brauzerda haqiqiy backend bilan tekshirilgan (telefon o'lchami, o'zbekcha): kirishdan yaratish sahifasiga o'tish, forma
     xatolari, to'y yaratish, bosh sahifa, ishni bajarildi qilish va bekor qilish, "Yana" menyusi, tahrirlab saqlash, "To'yim".
-  - **Tekshirilmagan (keyingi ish):** kompyuter/planshet ko'rinishi, rus tili, to'yni o'chirish, begona/yo'q to'y (404 ekrani),
-    `viewer` roli (faqat ko'rish), `/toylar` ro'yxati ko'rinishi.
+  - ✅ Keyinroq tekshirilgan (2026-12-01): to'yni o'chirish va yo'q to'y uchun 404 ekrani, `viewer` roli, kompyuter o'lchami, rus tili.
+  - ⚠️ Tekshirilmagan: planshet o'lchami, `/toylar` ro'yxati ko'p to'y bilan.
 - [x] 5. Budjet (`/toylar/[id]/xarajatlar`) va 6. Ishlar (`/ishlar`), toʻy kuni rejasi (`/reja`).
   Fayllar: `lib/api/budget.ts`, `lib/api/plan.ts`; matnlar `budget.*`, `plan.*` (uz/ru).
   ✅ 2026-12-01 brauzerda (Playwright, haqiqiy backend, telefon o'lchami, uz) tekshirilgan: xarajat yaratish, to'lov qo'shish,
