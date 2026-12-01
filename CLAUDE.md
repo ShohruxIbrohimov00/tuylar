@@ -14,9 +14,17 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 |---|---|
 | Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
 | Backend (MVP: bosqich A + B) | ✅ Yozilgan, bazaga ulangan, 40/40 test o'tadi |
-| Frontend | ❌ Eski prototip. Yangi backendga **mos emas**, qaytadan yozilishi kerak (8-bo'lim) |
+| Frontend | 🟡 Qaytadan yozilmoqda: 0–3-bosqich tayyor; 4-bosqich (to'ylar, bosh sahifa) yozilgan, tekshiruvi tugallanmagan (8-bo'lim) |
 | Marketplace (vendorlar, to'yxonalar katalogi, sharhlar), admin panel, Telegram bot, to'lovlar | ❌ Backendda yo'q — keyingi bosqichlar (E, F) |
-| Git | ❌ Loyiha git repozitoriy emas |
+| Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
+
+### Boshqa qurilmadan (uydan, telefondan) davom etish
+- Foydalanuvchi ba'zan uydan telefon orqali buyruq beradi. Ish oxirida u so'rasa, o'zgarishlar GitHub'ga yuklanadi.
+  Sessiya boshida `git pull` qiling: kompyuterdagi va GitHub'dagi versiya ajralib qolmasin.
+- Bulutli (yangi) muhitda `.env`, `.venv`, `node_modules` va baza **yo'q** (git'ga kirmaydi). Frontend: `cd frontend; npm install`,
+  so'ng `npm run lint`, `npm run typecheck`, `npm run build` — bular backend'siz ishlaydi. Backend va brauzer sinovi uchun
+  PostgreSQL kerak, `backend/.env` esa `.env.example` asosida yaratiladi. Sinab bo'lmagan narsani "tekshirilgan" demang.
+- 3-bo'limdagi portlar, yo'llar va `.env` holati faqat foydalanuvchining ofis kompyuteriga tegishli.
 
 ### Tasdiqlangan qarorlar (foydalanuvchi bilan kelishilgan)
 - Backend noldan qayta yozildi; eski prototip o'chirildi, lokal baza toza boshlandi.
@@ -24,6 +32,12 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 - Fon vazifalari: **ARQ** (Celery emas). API JSON: **camelCase**.
 - MVP'da kirish faqat telefon + SMS (Eskiz). Eskiz loyiha oxirida ulanadi.
 - Deploy: foydalanuvchining VPS'i (Docker Compose).
+- Dizayn: foydalanuvchi bergan mobil namuna uslubi, **rasmdagi ko'k-oq palitra** (tilla variant rad etilgan). Telefonda namunadagidek
+  (suzuvchi ko'k menyu), planshet va kompyuterda admin panel kabi chap menyu. Urbanist shrifti, Lucide ikonkalar, shadcn/ui keng.
+  Talab: sodda, O'zbekiston sharoitida tushunarli, chiroyli.
+- Eski frontend yangisi bilan almashtirildi. Lokal portlar: backend 8100, frontend 3100.
+- Backendga ikkita qo'shimcha javob maydoni tasdiqlangan (hali qilinmagan): `PublicInvitationOut.locale` (ommaviy sahifadan oldin) va
+  `SiteOut.media` lug'ati (konstruktordan oldin). Biznes mantiq va baza o'zgarmaydi; testlari bilan qo'shiladi.
 
 ---
 
@@ -36,9 +50,9 @@ toyxona/
 ├── docs/frontend/            # eski dizayn eslatmalari (ziddiyatli, 9-bo'lim)
 ├── docker-compose.yml        # VPS: postgres, redis, api, worker, caddy  ⚠️ tekshirilmagan
 ├── deploy/Caddyfile          # HTTPS reverse proxy  ⚠️ tekshirilmagan
-├── .claude/launch.json       # faqat eski frontend dev serveri
+├── .claude/launch.json       # backend (8100) va frontend (3100)
 ├── backend/                  # YANGI backend (2-7 bo'limlar)
-└── frontend/                 # ESKI prototip (8-bo'lim)
+└── frontend/                 # YANGI frontend: Next.js 16 (8-bo'lim)
 ```
 
 Backend ichki tuzilmasi (modulli monolit):
@@ -79,8 +93,10 @@ cd backend
 .venv\Scripts\python -m pip install -r requirements-dev.txt   # allaqachon o'rnatilgan
 .venv\Scripts\alembic upgrade head
 .venv\Scripts\python -m app.seed
-$env:PYTHONUTF8=1; $env:API_PUBLIC_URL="http://localhost:8100"; .venv\Scripts\python -m uvicorn app.main:app --reload --port 8100
+.venv\Scripts\python dev.py      # 8100-port; CORS va havolalar 3100 ga moslanadi, SMS o'chiq
 ```
+
+Frontend: `cd frontend; npm run dev` (http://localhost:3100). Tekshiruv: `npm run lint`, `npm run typecheck`, `npm run build`.
 
 - `PYTHONUTF8=1` Windows'da kerak (konsol cp1251; log/emoji muammosi bo'lgan).
 - Swagger: `http://localhost:8100/docs`, OpenAPI: `http://localhost:8100/api/v1/openapi.json`.
@@ -231,35 +247,61 @@ taklifnoma yaratish/nashr/o'chirish.
 
 ---
 
-## 8. Frontend — bajarilishi kerak bo'lgan ishlar (ketma-ketlikda)
+## 8. Frontend
 
-### Hozirgi frontend holati (✅ tekshirilgan)
-`frontend/` — eski prototip (Next.js 14.2.5, Tailwind, Zustand, React Query, axios, framer-motion, next-intl o'rnatilgan, lekin ishlatilmaydi).
-- `lib/api.ts` **mavjud bo'lmagan endpointlarga** murojaat qiladi (`/auth/send-otp`, `/planner/...`, `/vendors`, `/upload/image` ...).
-- `lib/case.ts` + `api.ts` interceptorlari kalitlarni snake_case ↔ camelCase o'giradi. Yangi backend camelCase bo'lgani uchun **bu keraksiz va zararli**: so'rovda `pageSize` → `page_size` bo'lib qoladi va backend uni e'tiborsiz qoldiradi. Yangi API mijozida ishlatmang.
-- Sahifalar mock ma'lumotlarda; `AuthModal` soxta token beradi; `app/vendor/[slug]/page.tsx` — planner nusxasi.
-- shadcn/ui o'rnatilmagan (`components.json` yo'q); `components/ui/` da faqat 3 ta maxsus komponent. `hooks/` bo'sh.
-- Shriftlar: Cormorant Garamond + Jost (`tailwind.config.ts`). `public/sw.js`, `public/workbox-*.js` — next-pwa build natijasi.
-- Oldingi sessiyada TypeScript xatolari tuzatilgan, `npm run build` o'tgan edi (eski kod uchun).
+`frontend/`: Next.js 16 (App Router, `src/`), React 19, Tailwind 4, shadcn/ui (radix, `components.json`). Next 16 API'lari farqli:
+kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi talabi: ko'proq shadcn/ui, tez va aniq, uz (asosiy) va ru, mobil-first.
 
-Foydalanuvchi talabi: frontend **qaytadan**, ko'proq **shadcn/ui** bilan, tez, aniq va chiroyli dizayn; o'zbek (asosiy) va rus tillari; mobil-first.
+### Dizayn tizimi qoidalari
+- Tokenlar: `src/app/globals.css`. Faqat yorug' mavzu. Ranglar namunadan o'lchangan: `primary` #02a2fe, `sky` #dbf2ff,
+  `primary-soft` #dff2fe, fon #f4f8fb, kartalar oq. Kichik ko'k matn va havolalar uchun `primary-ink` #0668ad.
+  Ma'lum murosa: #02a2fe ustidagi oq matn kontrasti ~2.8:1 (foydalanuvchi palitrasi saqlanadi; tugma matni yirik va qalin).
+- Shrift: Urbanist; unda kirill yo'q, shuning uchun CSS stekida nomlar to'g'ridan-to'g'ri `"Urbanist", "Manrope"`.
+- Shakl: tugma va maydonlar to'liq yumaloq, kartalar `rounded-3xl` + `shadow-soft`.
+- Sodda til: "Bosh sahifa, Xarajatlar, Mehmonlar, To'yim"; "RSVP" o'rniga "Keladi / Kelmaydi / Aniq emas / Javob yo'q". `oʻ gʻ` — U+02BB.
+- Layout (`components/layout/`): `<768px` — `mobile-nav.tsx` (suzuvchi menyu, "Yana" — Drawer); `>=768px` — `app-sidebar.tsx`
+  (shadcn Sidebar, ikonkagacha yig'iladi) + yuqori panel. Ro'yxatlar telefonda karta, katta ekranda shadcn `Table`.
+  Formalar `responsive-sheet.tsx` (telefonda pastdan, katta ekranda o'ngdan). Kirish ekranlari `hero-layout.tsx`.
+- Rasmlar: litsenziyali foto yo'q, `components/art/` da o'zimiz chizgan SVG. `art/cover.tsx` ga `src` berilsa haqiqiy foto chiqadi.
+- Eslatma: Windows'da shell orqali (sed) o'zgartirilgan CSS'ni dev server sezmasligi mumkin — serverni qayta ishga tushiring, kerak bo'lsa `.next` ni o'chiring.
+- `/dizayn` — faqat development'da ochiladigan namuna (production'da 404). Ma'lumoti `dizayn/namuna.ts` da; ilova sahifalari undan
+  foydalanmasin. Haqiqiy sahifalar tayyor bo'lgach `/dizayn` o'chiriladi.
 
-### Tavsiya etilgan tartib
-1. **Dizayn tizimi (bosqich C)** — avval foydalanuvchi bilan kelishish: ranglar, shriftlar (lotin + kirill qo'llab-quvvatlashi shart), komponentlar. shadcn/ui o'rnatish (`components.json`), Tailwind tokenlari, `next/font`. Eski `docs/frontend/*` ziddiyatli — faqat ilhom uchun.
-2. **API qatlami**: `openapi-typescript` bilan `/api/v1/openapi.json` dan tiplar generatsiyasi (skript sifatida); yangi API mijozi (`NEXT_PUBLIC_API_URL`, Bearer token xotirada, 401 da bir marta `/auth/refresh` → qayta urinish, `credentials: "include"`, `Accept-Language`); xato formatini o'qiydigan yordamchi; React Query hooklari.
-3. **i18n**: uz/ru (next-intl o'rnatilgan), backend `name: {uz, ru}` maydonlari va xato `message`lari.
-4. **Auth**: telefon → kod (60 s qayta yuborish taymeri, `attemptsLeft`, 429 `Retry-After`), yangi foydalanuvchi uchun ism (`PATCH /me`), sessiyani tiklash (`/auth/refresh`).
-5. **To'ylar**: ro'yxat/yaratish, sozlamalar (`PATCH`), dashboard.
-6. **Budjet**: kategoriyalar, xarajatlar, to'lovlar, xulosa.
-7. **Vazifalar** va **tayming**.
-8. **Mehmonlar**: guruhlar, filtr/qidiruv/sahifalash, CSV import/eksport, shaxsiy havola + QR, "yuborildi" belgisi, qo'lda RSVP, statistika.
-9. **Taklifnoma konstruktori**: shablon tanlash, bloklar tahriri (12 tur, tartib, yoqish/o'chirish), tema, muqova/galereya/musiqa yuklash, preview, publish, ko'rishlar.
-10. **Ommaviy sahifalar**: `/i/[slug]` (SSR, `?g=` token, RSVP formasi, countdown, xarita), `/join/[token]`.
-11. **A'zolar**: taklif havolasi, rollar, chiqish. **Xabarnomalar**.
-12. Eski prototip sahifalarini (marketplace/mock) olib tashlash yoki marketplace bosqichigacha yashirish — foydalanuvchi bilan kelishib.
-13. Har bosqichda haqiqiy backend bilan brauzerda tekshirish (`.claude/launch.json` ga backend konfiguratsiyasini qo'shish, port 8100).
+### Bosqichlar
+- [x] 0. Skelet, portlar, `launch.json`; CORS va refresh cookie brauzerda tekshirilgan.
+- [x] 1. Dizayn tizimi va namuna ekranlar (ko'k-oq uslubda; foydalanuvchi tasdiqlagan).
+- [x] 2. API va i18n (brauzerda haqiqiy backend bilan tekshirilgan).
+- [x] 3. Kirish (`/kirish`) va profil (`/profil`). Avatar yuklash hali yo'q.
+- [ ] 4. To'ylar va bosh sahifa — **kod yozilgan, lint/typecheck/build o'tgan.** Yo'llar: `/kabinet` (yo'naltiruvchi), `/toylar`,
+  `/toylar/yangi`, `/toylar/[id]` (bosh sahifa), `/toy`, `/sozlamalar`. Menyuda yangi bo'limni yoqish: `wedding-shell.tsx` dagi `READY`.
+  - Brauzerda haqiqiy backend bilan tekshirilgan (telefon o'lchami, o'zbekcha): kirishdan yaratish sahifasiga o'tish, forma
+    xatolari, to'y yaratish, bosh sahifa, ishni bajarildi qilish va bekor qilish, "Yana" menyusi, tahrirlab saqlash, "To'yim".
+  - **Tekshirilmagan (keyingi ish):** kompyuter/planshet ko'rinishi, rus tili, to'yni o'chirish, begona/yo'q to'y (404 ekrani),
+    `viewer` roli (faqat ko'rish), `/toylar` ro'yxati ko'rinishi.
+- [ ] 5. Budjet. 6. Vazifalar va tayming.
+- [ ] 7. Mehmonlar. 8. Konstruktor. 9. `/i/[slug]`. 10. `/join/[token]`, a'zolar, xabarnomalar. 11. Yakuniy sayqal.
 
-Marketplace sahifalari (katalog, vendor profili, to'yxonalar) — backend bosqichi E bajarilgach.
+Marketplace sahifalari — backend bosqichi E bajarilgach.
+
+### API va i18n qanday ishlaydi
+- Tiplar: `npm run api:types` (backend 8100 da ishlab tursin) → `src/lib/api/schema.d.ts` (qo'lda tahrirlanmaydi).
+- `lib/api/client.ts` — `api` (openapi-fetch) + `unwrap()`; xato doim `ApiError` (`errors.ts`). Ekranda matn: `useErrorText()`.
+- `lib/api/session.ts` — access token faqat xotirada. **Cookie'ni o'zgartiradigan har qanday so'rov (refresh, otp/verify, logout)
+  faqat shu fayl orqali** (Web Locks + bitta promise); to'g'ridan-to'g'ri `api.POST("/api/v1/auth/refresh")` qilmang.
+- `lib/api/hooks.ts` — React Query hooklari. Sessiya faqat `app/(hisob)/` guruhida tiklanadi; ommaviy `/i/...` bu guruhga kirmasin.
+- Kirishdan keyingi yo'l: `lib/safe-next.ts` (`DEFAULT_AFTER_LOGIN` = `/kabinet`). Shaxsiy sahifalar `app/(hisob)/(kabinet)/` da, `RequireAuth` bilan.
+- Matnlar: `messages/uz.json`, `ru.json` (yangi kalit ikkalasiga; yetishmasa typecheck xato beradi). Til `NEXT_LOCALE` cookie'da.
+  Namuna (`/dizayn`) va `nav-items.ts`, `rsvp-badge.tsx`, `money-field.tsx`, shadcn ichidagi "Yopish" hali faqat o'zbekcha —
+  haqiqiy sahifalarga ulanganda tarjimaga o'tkaziladi.
+- `NEXT_PUBLIC_API_URL` — backend manzili (`/api/v1` siz), production build paytida majburiy.
+- Katta formalar React Hook Form + Zod (namuna: `components/wedding/`); kichiklari oddiy React state.
+
+### Backend bilan nozik joylar (koddan aniqlangan)
+- `/i/[slug]`: ma'lumotni `?g=` token bilan faqat brauzerdan oling. SSR'da barcha mehmonlar bitta IP bo'ladi, messenjer preview'i esa
+  mehmonni "ochdi" deb belgilaydi.
+- `POST /me/notifications/read` ga `ids: []` yuborilsa ham hammasi o'qilgan bo'ladi.
+- `themeOverrides` to'liq almashtiriladi. Taklifnoma yo'q bo'lsa mehmon havolasi `/i/-?g=...` — ulashishni yoping.
+- OpenAPI'da haqiqiy xato formati yo'q; `theme`, `themeOverrides`, `payload`, import `errors` tipsiz — qo'lda yoziladi.
 
 ---
 
@@ -286,10 +328,9 @@ Marketplace sahifalari (katalog, vendor profili, to'yxonalar) — backend bosqic
 ### Hujjatlar va kod o'rtasidagi farqlar
 - `docs/architecture.md`: taklifnoma uchun `GET/PUT`; kodda `GET`, `POST` (yaratish), `PATCH` (tahrir). Kodga ishoning.
 - `docs/architecture.md` da `repository` qatlami, admin endpointlari va marketplace jadvallari bor — kodda yo'q (rejalashtirilgan).
-- `docs/frontend/global-rules.md` (Playfair Display + Inter/Montserrat, React Context) va `README.md`/eski frontend (Cormorant Garamond + Jost, Zustand) bir-biriga zid. `global-rules.md` boshida AI suhbatidan qolgan matn bor. Ildizdagi `README.md` eski prototipni tasvirlaydi va eskirgan.
+- `docs/frontend/*` eski va ziddiyatli eslatmalar (`global-rules.md` boshida AI suhbatidan qolgan matn bor); amaldagi dizayn qoidalari 8-bo'limda. Ildizdagi `README.md` eski prototipni tasvirlaydi.
 
 ### Muhit
-- Loyiha git'da emas — o'zgarishlarni qaytarish qiyin. `git init` dan oldin `.gitignore` kerak (`.env`, `.venv`, `venv`, `node_modules`, `.next`, `backend/storage`, `public/sw.js`, `public/workbox-*`).
 - `backend/venv` — eski, mavjud bo'lmagan Python 3.13 ga bog'langan; ishlatilmaydi (foydalanuvchi o'chirishi mumkin). Ishlaydigan muhit — `backend/.venv` (Python 3.12).
 - 8000 va 3000-portlar boshqa loyiha tomonidan band.
 - `backend/storage/` — lokal fayllar papkasi (ilova ishga tushganda yaratiladi).

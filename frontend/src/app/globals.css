@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Tuylar.uz dizayn tizimi — "Moviy osmon" (foydalanuvchi bergan mobil namuna asosida).
+ * Faqat yorugʻ mavzu (MVP).
+ *  - primary:      tugma, menyu, belgilar (namuna rasmidan oʻlchangan koʻk, #02a2fe)
+ *  - primary-ink:  oq/och fonda KICHIK koʻk matn va havolalar (kontrast 4.5:1 dan yuqori)
+ * Taklifnoma mavzusi bu tokenlarga bogʻliq emas: u backenddagi `theme` dan olinadi.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-sky: var(--sky);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--primary);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+
+  --color-sidebar: var(--card);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--primary-soft);
+  --color-sidebar-accent-foreground: var(--primary-ink);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--primary);
+
+  /*
+   * Urbanist'da kirill yoʻq: ruscha harflar Manrope'dan olinadi. Nomlar toʻgʻridan-toʻgʻri yozilgan:
+   * next/font oʻzgaruvchisi Arial asosidagi zaxirani ham qoʻshadi va u Manrope'dan oldin ishlab ketadi.
+   */
+  --font-sans: "Urbanist", "Manrope", system-ui, sans-serif;
+  --font-heading: "Urbanist", "Manrope", system-ui, sans-serif;
+
+  --radius-sm: 0.625rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+
+  --shadow-soft: 0 6px 24px -8px rgb(23 74 112 / 0.14);
+  --shadow-nav: 0 10px 28px -8px rgb(2 162 254 / 0.45);
+}
+
+:root {
+  --background: #f4f8fb;
+  --card: #ffffff;
+  --foreground: #14181c;
+  --muted-foreground: #5d6773;
+  --primary: #02a2fe;
+  --primary-foreground: #ffffff;
+  --primary-ink: #0668ad;
+  --primary-soft: #dff2fe;
+  --sky: #dbf2ff;
+  --secondary: #eef2f6;
+  --border: #e6ebf0;
+  --input: #dde4eb;
+  --success: #12704a;
+  --success-soft: #e3f5ec;
+  --warning: #8a5200;
+  --warning-soft: #fff1d6;
+  --destructive: #c22a33;
+  --destructive-soft: #fdeaec;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
