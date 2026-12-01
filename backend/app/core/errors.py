@@ -38,6 +38,12 @@ MESSAGES: dict[str, dict[str, str]] = {
     "MEDIA_INVALID": {"uz": "Fayl turi yoki hajmi mos emas", "ru": "Недопустимый тип или размер файла"},
     "MEDIA_NOT_UPLOADED": {"uz": "Fayl hali yuklanmagan", "ru": "Файл ещё не загружен"},
     "IMPORT_INVALID": {"uz": "Faylni o'qib bo'lmadi", "ru": "Не удалось прочитать файл"},
+    "VENDOR_NOT_FOUND": {"uz": "Xizmat ko'rsatuvchi topilmadi", "ru": "Исполнитель не найден"},
+    "VENDOR_EXISTS": {"uz": "Sizda allaqachon profil bor", "ru": "У вас уже есть профиль"},
+    "VENDOR_INCOMPLETE": {"uz": "Profil to'liq emas: majburiy maydonlarni to'ldiring", "ru": "Профиль заполнен не полностью"},
+    "VENDOR_STATUS_INVALID": {"uz": "Profil holati bu amalga mos emas", "ru": "Статус профиля не позволяет это действие"},
+    "NOT_A_VENUE": {"uz": "Bu amal faqat to'yxonalar uchun", "ru": "Действие доступно только для площадок"},
+    "LIMIT_REACHED": {"uz": "Chegaraga yetildi", "ru": "Достигнут лимит"},
     "INTERNAL_ERROR": {"uz": "Server xatosi", "ru": "Ошибка сервера"},
 }
 
