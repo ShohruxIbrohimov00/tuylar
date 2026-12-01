@@ -12,6 +12,9 @@ from app.modules.reference.models import Category, District, Feature, Region, Ve
 from app.modules.tasks.models import Task, TaskTemplate, TimelineEvent
 from app.modules.users.models import User
 from app.modules.vendors.models import (
+    Favorite,
+    Inquiry,
+    Review,
     Vendor,
     VendorBusyDate,
     VendorFeature,
@@ -26,6 +29,7 @@ __all__ = [
     "Base", "AuditLog", "OtpRequest", "RefreshToken", "BudgetCategory", "Expense", "ExpensePayment",
     "Guest", "GuestGroup", "RsvpResponse", "InvitationSite", "InvitationTemplate", "InvitationView",
     "Media", "Notification", "Category", "District", "Feature", "Region", "VenueType",
-    "Vendor", "VenueDetail", "VenueHall", "VendorFeature", "VendorService", "VendorPortfolio", "VendorBusyDate",
+    "Favorite", "Inquiry", "Review", "Vendor", "VenueDetail", "VenueHall", "VendorFeature", "VendorService",
+    "VendorPortfolio", "VendorBusyDate",
     "Task", "TaskTemplate", "TimelineEvent", "User", "Wedding", "WeddingMember", "WeddingMemberInvite",
 ]

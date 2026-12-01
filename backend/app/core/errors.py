@@ -44,6 +44,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "VENDOR_STATUS_INVALID": {"uz": "Profil holati bu amalga mos emas", "ru": "Статус профиля не позволяет это действие"},
     "NOT_A_VENUE": {"uz": "Bu amal faqat to'yxonalar uchun", "ru": "Действие доступно только для площадок"},
     "LIMIT_REACHED": {"uz": "Chegaraga yetildi", "ru": "Достигнут лимит"},
+    "CANNOT_REVIEW_OWN": {"uz": "O'z profilingizga sharh yoza olmaysiz", "ru": "Нельзя оставить отзыв на свой профиль"},
+    "REVIEW_EXISTS": {"uz": "Siz bu xizmatga allaqachon sharh yozgansiz", "ru": "Вы уже оставили отзыв"},
     "INTERNAL_ERROR": {"uz": "Server xatosi", "ru": "Ошибка сервера"},
 }
 

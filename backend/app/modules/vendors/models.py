@@ -14,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -141,3 +142,68 @@ class VendorBusyDate(Base):
     vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
     note: Mapped[str | None] = mapped_column(String(200))
+
+
+class ReviewStatus(StrEnum):
+    pending = "pending"
+    published = "published"
+    rejected = "rejected"
+
+
+class Review(UUIDPk, Base):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        UniqueConstraint("vendor_id", "author_id"),
+        CheckConstraint("rating BETWEEN 1 AND 5", name="rating_range"),
+    )
+
+    vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    wedding_date: Mapped[date | None] = mapped_column(Date)
+    rating: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[ReviewStatus] = mapped_column(str_enum(ReviewStatus), default=ReviewStatus.pending, index=True)
+    vendor_reply: Mapped[str | None] = mapped_column(Text)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Favorite(Base):
+    __tablename__ = "favorites"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InquiryStatus(StrEnum):
+    new = "new"
+    viewed = "viewed"
+    replied = "replied"
+    won = "won"
+    lost = "lost"
+
+
+class ContactChannel(StrEnum):
+    phone = "phone"
+    telegram = "telegram"
+    whatsapp = "whatsapp"
+
+
+class Inquiry(UUIDPk, Base):
+    """Mijozning vendorga yuborgan so'rovi (lead)."""
+
+    __tablename__ = "inquiries"
+    __table_args__ = (CheckConstraint("guest_count IS NULL OR guest_count >= 0", name="guest_count_nonneg"),)
+
+    vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    wedding_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("weddings.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(13))
+    event_date: Mapped[date | None] = mapped_column(Date)
+    guest_count: Mapped[int | None] = mapped_column(Integer)
+    message: Mapped[str | None] = mapped_column(Text)
+    contact_channel: Mapped[ContactChannel] = mapped_column(str_enum(ContactChannel), default=ContactChannel.phone)
+    status: Mapped[InquiryStatus] = mapped_column(str_enum(InquiryStatus), default=InquiryStatus.new)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
