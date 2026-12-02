@@ -94,12 +94,14 @@ export function AppSidebar({
             <Menu items={nav.main} current={current} />
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup className="px-3">
-          <SidebarGroupLabel className="px-4 text-sm">{t("moreSections")}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <Menu items={nav.more} current={current} />
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {nav.more.length > 0 && (
+          <SidebarGroup className="px-3">
+            <SidebarGroupLabel className="px-4 text-sm">{t("moreSections")}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <Menu items={nav.more} current={current} />
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter className="p-3">
         {user ? (

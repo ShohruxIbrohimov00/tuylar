@@ -115,7 +115,7 @@ export function AppShell({
             <Separator orientation="vertical" className="h-6!" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-bold">{section ?? title}</p>
-              <p className="truncate text-sm text-muted-foreground">{subtitle ? `${title}, ${subtitle}` : title}</p>
+              <p className="truncate text-sm text-muted-foreground">{section ? (subtitle ? `${title}, ${subtitle}` : title) : subtitle}</p>
             </div>
             <LanguageSwitcher compact className="hidden lg:flex" />
             {bell}

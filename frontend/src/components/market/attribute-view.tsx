@@ -79,8 +79,8 @@ export function AttributeView({
               )
             ) : Array.isArray(f) ? (
               <span className="flex flex-wrap gap-1.5">
-                {f.map((x) => (
-                  <span key={x} className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary-ink">
+                {f.map((x, i) => (
+                  <span key={`${x}-${i}`} className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary-ink">
                     {x}
                   </span>
                 ))}

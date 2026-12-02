@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useCategories, useVendor } from "@/lib/api/market";
-import { defsFor, formatAttr, highlights, type AttrDef, type CategoryFull, type ProfileLayout } from "@/lib/attributes";
+import { defsFor, formatAttr, type AttrDef, type CategoryFull, type ProfileLayout } from "@/lib/attributes";
 import { formatSom } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
 import { cn } from "@/lib/utils";
@@ -292,8 +292,8 @@ export function VendorPage({ slug }: { slug: string }) {
             </div>
             {facts.length > 0 && (
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                {facts.map(({ icon: Icon, label, value }) => (
-                  <li key={label} className="rounded-2xl bg-card p-3 shadow-soft">
+                {facts.map(({ icon: Icon, label, value }, i) => (
+                  <li key={`${label}-${i}`} className="rounded-2xl bg-card p-3 shadow-soft">
                     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       <Icon aria-hidden className="size-4" />
                       {label}
@@ -390,7 +390,11 @@ function keyFacts(
       attr("experience_years", Clock);
       attr("set_minutes", Clock);
     }
-    for (const h of highlights(category, v.attributes as Record<string, unknown>, locale, 2)) facts.push({ icon: BadgeCheck, label: t("facts.main"), value: h });
+    // Filtrlanadigan asosiy xususiyatlar o'z nomi bilan: "Janrlar: Pop, Xalq"
+    for (const d of (category?.attributes ?? []).filter((a) => a.scope === "vendor" && a.filterable && (a.type === "select" || a.type === "multiselect"))) {
+      if (facts.length >= 5) break;
+      attr(d.key, BadgeCheck);
+    }
   }
   return facts.slice(0, 6);
 }

@@ -99,7 +99,8 @@ export function VendorsView({ weddingId }: { weddingId: string }) {
                     </p>
                     {v.categoryName && <Badge variant="secondary">{nm(v.categoryName)}</Badge>}
                   </div>
-                  {editable ? (
+                  {/* Sayt orqali bron qilingan bo'lsa holat kelishuvdan boshqariladi (bekor qilish ham o'sha yerda) */}
+                  {editable && !v.booking ? (
                     <Select value={v.status} onValueChange={(s) => update.mutate({ id: v.id, body: { status: s as Status } })}>
                       <SelectTrigger aria-label={t("changeStatus", { name: v.name })} className="h-11! w-48 rounded-full bg-card px-4 text-base">
                         <SelectValue />

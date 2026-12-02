@@ -103,8 +103,8 @@ export function VendorCard({ vendor }: { vendor: Schemas["VendorCard"] }) {
         </div>
         {tags.length > 0 && (
           <ul className="flex flex-wrap gap-1.5" aria-label={t("highlights")}>
-            {tags.map((x) => (
-              <li key={x} className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-semibold text-primary-ink">{x}</li>
+            {tags.map((x, i) => (
+              <li key={`${x}-${i}`} className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-semibold text-primary-ink">{x}</li>
             ))}
           </ul>
         )}

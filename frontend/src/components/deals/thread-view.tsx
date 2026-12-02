@@ -281,7 +281,7 @@ function Timeline({ thread, onCounter }: { thread: Thread; onCounter: (o: Offer)
           </Bubble>
         );
       })}
-      <div ref={end} />
+      <div ref={end} className="h-1 scroll-mb-44 md:scroll-mb-28" />
     </div>
   );
 }

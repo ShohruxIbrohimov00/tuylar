@@ -438,6 +438,37 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ## 11. Keyingi qadam (2026-12-02 holati)
 
+**Katta yangilanish (2026-12-02, ✅ 58/58 test, brauzerda 84 sahifa × 3 o'lcham + to'liq bron oqimi UI orqali tekshirilgan):**
+
+1. **Yagona qobiq (layout).** Hamma sahifa `AppShell` ichida: kompyuter va planshetda (≥768px) chap panel, telefonda yuqorida ixcham panel
+   (logo, UZ/RU, qo'ng'iroqcha, avatar/Kirish) + pastda suzuvchi menyu. To'y ichida — `WeddingShell`, qolgan hamma sahifa — `components/layout/site-shell.tsx`
+   (`app/(hisob)/(sayt)/layout.tsx`). `/toylar`, `/toylar/yangi`, `/profil` endi `(sayt)/(shaxsiy)/` da; yangi `/xabarlarim` (umumiy xabarlar).
+   `site-header.tsx` o'chirildi. Menyu: `nav-items.ts` (`useSiteNav`, `useAccountItems`, `activeHref` — ichki sahifada ham bo'lim faol; `/kelishuv/*` → "Kelishuvlar").
+   Kelishuvlardagi o'qilmaganlar menyuda belgi (`GET /inquiries/unread`).
+2. **Kelishuv (bron) jarayoni** — `backend/app/modules/bookings/` (migratsiya `c7c3afd7ccfe`): `offers` (sana, `slot`, `start_time`, xizmat, miqdor, `price_total`,
+   `prepayment`, shartlar, `valid_until`, holat pending/accepted/declined/withdrawn/cancelled), `inquiry_messages` (mijoz/vendor/tizim hodisalari).
+   API: `GET /inquiries/{id}` (mijoz yoki vendor egasi, boshqalarga 404), `POST .../messages`, `POST .../offers` (yangi taklif eskisini bekor qiladi; to'yxonada band slot → 409 `SLOT_BUSY`),
+   `POST .../offers/{id}/accept|decline|withdraw`, `POST .../cancel`, `GET /inquiries/unread`. **Taklifni faqat ikkinchi tomon qabul qiladi** (`OFFER_OWN`).
+   Qabul qilinganda bitta tranzaksiyada: vendor kalendarida slot band, `wedding_vendors` (status booked, `booking_offer_id`), budjetga xarajat (bo'lim avtomatik:
+   `bookings/service.py: BUDGET_INDEX`), shu bo'limga bog'liq ishlar bajarildi (`tasks.vendor_categories`, `done_by_booking`). Bekor qilish hammasini qaytaradi (budjet yozuvi qoladi).
+   So'rov holatlari: new/viewed/replied/offered/booked/won/lost/cancelled; vendor qo'lda faqat viewed/replied/lost qo'ya oladi. Anonim so'rovda yozishma yo'q (`INQUIRY_ANONYMOUS`).
+   Frontend: `/kelishuv/[id]` (`components/deals/*`: yozishma, taklif kartasi + tasdiqlash oynasi, taklif formasi, bron kartasi), `/sorovlarim` = mijozning kelishuvlari,
+   `/biznes?tab=inquiries` = vendor kelishuvlari, so'rov formasida kun qismi va xizmat; kirgan mijoz yuborgach kelishuvga o'tadi. Xabarnomalar: message_received,
+   offer_received, offer_declined, booking_confirmed, booking_cancelled. "Ishlar" sahifasida bog'liq ishlar bosqichi (tanlanmagan → so'rov → taklif → band) va
+   qo'lda belgilashda tasdiqlash; "Mutaxassislar"da bron tafsiloti (holat qo'lda o'zgartirilmaydi).
+3. **Bo'limga xos xususiyatlar** (migratsiya `574e1170f49c`): `category_attributes` (select/multiselect/number/bool/text/links; `scope` vendor yoki service; required,
+   filterable), `categories.profile_layout` (venue/performer/visual/product/fleet/service), `vendors.attributes`, `vendor_services.attributes` (JSONB).
+   Seed: `app/seed_attributes.py` (21 bo'lim). API: `GET /categories` (attributes bilan), `PUT /me/vendor/attributes`, xizmatlarda `attributes`,
+   katalog filtri `attrs=key:value` / `key>=n` (service scope — faol xizmatlar ichida), admin CRUD `GET/POST /admin/categories/{id}/attributes`,
+   `PATCH/DELETE /admin/category-attributes/{id}`. Majburiy xususiyat yo'q bo'lsa `missing: attr:<key>`.
+   Frontend: `lib/attributes.ts`, `components/market/attribute-{fields,view}.tsx`; kabinetda "Xususiyatlar" yorlig'i (nomi turga qarab), xizmat formasida xizmat
+   xususiyatlari (avtopark: marka/model/rang/o'rindiq/yil); ommaviy profil turga qarab har xil (`katalog/[slug]/vendor-page.tsx: ORDER`, asosiy faktlar, avtopark/mahsulot kartalari,
+   video havolalar); katalog kartasida asosiy belgilar, filtrda bo'limga xos filtrlar; admin "Bo'limlar"da profil turi va xususiyatlar boshqaruvi.
+   Demo (`app/demo_data.py`) xususiyatlarni ham to'ldiradi.
+
+⚠️ Tekshirilmagan: ruscha ekranlarni ko'z bilan ko'rish (matnlar bor), admin xususiyatlar UI (API testda), mijozning qarshi taklifi UI orqali (API testda),
+bir nechta to'yli mijozning qabul oynasida to'y tanlash. Bulutli muhitda xarita plitkalari ko'rinmaydi.
+
 **Demo ma'lumotlar (✅ 202 vendor yaratilib brauzerda ko'rilgan):** `python -m app.demo_data` (`backend/app/demo_data.py`; `--fresh` qayta yaratish, `--reset` o'chirish, `--photos D:\fotolar` — haqiqiy fotolar:
 `<papka>/<bo'lim-slug>/*.jpg` yoki `<papka>/all`; production'da ishlamaydi). 21 yo'nalish (to'yxona 36, qolganlari 6–11 tadan), har biri narxlar/paketlar, rasmlar (kod bilan chizilgan illyustratsiya — haqiqiy foto emas),
 sharhlar, bandlik, mahsulotlarda yetkazish hududlari; hammasi to'qima: telefonlar `+998 90 000 xx xx`, demo foydalanuvchilar `+9989000…` prefiksi bilan (reset shu bo'yicha o'chiradi).

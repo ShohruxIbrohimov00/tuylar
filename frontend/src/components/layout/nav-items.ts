@@ -29,7 +29,12 @@ export type NavItem = { key: string; label: string; icon: LucideIcon; href: stri
 export type NavGroups = { main: NavItem[]; more: NavItem[] };
 
 /** Joriy sahifaga eng uzun mos keladigan menyu manzili (ichki sahifalarda ham bo'lim faol ko'rinadi). */
+const ALIASES: Record<string, string> = { "/kelishuv": "/sorovlarim" };
+
 export function activeHref(items: NavItem[], pathname: string): string | null {
+  for (const [prefix, target] of Object.entries(ALIASES)) {
+    if (pathname.startsWith(prefix + "/") && items.some((i) => i.href === target)) return target;
+  }
   let best: string | null = null;
   for (const { href } of items) {
     if (!href) continue;
