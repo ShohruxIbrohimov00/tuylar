@@ -106,7 +106,7 @@ Frontend: `cd frontend; npm run dev` (http://localhost:3100). Tekshiruv: `npm ru
 - `PYTHONUTF8=1` Windows'da kerak (konsol cp1251; log/emoji muammosi bo'lgan).
 - Swagger: `http://localhost:8100/docs`, OpenAPI: `http://localhost:8100/api/v1/openapi.json`.
 - SMS o'chiq bo'lsa (`SMS_ENABLED=false`) tasdiqlash kodi server logida `DEV OTP +99890***67: 123456` ko'rinishida chiqadi.
-- Testlar: `.venv\Scripts\python -m pytest` (✅ 40 passed, ~25 s). Lint: `.venv\Scripts\python -m ruff check app tests` (✅ toza).
+- Testlar: `.venv\Scripts\python -m pytest` (✅ 50 passed, ~30 s). Lint: `.venv\Scripts\python -m ruff check app tests` (✅ toza).
 - Migratsiya: `alembic revision --autogenerate -m "..."`, `alembic upgrade head`, `alembic check`.
 
 ### Environment o'zgaruvchilari (`backend/.env`, namuna: `backend/.env.example`)
@@ -137,7 +137,7 @@ Production'da (`ENVIRONMENT=production`) ilova quyidagilarsiz **ishga tushmaydi*
 
 ## 4. Ma'lumotlar bazasi
 
-✅ `tuylar` bazasi: Alembic revision `288c224bd607 (head)`, `alembic check` → farq yo'q, downgrade/upgrade sinalgan.
+✅ `tuylar` bazasi: Alembic head `3467d8775dc2` (initial → marketplace vendors → marketplace engagement → wedding vendors), `alembic check` → farq yo'q.
 27 jadval (26 + `alembic_version`). Foydalanuvchi va to'ylar yo'q (0), faqat seed ma'lumotlari:
 regions 14, districts 12 (faqat Toshkent shahri), categories 15, venue_types 8, features 11, task_templates 17, invitation_templates 4.
 ✅ `tuylar_test` — testlar uchun, conftest har safar `drop_all/create_all` qiladi (Alembic ishlatilmaydi).
@@ -170,7 +170,7 @@ Hali **yo'q**: `review_media` (sharhga rasm).
 
 ---
 
-## 5. API (81 endpoint, prefiks `/api/v1`)
+## 5. API (prefiks `/api/v1`; marketplace, admin va to'y mutaxassislari bilan ~150 endpoint)
 
 ✅ Ro'yxat `app.routes` dan olingan. Ruxsat ustuni: `public` — tokensiz; `user` — Bearer token; `wedding:view|edit|manage` — loyiha a'zoligi.
 
@@ -250,9 +250,8 @@ Admin: spravochniklar (kategoriya, hudud, shablon) CRUD **yo'q** — hali faqat 
 Frontend: access tokenni xotirada saqlash, `Authorization: Bearer`; refresh/logout so'rovlari `credentials: "include"` bilan. CORS `allow_credentials=True`, ruxsat etilgan headerlar: `Authorization, Content-Type, Accept-Language`.
 
 **Platforma rollari** (`users.role`): `couple`, `vendor`, `moderator`, `admin` ([shared/permissions.py](backend/app/shared/permissions.py)).
-Hozir kodda ishlatiladigan yagona huquq: `weddings:create` (couple, vendor, admin). Moderator/admin huquqlari (`vendors:moderate` va h.k.)
-e'lon qilingan, lekin ular uchun endpoint yo'q. Admin har qanday to'yga `owner` sifatida kiradi.
-Foydalanuvchiga rol berish uchun API yo'q (faqat bazada qo'lda).
+Huquqlar: `weddings:create` (couple, vendor, admin); moderator — `vendors:moderate`, `reviews:moderate`, `audit:read`, `users:read`; admin — hammasi (`users:manage` faqat admin).
+Admin har qanday to'yga `owner` sifatida kiradi. Rol berish: admin panel (`PATCH /admin/users/{id}`); birinchi adminni `python -m app.cli set-role +998... admin` bilan tayinlang.
 
 **Loyiha rollari** (`wedding_members.role`, [weddings/access.py](backend/app/modules/weddings/access.py)):
 `view` — barcha a'zolar; `edit` — owner, partner, organizer; `manage` — faqat owner. `viewer` — faqat ko'rish.
@@ -273,7 +272,7 @@ taklifnoma yaratish/nashr/o'chirish.
 - **guests**: guruhlar, tomon (`bride/groom/both`), `maxPartySize`. Har mehmonga tasodifiy `inviteToken`; havola qayta yaratilsa eskisi ishlamaydi. CSV import (UTF-8/CP1251, `,;\t`, o'zbek/rus sarlavhalari, maks. 2000 qator, to'yga maks. 3000 mehmon), eksport (BOM bilan). Qo'lda RSVP (`source=manual`).
 - **invitations**: to'y uchun bitta sayt. Shablondan yaratiladi, bloklar to'y ma'lumotlari bilan to'ldiriladi; slug ism-familiyadan (kirill/o'zbek apostroflari transliteratsiya). Slug qoidasi: 3–50 belgi, `a-z0-9-`, rezerv so'zlar taqiqlangan. Faqat `published` sayt ommaviy; egasi `preview` orqali qoralamani ko'radi. Mehmon tokeni boshqa to'yga tegishli bo'lsa `guest: null`. RSVP faqat shaxsiy token bilan (umumiy havolada mehmon formasi yo'q); `rsvpDeadline` (Toshkent sanasi, inclusive) dan keyin `RSVP_CLOSED`; `declined` da `partySize=0`. RSVP kelganda owner/partner/organizer'ga `rsvp_received` xabarnomasi.
 - **media**: rasm Pillow bilan tekshiriladi, qayta kodlanadi (EXIF/GPS o'chadi), `medium` (1600px) va `thumb` (480px) webp. Buzilgan fayl → `failed`. Blok/muqovada faqat to'y a'zolariga tegishli, `failed` bo'lmagan fayllar ishlatiladi.
-- **notifications**: hozir faqat `member_joined`, `rsvp_received` turlari yaratiladi.
+- **notifications**: `member_joined`, `rsvp_received`, `inquiry_received`, `vendor_approved/rejected/suspended`, `review_published`.
 
 ---
 
@@ -395,7 +394,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ### Ma'lum cheklovlar / kamchiliklar
 - Tumanlar faqat Toshkent shahri (12 ta). Spravochniklar uchun admin API yo'q — faqat `app/seed.py`.
-- Admin/moderator endpointlari, rol berish API, marketplace, Telegram, to'lovlar — yo'q.
+- Telegram, to'lovlar (Click/Payme), o'tirish rejasi — yo'q. Spravochniklar (kategoriya, hudud, shablon) uchun admin CRUD yo'q.
 - Ommaviy taklifnoma javobi keshlanmaydi (arxitekturada kesh rejalashtirilgan edi).
 - RSVP umumiy havola orqali (tokensiz) qabul qilinmaydi.
 - Sherik taklifi SMS bilan yuborilmaydi — havola qaytariladi, egasi o'zi yuboradi.
@@ -405,7 +404,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ### Hujjatlar va kod o'rtasidagi farqlar
 - `docs/architecture.md`: taklifnoma uchun `GET/PUT`; kodda `GET`, `POST` (yaratish), `PATCH` (tahrir). Kodga ishoning.
-- `docs/architecture.md` da `repository` qatlami, admin endpointlari va marketplace jadvallari bor — kodda yo'q (rejalashtirilgan).
+- `docs/architecture.md` da `repository` qatlami bor — kodda yo'q. Marketplace, admin va `wedding_vendors` kodda bor (hujjatdagi nomlar bilan, `review_media` va spravochnik CRUD bundan mustasno).
 - `docs/frontend/*` eski va ziddiyatli eslatmalar (`global-rules.md` boshida AI suhbatidan qolgan matn bor); amaldagi dizayn qoidalari 8-bo'limda. Ildizdagi `README.md` eski prototipni tasvirlaydi.
 
 ### Muhit
@@ -437,7 +436,15 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ---
 
-## 11. Ishlash qoidalari (keyingi sessiya uchun)
+## 11. Keyingi qadam (2026-12-02 holati)
+
+Hammasi commit va push qilingan (branch `claude/gracious-newton-ar18pr`; `main` ga PR hali ochilmagan). Taklif qilingan keyingi ish — **F2: o'tirish rejasi**
+(stollar + mehmonlarni joylashtirish; `guests.table_id` arxitekturada rejalashtirilgan, hozir yo'q; to'y ichida yangi bo'lim, `READY` ro'yxati va `nav-items.ts` ga qo'shiladi).
+Keyin: Telegram bot (token kerak), sharhga rasm, spravochnik CRUD (admin), vendor sahifasi `<title>`. Production tayyorlash (Eskiz SMS, Docker Compose, Redis/ARQ, S3)
+foydalanuvchining kompyuterida (Docker bor muhitda) qilinadi. Bulutli muhitda yangi sessiya boshida: `git pull`, `service postgresql start`, backend va frontend serverlarini
+qayta ko'taring (3-bo'lim va 1-bo'limdagi "bulutli muhit" qadamlari), sinov ma'lumotlari uchun katalog seed'i kerak bo'lsa — vendorlarni API orqali yarating (soxta emas).
+
+## 12. Ishlash qoidalari (keyingi sessiya uchun)
 - Foydalanuvchi tasdig'isiz arxitektura qarorlarini o'zgartirmang; katta bosqich oldidan reja ko'rsating.
 - Mock/soxta API yaratmang — foydalanuvchi talabi: haqiqiy production loyiha.
 - Backend o'zgarsa: `alembic revision --autogenerate` → migratsiyani ko'zdan kechirish → `alembic upgrade head` → `alembic check` → `pytest` → `ruff check`.
