@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import {
   Bell,
+  BriefcaseBusiness,
   CalendarClock,
   CircleCheckBig,
   CircleUserRound,
@@ -30,6 +31,7 @@ const MAIN = [
 ] as const;
 
 const MORE = [
+  { key: "vendors", path: "mutaxassislar", icon: BriefcaseBusiness },
   { key: "tasks", path: "ishlar", icon: CircleCheckBig },
   { key: "invitation", path: "taklifnoma", icon: Mail },
   { key: "timeline", path: "reja", icon: CalendarClock },

@@ -13,10 +13,11 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 | Qism | Holat |
 |---|---|
 | Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
-| Backend (MVP: bosqich A + B) + marketplace (E1–E3) | ✅ Yozilgan, bazaga ulangan, 49/49 test o'tadi |
+| Backend (MVP: bosqich A + B) + marketplace (E1–E3) | ✅ Yozilgan, bazaga ulangan, 50/50 test o'tadi |
 | Frontend | ✅ MVP (0–11-bosqichlar) yozilgan; asosiy va tahrirlash/o'chirish oqimlari brauzerda haqiqiy backend bilan tekshirilgan (8-bo'lim) |
 | Marketplace (katalog, vendor kabineti, so'rov/sharh/sevimlilar), admin panel | ✅ Backend (E1–E3) va frontend (E4–E5) yozilgan, brauzerda tekshirilgan |
-| Telegram bot, o'tirish rejasi, to'lovlar (Click/Payme), to'yga vendor biriktirish (`wedding_vendors`) | ❌ Yo'q — bosqich F |
+| To'yga mutaxassis biriktirish (`wedding_vendors`, `/toylar/[id]/mutaxassislar`) | ✅ Backend + frontend, brauzerda tekshirilgan |
+| Telegram bot, o'tirish rejasi, to'lovlar (Click/Payme) | ❌ Yo'q — bosqich F |
 | Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
 
 ### Boshqa qurilmadan (uydan, telefondan) davom etish
@@ -164,7 +165,8 @@ Konvensiyalar:
 Marketplace jadvallari (migratsiyalar `fcbf215ea739`, `4887f8170892`): `vendors` (status draft/pending/active/rejected/suspended, `owner_user_id` unique —
 bitta foydalanuvchi bitta profil), `venue_details` (1:1, faqat `category.kind='venue'`), `venue_halls`, `vendor_features`, `vendor_services`
 (paketlar), `vendor_portfolio`, `vendor_busy_dates`, `reviews` (unique vendor+author, status pending/published/rejected), `favorites`, `inquiries`.
-Hali **yo'q**: `wedding_vendors`, `review_media` (sharhga rasm).
+`wedding_vendors` (migratsiya `3467d8775dc2`; unique wedding+vendor; status considering/booked/paid; katalogdagi vendor yoki qo'lda kontakt).
+Hali **yo'q**: `review_media` (sharhga rasm).
 
 ---
 
@@ -217,6 +219,9 @@ kamida 1 rasm (to'yxona uchun joy turi va maksimal sig'im ham); aks holda 422 `V
 moderatsiyadan keyin tahrirlar darhol saqlanadi (qayta moderatsiya yo'q). Reyting faqat `published` sharhlardan; sharh tasdiqlanganda qayta
 hisoblanadi. Xabarnomalar: `inquiry_received`, `vendor_approved/rejected/suspended`, `review_published`. Birinchi admin: `python -m app.cli set-role +998... admin`.
 Admin: spravochniklar (kategoriya, hudud, shablon) CRUD **yo'q** — hali faqat `seed.py`.
+
+**To'y mutaxassislari**: `GET/POST /weddings/{id}/vendors`, `PATCH/DELETE .../vendors/{itemId}` (view / edit). `vendorId` berilsa nom va telefon katalogdan
+(faqat `active` vendor, takroriy qo'shish 409 `VENDOR_ALREADY_ADDED`); aks holda `name` majburiy.
 
 ### Frontend uchun shartnoma qoidalari (✅ kodda tekshirilgan)
 - **JSON kalitlari camelCase**, query parametrlar ham camelCase (`pageSize`, `groupId`, `unreadOnly`). Backend kirishda snake_case'ni ham qabul qiladi (`populate_by_name`), lekin **query parametrlarda faqat camelCase alias ishlaydi**.
@@ -351,6 +356,10 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   (oddiy foydalanuvchi ko'rmaydi), tasdiqlash, belgi (verified), rad etish (sabab majburiy, vendor ko'radi), sharh moderatsiyasi → vendor javobi, foydalanuvchilar ro'yxati, audit tarixi.
   ⚠️ Tekshirilmagan: ruscha katalog/kabinet/admin ekranlari, planshet o'lchami, zal qo'shish/tahrirlash (to'yxona vendori kabineti), vendor sahifasida zallar ko'rinishi (ma'lumot bilan skript orqali tekshirilgan, UI emas),
   admin: to'xtatish va foydalanuvchi rolini/blokini UI orqali o'zgartirish, moderator roli ko'rinishi, sevimlilar sahifalash, katalogda 12 dan ortiq natija (sahifalash).
+- [x] F1. To'yga mutaxassis biriktirish: `/toylar/[id]/mutaxassislar` (ro'yxat, holat tanlash, qo'lda qo'shish/tahrirlash/o'chirish, qo'ng'iroq), katalogdagi vendor sahifasida
+  "To'yimga qo'shish" (to'y bitta bo'lsa darhol, bir nechta bo'lsa tanlab; kirmagan → kirish; to'y yo'q → yaratishga yo'naltiradi). Fayllar: `lib/api/wedding-vendors.ts`,
+  `mutaxassislar/vendors-view.tsx`, `katalog/[slug]/add-to-wedding.tsx`; matnlar `mv.*`, `addToWedding.*`.
+  ✅ Brauzerda tekshirilgan: kirmagan, to'y yo'q, qo'shish, takroriy qo'shish, holat o'zgartirish, qo'lda qo'shish/tahrirlash/o'chirish. ⚠️ Tekshirilmagan: bir nechta to'y tanlash oynasi, `viewer` ko'rinishi, ruscha.
   Ma'lum cheklov: vendor sahifasining `<title>` umumiy (SSR'da fetch qilinmaydi); xarita tanlagich yo'q (koordinata qo'lda); sharhga rasm yo'q; vendorni to'y budjetiga biriktirish yo'q.
 
 ### API va i18n qanday ishlaydi

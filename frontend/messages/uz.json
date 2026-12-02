@@ -79,7 +79,8 @@
     "settings": "Sozlamalar",
     "weddings": "Mening toʻylarim",
     "profile": "Profil",
-    "catalog": "Katalog"
+    "catalog": "Katalog",
+    "vendors": "Mutaxassislar"
   },
   "shell": {
     "soon": "tez orada",
@@ -1025,5 +1026,50 @@
       "by": "Kim: {name}",
       "system": "tizim"
     }
+  },
+  "mv": {
+    "title": "Mutaxassislar",
+    "hint": "Toʻyingiz uchun tanlangan toʻyxona va xizmat koʻrsatuvchilar",
+    "add": "Qoʻlda qoʻshish",
+    "fromCatalog": "Katalogdan tanlash",
+    "empty": "Hali hech kim tanlanmagan",
+    "emptyText": "Katalogdan tanlang yoki oʻzingiz topgan mutaxassisning kontaktini yozing.",
+    "status": {
+      "considering": "Koʻrib chiqilmoqda",
+      "booked": "Kelishilgan",
+      "paid": "Toʻlangan"
+    },
+    "changeStatus": "Holat: {name}",
+    "newTitle": "Mutaxassis qoʻshish",
+    "newText": "Ism va telefonni yozing.",
+    "editTitle": "Mutaxassis",
+    "editText": "Maʼlumotni oʻzgartiring.",
+    "name": "Ismi yoki nomi",
+    "namePh": "Masalan: Sevinch Studio",
+    "needName": "Nomini yozing.",
+    "phone": "Telefon",
+    "phoneInvalid": "Telefon raqam 9 ta raqamdan iborat.",
+    "category": "Kategoriya",
+    "categoryNone": "Koʻrsatilmagan",
+    "note": "Izoh",
+    "notePh": "Narx, kelishuv, avans...",
+    "delete": "Oʻchirish: {name}",
+    "confirmDelete": "Ha, oʻchirish",
+    "deleteWarn": "Ro'yxatdan olib tashlanadi.",
+    "openPage": "Katalogdagi sahifasi",
+    "call": "Qoʻngʻiroq: {phone}",
+    "budget": "Xarajat qoʻshish",
+    "total": "Jami: {count}"
+  },
+  "addToWedding": {
+    "button": "Toʻyimga qoʻshish",
+    "added": "Toʻyingizning mutaxassislar roʻyxatiga qoʻshildi.",
+    "already": "Bu mutaxassis roʻyxatingizda allaqachon bor.",
+    "view": "Roʻyxatni koʻrish",
+    "noWedding": "Avval toʻy qoʻshing",
+    "createWedding": "Toʻy qoʻshish",
+    "chooseTitle": "Qaysi toʻyga qoʻshamiz?",
+    "chooseText": "Toʻyni tanlang.",
+    "login": "Toʻyimga qoʻshish uchun kiring"
   }
 }

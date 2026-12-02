@@ -1654,6 +1654,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/weddings/{wedding_id}/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Vendors */
+        get: operations["list_vendors_api_v1_weddings__wedding_id__vendors_get"];
+        put?: never;
+        /**
+         * Add Vendor
+         * @description Katalogdan (`vendorId`) yoki qo'lda (`name`) mutaxassis qo'shadi.
+         */
+        post: operations["add_vendor_api_v1_weddings__wedding_id__vendors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weddings/{wedding_id}/vendors/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Vendor */
+        delete: operations["delete_vendor_api_v1_weddings__wedding_id__vendors__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Vendor */
+        patch: operations["update_vendor_api_v1_weddings__wedding_id__vendors__item_id__patch"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -4028,6 +4067,68 @@ export interface components {
             brideName?: string | null;
             /** Groomname */
             groomName?: string | null;
+        };
+        /**
+         * WeddingVendorIn
+         * @description `vendor_id` berilsa nom va telefon katalogdan olinadi; aks holda `name` majburiy.
+         */
+        WeddingVendorIn: {
+            /** Vendorid */
+            vendorId?: string | null;
+            /** Categoryid */
+            categoryId?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** @default considering */
+            status: components["schemas"]["WeddingVendorStatus"];
+            /** Note */
+            note?: string | null;
+        };
+        /** WeddingVendorOut */
+        WeddingVendorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vendorid */
+            vendorId: string | null;
+            /** Vendorslug */
+            vendorSlug: string | null;
+            /** Categoryid */
+            categoryId: number | null;
+            categoryName: components["schemas"]["LocalizedName"] | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            status: components["schemas"]["WeddingVendorStatus"];
+            /** Note */
+            note: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
+        /**
+         * WeddingVendorStatus
+         * @enum {string}
+         */
+        WeddingVendorStatus: "considering" | "booked" | "paid";
+        /** WeddingVendorUpdate */
+        WeddingVendorUpdate: {
+            /** Categoryid */
+            categoryId?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            status?: components["schemas"]["WeddingVendorStatus"] | null;
+            /** Note */
+            note?: string | null;
         };
         /** CategoryOut */
         app__modules__budget__schemas__CategoryOut: {
@@ -7895,6 +7996,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEntry_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_vendors_api_v1_weddings__wedding_id__vendors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wedding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeddingVendorOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_vendor_api_v1_weddings__wedding_id__vendors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wedding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeddingVendorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeddingVendorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_vendor_api_v1_weddings__wedding_id__vendors__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                wedding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_vendor_api_v1_weddings__wedding_id__vendors__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                wedding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeddingVendorUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeddingVendorOut"];
                 };
             };
             /** @description Validation Error */

@@ -18,6 +18,7 @@ import { formatSom } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
+import { AddToWedding } from "./add-to-wedding";
 import { AvailabilityCalendar } from "./availability-calendar";
 import { InquirySheet } from "./inquiry-sheet";
 import { ReviewsSection } from "./reviews-section";
@@ -204,6 +205,7 @@ export function VendorPage({ slug }: { slug: string }) {
           <Panel className="space-y-3 p-5">
             {priceText ? <p className="text-2xl font-bold">{priceText}</p> : <p className="text-lg text-muted-foreground">{t("noPrice")}</p>}
             <InquirySheet slug={v.slug} vendorName={v.name} />
+            <AddToWedding vendorId={v.id} />
             {v.phone && (
               <Button asChild variant="secondary" size="lg" className="w-full">
                 <a href={`tel:${v.phone}`}>
