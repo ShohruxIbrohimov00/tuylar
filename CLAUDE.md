@@ -139,7 +139,7 @@ Production'da (`ENVIRONMENT=production`) ilova quyidagilarsiz **ishga tushmaydi*
 
 ✅ `tuylar` bazasi: Alembic head `3467d8775dc2` (initial → marketplace vendors → marketplace engagement → wedding vendors), `alembic check` → farq yo'q.
 27 jadval (26 + `alembic_version`). Foydalanuvchi va to'ylar yo'q (0), faqat seed ma'lumotlari:
-regions 14, districts 12 (faqat Toshkent shahri), categories 15, venue_types 8, features 11, task_templates 17, invitation_templates 4.
+regions 14, districts 202 (barcha viloyatlar: tumanlar `X-tumani` va shaharlar `X-shahri`, `app/seed.py: REGION_PLACES`), categories 15, venue_types 8, features 11, task_templates 17, invitation_templates 4.
 ✅ `tuylar_test` — testlar uchun, conftest har safar `drop_all/create_all` qiladi (Alembic ishlatilmaydi).
 
 Konvensiyalar:
@@ -393,8 +393,8 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 - `mypy` ishlatilmagan; yuklama testi yo'q.
 
 ### Ma'lum cheklovlar / kamchiliklar
-- Tumanlar faqat Toshkent shahri (12 ta). Spravochniklar uchun admin API yo'q — faqat `app/seed.py`.
-- Telegram, to'lovlar (Click/Payme), o'tirish rejasi — yo'q. Spravochniklar (kategoriya, hudud, shablon) uchun admin CRUD yo'q.
+- Hudud (viloyat/tuman) va shablon spravochniklari uchun admin CRUD yo'q — faqat `app/seed.py` (kategoriyalar uchun CRUD bor). Tuman nomlari xotiradan yozilgan: foydalanuvchi tekshirib chiqishi kerak.
+- Telegram, to'lovlar (Click/Payme) — yo'q; o'tirish rejasi kerak emas (foydalanuvchi qarori).
 - Ommaviy taklifnoma javobi keshlanmaydi (arxitekturada kesh rejalashtirilgan edi).
 - RSVP umumiy havola orqali (tokensiz) qabul qilinmaydi.
 - Sherik taklifi SMS bilan yuborilmaydi — havola qaytariladi, egasi o'zi yuboradi.
@@ -437,6 +437,11 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 ---
 
 ## 11. Keyingi qadam (2026-12-02 holati)
+
+**Yo'l xaritasi 2-qadam ✅ (brauzer/curl bilan tekshirilgan, 54/54 test):** barcha viloyatlar tumanlari seed'da (202 ta; rus nomlari "район X"/"г. X"); vendor sahifasi `<title>`/description/og (`katalog/[slug]/page.tsx`
+`generateMetadata`, `GET /vendors/{slug}?countView=false` — SSR ko'rishlarni sanamaydi); `VendorCard.priceUnit` (eng arzon xizmat/mahsulot birligi; katalog kartasida "180 000 so'm dan · dona").
+⚠️ Tuman ro'yxatini foydalanuvchi o'zi ko'zdan kechirsin (nomlar xotiradan), ruscha nomlar soddalashtirilgan. Navbat: 1) QA (xarita, ruscha, kompyuter/planshet — foydalanuvchi kompyuterida), 3) production sinovi, 4) Eskiz SMS, 5) deploy.
+
 
 **Mutaxassis narxi → to'y budjeti (✅ 53/53 test, brauzerda tekshirilgan):** `PUT /weddings/{id}/vendors/{itemId}/budget {amount, categoryId?}` budjetda xarajat yaratadi/yangilaydi
 (`wedding_vendors.expense_id`, migratsiya `111a45845203`); `WeddingVendorOut` ga `expenseId`, `plannedAmount`, `paidAmount` qo'shildi; xarajat budjetdan o'chirilsa bog'lanish uziladi.

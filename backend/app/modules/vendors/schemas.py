@@ -219,6 +219,7 @@ class VendorCard(CamelModel):
     district: PlaceRef | None
     address: str | None
     price_from: int | None
+    price_unit: PriceUnit | None  # price_from qaysi birlikda (aniq bo'lsa)
     price_to: int | None
     rating_avg: float
     rating_count: int

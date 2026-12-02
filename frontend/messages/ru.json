@@ -689,7 +689,8 @@
     "compareCount": "Сравнение: {count}",
     "compareOpen": "Открыть",
     "compareClear": "Очистить",
-    "free": "Бесплатно"
+    "free": "Бесплатно",
+    "priceFromUnit": "от {amount} · {unit}"
   },
   "vendor": {
     "notFound": "Эта страница не найдена или ещё не опубликована.",

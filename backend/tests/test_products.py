@@ -1,7 +1,16 @@
+from sqlalchemy import select
+
+from app.core.db import SessionLocal
 from app.modules.users.models import UserRole
+from app.modules.vendors.models import Vendor
 from tests.conftest import auth, login
 from tests.test_admin import _with_role
 from tests.test_vendors import _category, _set_status, _upload_image
+
+
+async def _views(vendor_id: str) -> int:
+    async with SessionLocal() as db:
+        return await db.scalar(select(Vendor.view_count).where(Vendor.id == vendor_id))
 
 
 async def test_product_vendor_flow_with_delivery_zones(client):
@@ -49,9 +58,17 @@ async def test_product_vendor_flow_with_delivery_zones(client):
     r = await client.post("/api/v1/me/vendor/submit", headers=auth(h))
     assert r.status_code == 200, r.text
     await _set_status(v["id"], "active")
+    # SSR (metadata) so'rovi ko'rishni sanamaydi, oddiy ochish sanaydi
+    assert (await client.get(f"/api/v1/vendors/{v['slug']}?countView=false")).status_code == 200
+    assert await _views(v["id"]) == 0
     pub = (await client.get(f"/api/v1/vendors/{v['slug']}")).json()
+    assert await _views(v["id"]) == 1
     assert pub["deliveryZones"][0]["price"] == 25000 and pub["teamSize"] == 4
     assert pub["services"][0]["priceUnit"] == "kg"
+    # Katalog kartasi: narx eng arzon mahsulotdan, birligi bilan
+    card = next(i for i in (await client.get("/api/v1/vendors?category=confectioner")).json()["items"]
+                if i["id"] == v["id"])
+    assert card["priceFrom"] == 180000 and card["priceUnit"] == "kg"
     # Yetkazish/olib ketish ham yo'q bo'lsa — yuborib bo'lmaydi
     h2 = await login(client)
     r = await client.post("/api/v1/me/vendor", headers=auth(h2), json={"categoryId": cat["id"], "name": "Boshqa tort"})

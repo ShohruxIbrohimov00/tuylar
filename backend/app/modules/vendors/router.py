@@ -135,8 +135,10 @@ async def list_vendors(
 
 
 @public_router.get("/{slug}", response_model=S.VendorDetail)
-async def get_vendor_public(slug: str, request: Request, db: DbSession):
-    vendor = await service.get_public(db, slug, client_ip(request))
+async def get_vendor_public(slug: str, request: Request, db: DbSession,
+                            count_view: bool = Query(True, alias="countView",
+                                                     description="false — ko'rish sanalmasin (SSR metadata)")):
+    vendor = await service.get_public(db, slug, client_ip(request), count_view=count_view)
     return await service.detail_out(db, vendor)
 
 

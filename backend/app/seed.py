@@ -30,8 +30,9 @@ REGIONS = [
     ("qoraqalpogiston", "Qoraqalpog'iston Respublikasi", "Республика Каракалпакстан"),
 ]
 
-# Boshqa viloyatlar tumanlari admin paneldan qo'shiladi
-DISTRICTS = {
+# Viloyatlar tumanlari: (uz asosi, ru asosi). Tuman: "X tumani" / "район X"; shahar: "X shahri" / "г. X".
+# Toshkent shahri tumanlari alohida (to'liq nomlar bilan).
+CITY_DISTRICTS = {
     "toshkent-shahri": [
         ("bektemir", "Bektemir tumani", "Бектемирский район"),
         ("chilonzor", "Chilonzor tumani", "Чиланзарский район"),
@@ -47,6 +48,99 @@ DISTRICTS = {
         ("yunusobod", "Yunusobod tumani", "Юнусабадский район"),
     ],
 }
+
+# viloyat slug → (tumanlar, shaharlar)
+REGION_PLACES = {
+    "toshkent-viloyati": (
+        [("Bo'ka", "Бука"), ("Bo'stonliq", "Бостанлык"), ("Chinoz", "Чиназ"), ("Qibray", "Кибрай"),
+         ("Ohangaron", "Ахангаран"), ("Oqqo'rg'on", "Аккурган"), ("Parkent", "Паркент"), ("Piskent", "Пскент"),
+         ("Quyi Chirchiq", "Нижний Чирчик"), ("O'rta Chirchiq", "Средний Чирчик"), ("Yuqori Chirchiq", "Верхний Чирчик"),
+         ("Yangiyo'l", "Янгиюль"), ("Zangiota", "Зангиата"), ("Toshkent", "Ташкент"), ("Bekobod", "Бекабад")],
+        [("Nurafshon", "Нурафшан"), ("Olmaliq", "Алмалык"), ("Angren", "Ангрен"), ("Bekobod", "Бекабад"),
+         ("Chirchiq", "Чирчик"), ("Ohangaron", "Ахангаран"), ("Yangiyo'l", "Янгиюль")]),
+    "andijon": (
+        [("Andijon", "Андижан"), ("Asaka", "Асака"), ("Baliqchi", "Балыкчи"), ("Bo'z", "Буз"),
+         ("Buloqboshi", "Булакбаши"), ("Izboskan", "Избоскан"), ("Jalaquduq", "Жалакудук"), ("Xo'jaobod", "Ходжаабад"),
+         ("Qo'rg'ontepa", "Кургантепа"), ("Marhamat", "Мархамат"), ("Oltinko'l", "Алтынкуль"),
+         ("Paxtaobod", "Пахтаабад"), ("Shahrixon", "Шахрихан"), ("Ulug'nor", "Улугнор")],
+        [("Andijon", "Андижан"), ("Xonobod", "Ханабад")]),
+    "buxoro": (
+        [("Buxoro", "Бухара"), ("G'ijduvon", "Гиждуван"), ("Jondor", "Жондор"), ("Kogon", "Каган"), ("Olot", "Алат"),
+         ("Peshku", "Пешку"), ("Qorako'l", "Каракуль"), ("Qorovulbozor", "Караулбазар"), ("Romitan", "Ромитан"),
+         ("Shofirkon", "Шафиркан"), ("Vobkent", "Вабкент")],
+        [("Buxoro", "Бухара"), ("Kogon", "Каган")]),
+    "fargona": (
+        [("Beshariq", "Бешарык"), ("Bag'dod", "Багдад"), ("Buvayda", "Бувайда"), ("Dang'ara", "Дангара"),
+         ("Farg'ona", "Фергана"), ("Furqat", "Фуркат"), ("Oltiariq", "Алтыарык"), ("O'zbekiston", "Узбекистан"),
+         ("Quva", "Кува"), ("Rishton", "Риштан"), ("So'x", "Сох"), ("Toshloq", "Ташлак"),
+         ("Uchko'prik", "Учкуприк"), ("Yozyovon", "Язъяван")],
+        [("Farg'ona", "Фергана"), ("Marg'ilon", "Маргилан"), ("Qo'qon", "Коканд"), ("Quvasoy", "Кувасай")]),
+    "jizzax": (
+        [("Arnasoy", "Арнасай"), ("Baxmal", "Бахмал"), ("Do'stlik", "Дустлик"), ("Forish", "Фариш"),
+         ("G'allaorol", "Галляарал"), ("Sharof Rashidov", "Шароф Рашидов"), ("Mirzacho'l", "Мирзачуль"),
+         ("Paxtakor", "Пахтакор"), ("Yangiobod", "Янгиабад"), ("Zafarobod", "Зафарабад"), ("Zarbdor", "Зарбдар"),
+         ("Zomin", "Зомин")],
+        [("Jizzax", "Джизак")]),
+    "xorazm": (
+        [("Bog'ot", "Багат"), ("Gurlan", "Гурлен"), ("Xiva", "Хива"), ("Xonqa", "Ханка"), ("Hazorasp", "Хазарасп"),
+         ("Qo'shko'pir", "Кошкупыр"), ("Shovot", "Шават"), ("Urganch", "Ургенч"), ("Yangiariq", "Янгиарык"),
+         ("Yangibozor", "Янгибазар"), ("Tuproqqal'a", "Тупроккала")],
+        [("Urganch", "Ургенч"), ("Xiva", "Хива")]),
+    "namangan": (
+        [("Chortoq", "Чартак"), ("Chust", "Чуст"), ("Kosonsoy", "Касансай"), ("Mingbuloq", "Мингбулак"),
+         ("Namangan", "Наманган"), ("Norin", "Нарын"), ("Pop", "Пап"), ("To'raqo'rg'on", "Туракурган"),
+         ("Uchqo'rg'on", "Учкурган"), ("Uychi", "Уйчи"), ("Yangiqo'rg'on", "Янгикурган")],
+        [("Namangan", "Наманган")]),
+    "navoiy": (
+        [("Konimex", "Канимех"), ("Karmana", "Кармана"), ("Navbahor", "Навбахор"), ("Nurota", "Нурата"),
+         ("Qiziltepa", "Кызылтепа"), ("Tomdi", "Тамды"), ("Uchquduq", "Учкудук"), ("Xatirchi", "Хатырчи")],
+        [("Navoiy", "Навои"), ("Zarafshon", "Зарафшан")]),
+    "qashqadaryo": (
+        [("Chiroqchi", "Чиракчи"), ("Dehqonobod", "Дехканабад"), ("G'uzor", "Гузар"), ("Qamashi", "Камаши"),
+         ("Qarshi", "Карши"), ("Koson", "Касан"), ("Kitob", "Китаб"), ("Mirishkor", "Миришкор"),
+         ("Muborak", "Мубарек"), ("Nishon", "Нишан"), ("Shahrisabz", "Шахрисабз"), ("Yakkabog'", "Яккабаг"),
+         ("Kasbi", "Касби")],
+        [("Qarshi", "Карши"), ("Shahrisabz", "Шахрисабз")]),
+    "samarqand": (
+        [("Bulung'ur", "Булунгур"), ("Ishtixon", "Иштыхан"), ("Jomboy", "Джамбай"), ("Kattaqo'rg'on", "Каттакурган"),
+         ("Narpay", "Нарпай"), ("Nurobod", "Нурабад"), ("Oqdaryo", "Акдарья"), ("Pastdarg'om", "Пастдаргом"),
+         ("Paxtachi", "Пахтачи"), ("Payariq", "Пайарык"), ("Qo'shrabot", "Кошрабад"), ("Samarqand", "Самарканд"),
+         ("Toyloq", "Тайлак"), ("Urgut", "Ургут")],
+        [("Samarqand", "Самарканд"), ("Kattaqo'rg'on", "Каттакурган")]),
+    "sirdaryo": (
+        [("Boyovut", "Баяут"), ("Guliston", "Гулистан"), ("Mirzaobod", "Мирзаабад"), ("Oqoltin", "Акалтын"),
+         ("Sardoba", "Сардоба"), ("Sayxunobod", "Сайхунабад"), ("Sirdaryo", "Сырдарья"), ("Xovos", "Хаваст")],
+        [("Guliston", "Гулистан"), ("Yangiyer", "Янгиер"), ("Shirin", "Ширин")]),
+    "surxondaryo": (
+        [("Angor", "Ангор"), ("Boysun", "Байсун"), ("Denov", "Денау"), ("Jarqo'rg'on", "Джаркурган"),
+         ("Muzrabot", "Музрабад"), ("Oltinsoy", "Алтынсай"), ("Qiziriq", "Кизирик"), ("Qumqo'rg'on", "Кумкурган"),
+         ("Sariosiyo", "Сарыасия"), ("Sherobod", "Шерабад"), ("Sho'rchi", "Шурчи"), ("Termiz", "Термез"),
+         ("Uzun", "Узун"), ("Bandixon", "Бандихан")],
+        [("Termiz", "Термез")]),
+    "qoraqalpogiston": (
+        [("Amudaryo", "Амударья"), ("Beruniy", "Беруни"), ("Chimboy", "Чимбай"), ("Ellikqal'a", "Элликкала"),
+         ("Kegeyli", "Кегейли"), ("Mo'ynoq", "Муйнак"), ("Nukus", "Нукус"), ("Qanliko'l", "Канлыкуль"),
+         ("Qo'ng'irot", "Кунград"), ("Qorao'zak", "Караузяк"), ("Shumanay", "Шуманай"), ("Taxtako'pir", "Тахтакупыр"),
+         ("To'rtko'l", "Турткуль"), ("Xo'jayli", "Ходжейли"), ("Bo'zatov", "Бозатау")],
+        [("Nukus", "Нукус")]),
+}
+
+
+def _slugify(text: str) -> str:
+    out = "".join(c if c.isalnum() else "-" for c in text.lower().replace("'", "").replace("ʻ", ""))
+    return "-".join(p for p in out.split("-") if p)
+
+
+def _build_districts() -> dict:
+    result = {k: list(v) for k, v in CITY_DISTRICTS.items()}
+    for region, (districts, cities) in REGION_PLACES.items():
+        items = [(_slugify(uz) + "-tumani", f"{uz} tumani", f"район {ru}") for uz, ru in districts]
+        items += [(_slugify(uz) + "-shahri", f"{uz} shahri", f"г. {ru}") for uz, ru in cities]
+        result[region] = items
+    return result
+
+
+DISTRICTS = _build_districts()
 
 CATEGORIES = [
     ("venues", "venue", "To'yxonalar", "Площадки", "building"),

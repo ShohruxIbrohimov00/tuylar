@@ -689,7 +689,8 @@
     "compareCount": "Solishtirish: {count} ta",
     "compareOpen": "Koʻrish",
     "compareClear": "Tozalash",
-    "free": "Bepul"
+    "free": "Bepul",
+    "priceFromUnit": "{amount} dan · {unit}"
   },
   "vendor": {
     "notFound": "Bu sahifa topilmadi yoki hali eʼlon qilinmagan.",

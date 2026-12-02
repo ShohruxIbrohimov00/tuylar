@@ -361,8 +361,15 @@ async def _lookup(db: AsyncSession, vendors: list[Vendor]) -> dict:
             first.setdefault(vid, mid)
     cover_ids = {v.cover_media_id or first.get(v.id) for v in vendors}
     media = await media_service.get_many(db, cover_ids)
+    # Eng arzon narxli faol xizmat/mahsulot: kartada "dan" narxi va birligi uchun
+    cheapest: dict[uuid.UUID, VendorService] = {}
+    if vendor_ids:
+        for svc in await db.scalars(select(VendorService).where(
+                VendorService.vendor_id.in_(vendor_ids), VendorService.is_active, VendorService.price.is_not(None))
+                .order_by(VendorService.price, VendorService.sort)):
+            cheapest.setdefault(svc.vendor_id, svc)
     return {"categories": categories, "regions": regions, "districts": districts, "details": details,
-            "types": types, "first": first, "media": media}
+            "types": types, "first": first, "media": media, "cheapest": cheapest}
 
 
 def _card(v: Vendor, ctx: dict) -> S.VendorCard:
@@ -373,12 +380,16 @@ def _card(v: Vendor, ctx: dict) -> S.VendorCard:
     vt = ctx["types"].get(detail.venue_type_id) if detail and detail.venue_type_id else None
     cover = ctx["media"].get(v.cover_media_id or ctx["first"].get(v.id))
     cover_out = media_service.media_out(cover) if cover and cover.status == MediaStatus.ready else None
+    # Narx birligi faqat "dan" narxi eng arzon xizmatdan olingan yoki unga teng bo'lsa aniq
+    svc = ctx["cheapest"].get(v.id)
+    price_from = v.price_from if v.price_from is not None else (svc.price if svc else None)
+    price_unit = svc.price_unit if svc and svc.price == price_from and cat.kind != CategoryKind.venue else None
     return S.VendorCard(
         id=v.id, slug=v.slug, name=v.name,
         category=S.CategoryRef(id=cat.id, slug=cat.slug, kind=cat.kind, name=_loc(cat)),
         region=S.PlaceRef(id=region.id, name=_loc(region)) if region else None,
         district=S.PlaceRef(id=district.id, name=_loc(district)) if district else None,
-        address=v.address, price_from=v.price_from, price_to=v.price_to,
+        address=v.address, price_from=price_from, price_unit=price_unit, price_to=v.price_to,
         rating_avg=round(v.rating_avg or 0, 1), rating_count=v.rating_count or 0,
         is_verified=v.is_verified, is_pro=v.is_pro, home_visit=v.home_visit, cover=cover_out,
         venue=S.VenueSummary(venue_type=S.PlaceRef(id=vt.id, name=_loc(vt)) if vt else None,

@@ -1959,6 +1959,7 @@ export interface components {
             address: string | null;
             /** Pricefrom */
             priceFrom: number | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
             /** Priceto */
             priceTo: number | null;
             /** Ratingavg */
@@ -3865,6 +3866,7 @@ export interface components {
             address: string | null;
             /** Pricefrom */
             priceFrom: number | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
             /** Priceto */
             priceTo: number | null;
             /** Ratingavg */
@@ -3909,6 +3911,7 @@ export interface components {
             address: string | null;
             /** Pricefrom */
             priceFrom: number | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
             /** Priceto */
             priceTo: number | null;
             /** Ratingavg */
@@ -3985,6 +3988,7 @@ export interface components {
             address: string | null;
             /** Pricefrom */
             priceFrom: number | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
             /** Priceto */
             priceTo: number | null;
             /** Ratingavg */
@@ -7362,7 +7366,10 @@ export interface operations {
     };
     get_vendor_public_api_v1_vendors__slug__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description false — ko'rish sanalmasin (SSR metadata) */
+                countView?: boolean;
+            };
             header?: never;
             path: {
                 slug: string;

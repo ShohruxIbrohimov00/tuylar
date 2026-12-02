@@ -15,10 +15,12 @@ import { Stars } from "./stars";
 
 export function useVendorTexts() {
   const t = useTranslations("catalog");
+  const tu = useTranslations("vendor.unit");
   const locale = useLocale() as Locale;
   const name = (n: { uz: string; ru: string }) => (locale === "ru" ? n.ru : n.uz);
-  const price = (v: Pick<Schemas["VendorCard"], "priceFrom" | "venue">): string | null => {
+  const price = (v: Pick<Schemas["VendorCard"], "priceFrom" | "priceUnit" | "venue">): string | null => {
     if (v.venue?.pricePerPersonFrom) return t("perPerson", { amount: formatSomShort(v.venue.pricePerPersonFrom, locale) });
+    if (v.priceFrom && v.priceUnit) return t("priceFromUnit", { amount: formatSom(v.priceFrom, locale), unit: tu(v.priceUnit) });
     if (v.priceFrom) return t("priceFrom", { amount: formatSom(v.priceFrom, locale) });
     return null;
   };
