@@ -1,5 +1,6 @@
 "use client";
 
+import { Map } from "@/components/map/map";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -189,6 +190,30 @@ export function VendorPage({ slug }: { slug: string }) {
                   );
                 })}
               </ul>
+            </Section>
+          )}
+
+          {mapUrl && (
+            <Section id="location" title={t("location")}>
+              <Panel className="space-y-3 p-4">
+                {v.address && <p className="font-medium">{v.address}</p>}
+                <div className="overflow-hidden rounded-2xl">
+                  <Map lat={v.lat ?? null} lng={v.lng ?? null} />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild size="sm">
+                    <a href={`https://yandex.com/maps/?pt=${v.lng},${v.lat}&z=16&l=map`} target="_blank" rel="noopener noreferrer">
+                      <MapPin aria-hidden />
+                      {t("routeYandex")}
+                    </a>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noopener noreferrer">
+                      {t("routeGoogle")}
+                    </a>
+                  </Button>
+                </div>
+              </Panel>
             </Section>
           )}
 

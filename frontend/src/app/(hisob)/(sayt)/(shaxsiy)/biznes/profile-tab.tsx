@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Map } from "@/components/map/map";
 import { MoneyField } from "@/components/app/money-field";
 import { PhoneField } from "@/components/app/phone-field";
 import { Panel } from "@/components/app/panel";
@@ -18,6 +19,8 @@ import { useErrorText } from "@/lib/use-error-text";
 
 const NONE = "none";
 const trigger = "h-12! w-full rounded-full bg-card px-4 text-base";
+
+const num = (v: string) => (v.trim() ? Number(v.replace(",", ".")) : null);
 
 export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
   const t = useTranslations("biz");
@@ -67,7 +70,6 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
       return;
     }
     setSaved(false);
-    const num = (v: string) => (v.trim() ? Number(v.replace(",", ".")) : null);
     try {
       await update.mutateAsync({
         name: name.trim(),
@@ -186,6 +188,22 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
           )}
           <details className="rounded-2xl bg-secondary/60 px-4 py-3">
             <summary className="cursor-pointer font-semibold">{tp("coords")}</summary>
+            <p className="mt-3 text-sm text-muted-foreground">{tp("mapHint")}</p>
+            <div className="mt-2 overflow-hidden rounded-2xl">
+              <Map
+                lat={num(lat)}
+                lng={num(lng)}
+                onPick={(a, b) => {
+                  setLat(String(a));
+                  setLng(String(b));
+                }}
+              />
+            </div>
+            {(lat || lng) && (
+              <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => { setLat(""); setLng(""); }}>
+                {tp("mapClear")}
+              </Button>
+            )}
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="pr-lat">{tp("lat")}</FieldLabel>

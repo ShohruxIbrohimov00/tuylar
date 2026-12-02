@@ -438,6 +438,12 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ## 11. Keyingi qadam (2026-12-02 holati)
 
+**Yo'nalish o'zgardi (foydalanuvchi qarori):** o'tirish rejasi (stollar) KERAK EMAS — F2 bekor. O'zbek to'ylarida muhimi — to'yxona tanlash
+(sig'im, to'g'ri lokatsiya, narx). Reja: 1) xarita ✅ kod yozilgan (Leaflet + OpenStreetMap: `components/map/`, vendor kabinetida xaritadan nuqta tanlash,
+vendor sahifasida "Joylashuvi" + Yandex/Google yo'nalish; lint/typecheck/build o'tgan, ⚠️ brauzerda tekshirilmagan); 2) to'y mehmon soniga mos to'yxonalar filtri;
+3) to'yxonalarni solishtirish; 4) tanlangan to'yxonani budjetga (narx × mehmon soni) biriktirish; 5) kichik tuzatishlar (zal UI sinovi, `<title>`, ruscha).
+Quyidagi eski F2 matni eskirgan:
+
 Hammasi commit va push qilingan (branch `claude/gracious-newton-ar18pr`; `main` ga PR hali ochilmagan). Taklif qilingan keyingi ish — **F2: o'tirish rejasi**
 (stollar + mehmonlarni joylashtirish; `guests.table_id` arxitekturada rejalashtirilgan, hozir yo'q; to'y ichida yangi bo'lim, `READY` ro'yxati va `nav-items.ts` ga qo'shiladi).
 Keyin: Telegram bot (token kerak), sharhga rasm, spravochnik CRUD (admin), vendor sahifasi `<title>`. Production tayyorlash (Eskiz SMS, Docker Compose, Redis/ARQ, S3)
