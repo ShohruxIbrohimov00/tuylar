@@ -7,6 +7,7 @@ from app.core import ratelimit
 from app.core.schemas import Page, PageParams
 from app.modules.vendors import schemas as S
 from app.modules.vendors import service
+from app.modules.vendors.models import BusySlot
 from app.shared.deps import CurrentUser, DbSession, client_ip
 
 me_router = APIRouter(prefix="/me/vendor", tags=["Vendor cabinet"])
@@ -115,13 +116,14 @@ async def list_vendors(
     feature_ids: list[int] = Query([], alias="featureIds", max_length=10),
     home_visit: bool | None = Query(None, alias="homeVisit"),
     on_date: date | None = Query(None, alias="date", description="Shu sanada band bo'lmaganlar"),
+    slot: BusySlot | None = Query(None, description="Kun qismi (date bilan): morning/afternoon/evening"),
     q: str | None = Query(None, max_length=100),
     min_rating: float | None = Query(None, alias="minRating", ge=0, le=5),
     sort: S.SortKey = "rating",
 ):
     f = service.Filters(category=category, region_id=region_id, district_id=district_id, price_max=price_max,
                         capacity=capacity, venue_type_id=venue_type_id, feature_ids=feature_ids,
-                        home_visit=home_visit, on_date=on_date, q=q, min_rating=min_rating, sort=sort)
+                        home_visit=home_visit, on_date=on_date, slot=slot, q=q, min_rating=min_rating, sort=sort)
     vendors, total = await service.search(db, f, page.offset, page.page_size)
     return Page(items=await service.cards(db, vendors), total=total, page=page.page, page_size=page.page_size)
 

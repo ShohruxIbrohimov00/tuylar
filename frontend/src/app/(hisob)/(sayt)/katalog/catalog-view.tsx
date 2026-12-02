@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Search, Store, Users } from "lucide-react";
+import { Scale, Search, Store, Users, X } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel } from "@/components/app/panel";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATALOG_PAGE_SIZE, useCategories, useVendors, type VendorFilters } from "@/lib/api/market";
+import { useCompare } from "@/lib/compare";
 import { useWeddings } from "@/lib/api/weddings";
 import { useErrorText } from "@/lib/use-error-text";
 import { FiltersSheet } from "./filters-sheet";
@@ -37,6 +38,7 @@ export function CatalogView() {
   const errorText = useErrorText();
   const categories = useCategories();
   const weddings = useWeddings();
+  const compare = useCompare();
   // Eng yaqin to'yning taxminiy mehmon soni (bo'lsa)
   const myGuests =
     [...(weddings.data ?? [])]
@@ -53,6 +55,7 @@ export function CatalogView() {
     featureIds: [],
     homeVisit: false,
     date: "",
+    slot: "",
     minRating: null,
     sort: "rating",
     page: 1,
@@ -192,6 +195,24 @@ export function CatalogView() {
           </Button>
         </div>
       </Panel>
+      {compare.slugs.length > 0 && (
+        <div className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-full bg-card px-5 py-3 shadow-soft ring-1 ring-border md:bottom-6">
+          <span className="flex items-center gap-2 font-semibold">
+            <Scale aria-hidden className="size-5 text-primary-ink" />
+            {t("compareCount", { count: compare.slugs.length })}
+          </span>
+          <span className="flex items-center gap-2">
+            <Button size="icon" variant="ghost" aria-label={t("compareClear")} onClick={compare.clear}>
+              <X aria-hidden />
+            </Button>
+            <Button asChild size="sm" disabled={compare.slugs.length < 2}>
+              <Link href="/solishtirish" aria-disabled={compare.slugs.length < 2}>
+                {t("compareOpen")}
+              </Link>
+            </Button>
+          </span>
+        </div>
+      )}
     </>
   );
 }

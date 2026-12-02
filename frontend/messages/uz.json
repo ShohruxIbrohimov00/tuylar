@@ -684,7 +684,11 @@
     "ratingLabel": "Reyting {avg}, sharhlar soni {count}",
     "becomeVendor": "Xizmat koʻrsatasizmi?",
     "becomeVendorText": "Profilingizni yarating va mijozlar sizni topsin.",
-    "becomeVendorGo": "Profil yaratish"
+    "becomeVendorGo": "Profil yaratish",
+    "compare": "Solishtirish",
+    "compareCount": "Solishtirish: {count} ta",
+    "compareOpen": "Koʻrish",
+    "compareClear": "Tozalash"
   },
   "vendor": {
     "notFound": "Bu sahifa topilmadi yoki hali eʼlon qilinmagan.",
@@ -713,7 +717,7 @@
     "portfolio": "Rasmlar",
     "photoOf": "Rasm {n}",
     "availability": "Band kunlar",
-    "availabilityHint": "Qizil rangda band kunlar. Boʻsh kunni tanlab soʻrov yuboring.",
+    "availabilityHint": "Kunni bosing — qaysi qismi boʻshligini koʻrasiz. Qizil chiziq — band.",
     "busy": "band",
     "free": "boʻsh",
     "prevMonth": "Oldingi oy",
@@ -918,10 +922,13 @@
     },
     "b": {
       "title": "Band kunlar",
-      "hint": "Band kunni bosing: mijozlar katalogda shu kunni band deb koʻradi va sana boʻyicha qidirganda sizni topmaydi.",
+      "hint": "Kunni bosing va band qismlarini belgilang: nahorgi osh, abet, kechki. Mijozlar katalogda boʻsh qismlarni koʻradi va sana hamda vaqt boʻyicha qidirganda sizni topadi.",
       "busy": "band",
       "free": "boʻsh",
-      "saving": "Saqlanmoqda..."
+      "saving": "Saqlanmoqda...",
+      "slotsLabel": "Kun qismlari",
+      "allDay": "Butun kun band",
+      "clearDay": "Butun kun boʻsh"
     },
     "i": {
       "title": "Kelgan soʻrovlar",
@@ -1078,5 +1085,52 @@
     "chooseTitle": "Qaysi toʻyga qoʻshamiz?",
     "chooseText": "Toʻyni tanlang.",
     "login": "Toʻyimga qoʻshish uchun kiring"
+  },
+  "slots": {
+    "morning": "Nahorgi osh",
+    "afternoon": "Abet",
+    "evening": "Kechki",
+    "morningLong": "Nahorgi osh (ertalab)",
+    "afternoonLong": "Abet (kunduzi)",
+    "eveningLong": "Kechki (kechqurun)",
+    "order": "Chiziqlar tartibi: nahorgi osh, abet, kechki",
+    "any": "Istalgan qism"
+  },
+  "compare": {
+    "title": "Toʻyxonalarni solishtirish",
+    "hint": "Sana, vaqt va mehmon sonini kiriting — qaysi biri mos kelishini koʻrasiz.",
+    "clear": "Hammasini tozalash",
+    "remove": "Solishtirishdan olib tashlash",
+    "emptyTitle": "Solishtirish uchun hech narsa tanlanmagan",
+    "emptyText": "Katalogda toʻyxonalarda «Solishtirish» tugmasini bosing (3 tagacha).",
+    "toCatalog": "Katalogga oʻtish",
+    "addMore": "Solishtirish uchun yana kamida bitta toʻyxona qoʻshing.",
+    "yourDate": "Toʻy sanasi",
+    "yourTime": "Vaqti",
+    "yourGuests": "Mehmonlar soni",
+    "rating": "Reyting",
+    "noRating": "Hali baho yoʻq",
+    "where": "Joylashuvi",
+    "capacity": "Sigʻimi",
+    "pricePerPerson": "Bir kishi uchun",
+    "total": "Taxminan {count} kishiga",
+    "type": "Turi",
+    "halls": "Zallar",
+    "parking": "Parkovka",
+    "parkingCount": "{count} ta joy",
+    "features": "Qulayliklar",
+    "availability": "Bandlik",
+    "availOn": "Bandlik: {date}",
+    "contact": "Aloqa",
+    "fits": "Mehmonlaringiz sigʻadi",
+    "tooSmall": "Sigʻmaydi",
+    "tooBig": "Mehmon kam (zal katta)",
+    "pickDate": "Sanani tanlang",
+    "free": "Boʻsh",
+    "busy": "Band",
+    "allFree": "Kun toʻliq boʻsh",
+    "freeParts": "Boʻsh",
+    "noFree": "Boʻsh qism yoʻq",
+    "totalNoGuests": "Umumiy narx (mehmon sonini kiriting)"
   }
 }

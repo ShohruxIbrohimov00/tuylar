@@ -18,6 +18,8 @@ from app.modules.reference.models import Category, CategoryKind, District, Featu
 from app.modules.users.models import User, UserRole
 from app.modules.vendors import schemas as S
 from app.modules.vendors.models import (
+    ALL_SLOTS,
+    BusySlot,
     Vendor,
     VendorBusyDate,
     VendorFeature,
@@ -244,17 +246,28 @@ async def delete_portfolio(db: AsyncSession, user: User, item_id: uuid.UUID) -> 
 
 async def set_busy_dates(db: AsyncSession, user: User, data: S.BusyDatesIn) -> list[date]:
     vendor = await get_own(db, user)
+    wanted: set[tuple[date, BusySlot]] = {(d, sl) for d in data.dates for sl in ALL_SLOTS}
+    wanted |= {(x.date, sl) for x in data.days for sl in x.slots}
     rows = await db.scalars(select(VendorBusyDate).where(
         VendorBusyDate.vendor_id == vendor.id, VendorBusyDate.date.between(data.start, data.end)))
-    existing = {r.date: r for r in rows}
-    wanted = set(data.dates)
-    for d, row in existing.items():
-        if d not in wanted:
+    existing = {(r.date, r.slot): r for r in rows}
+    for key, row in existing.items():
+        if key not in wanted:
             await db.delete(row)
-    for d in wanted - set(existing):
-        db.add(VendorBusyDate(vendor_id=vendor.id, date=d))
+    for d, sl in wanted - set(existing):
+        db.add(VendorBusyDate(vendor_id=vendor.id, date=d, slot=sl))
     await db.commit()
-    return sorted(wanted)
+    return sorted({d for d, _ in wanted})
+
+
+def _busy_days(rows) -> tuple[list[date], list[S.BusyDay]]:
+    """(butun kun band sanalar, qismlari bilan band kunlar)"""
+    by_date: dict[date, set[BusySlot]] = {}
+    for d, sl in rows:
+        by_date.setdefault(d, set()).add(sl)
+    days = [S.BusyDay(date=d, slots=[x for x in ALL_SLOTS if x in sl]) for d, sl in sorted(by_date.items())]
+    full = [d for d, sl in sorted(by_date.items()) if len(sl) == len(ALL_SLOTS)]
+    return full, days
 
 
 async def missing_fields(db: AsyncSession, vendor: Vendor) -> list[str]:
@@ -391,14 +404,14 @@ async def detail_out(db: AsyncSession, vendor: Vendor) -> S.VendorDetail:
 async def owner_out(db: AsyncSession, vendor: Vendor) -> S.VendorOwnerOut:
     card = (await cards(db, [vendor]))[0]
     parts = await _detail_parts(db, vendor, public=False)
-    busy = (await db.scalars(select(VendorBusyDate.date).where(
+    busy_full, busy_days = _busy_days((await db.execute(select(VendorBusyDate.date, VendorBusyDate.slot).where(
         VendorBusyDate.vendor_id == vendor.id, VendorBusyDate.date >= utcnow().date())
-        .order_by(VendorBusyDate.date))).all()
+        .order_by(VendorBusyDate.date))).all())
     return S.VendorOwnerOut(
         **card.model_dump(), **parts, status=vendor.status, reject_reason=vendor.reject_reason,
         description_uz=vendor.description_uz, description_ru=vendor.description_ru, view_count=vendor.view_count,
         published_at=vendor.published_at, missing=await missing_fields(db, vendor),
-        feature_ids=[f.id for f in parts["features"]], busy_dates=list(busy),
+        feature_ids=[f.id for f in parts["features"]], busy_dates=busy_full, busy_days=busy_days,
     )
 
 
@@ -408,11 +421,12 @@ class Filters:
     def __init__(self, *, category: str | None, region_id: int | None, district_id: int | None,
                  price_max: int | None, capacity: int | None, venue_type_id: int | None,
                  feature_ids: list[int], home_visit: bool | None, on_date: date | None,
-                 q: str | None, min_rating: float | None, sort: str):
+                 slot: BusySlot | None = None, q: str | None, min_rating: float | None, sort: str):
         self.category, self.region_id, self.district_id = category, region_id, district_id
         self.price_max, self.capacity, self.venue_type_id = price_max, capacity, venue_type_id
         self.feature_ids, self.home_visit, self.on_date = feature_ids, home_visit, on_date
         self.q, self.min_rating, self.sort = q, min_rating, sort
+        self.slot = slot
 
 
 def _like(q: str) -> str:
@@ -447,7 +461,13 @@ async def search(db: AsyncSession, f: Filters, offset: int, limit: int) -> tuple
     for fid in f.feature_ids:
         cond.append(exists().where(and_(VendorFeature.vendor_id == Vendor.id, VendorFeature.feature_id == fid)))
     if f.on_date:
-        cond.append(~exists().where(and_(VendorBusyDate.vendor_id == Vendor.id, VendorBusyDate.date == f.on_date)))
+        busy_q = select(func.count()).where(VendorBusyDate.vendor_id == Vendor.id, VendorBusyDate.date == f.on_date)
+        if f.slot:
+            # Tanlangan kun qismi band bo'lmaganlar
+            cond.append(busy_q.where(VendorBusyDate.slot == f.slot).scalar_subquery() == 0)
+        else:
+            # Kunning kamida bir qismi bo'sh bo'lganlar
+            cond.append(busy_q.scalar_subquery() < len(ALL_SLOTS))
 
     base = select(Vendor)
     count = select(func.count()).select_from(Vendor)
@@ -484,7 +504,8 @@ async def availability(db: AsyncSession, vendor: Vendor, month: str) -> S.Availa
         raise AppError("VALIDATION_ERROR", status_code=422,
                        details=[{"field": "month", "message": "YYYY-MM"}]) from None
     end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
-    rows = await db.scalars(select(VendorBusyDate.date).where(
+    rows = (await db.execute(select(VendorBusyDate.date, VendorBusyDate.slot).where(
         VendorBusyDate.vendor_id == vendor.id, VendorBusyDate.date >= start, VendorBusyDate.date < end)
-        .order_by(VendorBusyDate.date))
-    return S.AvailabilityOut(month=month, busy=list(rows))
+        .order_by(VendorBusyDate.date))).all()
+    full, days = _busy_days(rows)
+    return S.AvailabilityOut(month=month, busy=full, days=days)

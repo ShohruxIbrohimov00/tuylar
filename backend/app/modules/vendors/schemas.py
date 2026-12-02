@@ -8,7 +8,7 @@ from app.core.phone import normalize_phone
 from app.core.schemas import CamelModel, LocalizedName
 from app.modules.media.schemas import MediaOut
 from app.modules.reference.models import CategoryKind
-from app.modules.vendors.models import PriceUnit, VendorStatus
+from app.modules.vendors.models import BusySlot, PriceUnit, VendorStatus
 
 Money = Annotated[int, Field(ge=0, le=10_000_000_000_000)]
 Short = Annotated[str, Field(max_length=150)]
@@ -149,18 +149,26 @@ class FeaturesIn(CamelModel):
     feature_ids: Annotated[list[int], Field(max_length=40)]
 
 
+class BusyDay(CamelModel):
+    date: date
+    slots: Annotated[list[BusySlot], Field(min_length=1, max_length=3)]
+
+
 class BusyDatesIn(CamelModel):
     """Berilgan oraliqdagi band kunlar to'liq almashtiriladi."""
 
     start: date
     end: date
-    dates: Annotated[list[date], Field(max_length=400)]
+    # Butun kun band
+    dates: Annotated[list[date], Field(max_length=400)] = []
+    # Kunning faqat ayrim qismlari band (nahorgi osh / abet / kechki)
+    days: Annotated[list[BusyDay], Field(max_length=400)] = []
 
     @model_validator(mode="after")
     def _range(self):
         if self.end < self.start or (self.end - self.start).days > 400:
             raise ValueError("invalid range")
-        if any(not (self.start <= d <= self.end) for d in self.dates):
+        if any(not (self.start <= d <= self.end) for d in [*self.dates, *(x.date for x in self.days)]):
             raise ValueError("dates must be inside the range")
         return self
 
@@ -234,12 +242,14 @@ class VendorOwnerOut(VendorDetail):
     published_at: datetime | None
     missing: list[str]
     feature_ids: list[int]
-    busy_dates: list[date]
+    busy_dates: list[date]  # butun kun band
+    busy_days: list[BusyDay]  # kun qismlari bilan
 
 
 class AvailabilityOut(CamelModel):
     month: str
-    busy: list[date]
+    busy: list[date]  # butun kun band
+    days: list[BusyDay]  # band qismi bor barcha kunlar
 
 
 SortKey = Literal["rating", "price_asc", "price_desc", "new", "popular"]

@@ -136,11 +136,25 @@ class VendorPortfolio(UUIDPk, Base):
     sort: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class BusySlot(StrEnum):
+    """Kunning qismi: nahorgi osh (ertalab), abet (kunduzi), kechki (kechqurun)."""
+
+    morning = "morning"
+    afternoon = "afternoon"
+    evening = "evening"
+
+
+ALL_SLOTS = tuple(BusySlot)
+
+
 class VendorBusyDate(Base):
+    """Band kun qismi. Butun kun band = 3 ta qator."""
+
     __tablename__ = "vendor_busy_dates"
 
     vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
+    slot: Mapped[BusySlot] = mapped_column(str_enum(BusySlot), primary_key=True, default=BusySlot.morning)
     note: Mapped[str | None] = mapped_column(String(200))
 
 

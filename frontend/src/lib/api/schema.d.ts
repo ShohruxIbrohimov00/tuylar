@@ -1886,6 +1886,8 @@ export interface components {
             month: string;
             /** Busy */
             busy: string[];
+            /** Days */
+            days: components["schemas"]["BusyDay"][];
         };
         /** Body_import_guests_api_v1_weddings__wedding_id__guests_import_post */
         Body_import_guests_api_v1_weddings__wedding_id__guests_import_post: {
@@ -1931,9 +1933,33 @@ export interface components {
              * Format: date
              */
             end: string;
-            /** Dates */
+            /**
+             * Dates
+             * @default []
+             */
             dates: string[];
+            /**
+             * Days
+             * @default []
+             */
+            days: components["schemas"]["BusyDay"][];
         };
+        /** BusyDay */
+        BusyDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Slots */
+            slots: components["schemas"]["BusySlot"][];
+        };
+        /**
+         * BusySlot
+         * @description Kunning qismi: nahorgi osh (ertalab), abet (kunduzi), kechki (kechqurun).
+         * @enum {string}
+         */
+        BusySlot: "morning" | "afternoon" | "evening";
         /** CategoryIn */
         CategoryIn: {
             /** Name */
@@ -3846,6 +3872,8 @@ export interface components {
             featureIds: number[];
             /** Busydates */
             busyDates: string[];
+            /** Busydays */
+            busyDays: components["schemas"]["BusyDay"][];
         };
         /** VendorStats */
         VendorStats: {
@@ -7062,6 +7090,8 @@ export interface operations {
                 homeVisit?: boolean | null;
                 /** @description Shu sanada band bo'lmaganlar */
                 date?: string | null;
+                /** @description Kun qismi (date bilan): morning/afternoon/evening */
+                slot?: components["schemas"]["BusySlot"] | null;
                 q?: string | null;
                 minRating?: number | null;
                 sort?: "rating" | "price_asc" | "price_desc" | "new" | "popular";

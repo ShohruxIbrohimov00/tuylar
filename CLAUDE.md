@@ -164,7 +164,7 @@ Konvensiyalar:
 
 Marketplace jadvallari (migratsiyalar `fcbf215ea739`, `4887f8170892`): `vendors` (status draft/pending/active/rejected/suspended, `owner_user_id` unique —
 bitta foydalanuvchi bitta profil), `venue_details` (1:1, faqat `category.kind='venue'`), `venue_halls`, `vendor_features`, `vendor_services`
-(paketlar), `vendor_portfolio`, `vendor_busy_dates`, `reviews` (unique vendor+author, status pending/published/rejected), `favorites`, `inquiries`.
+(paketlar), `vendor_portfolio`, `vendor_busy_dates` (PK vendor+date+**slot**: `morning` nahorgi osh / `afternoon` abet / `evening` kechki; butun kun band = 3 qator, migratsiya `c807fdf892e7`), `reviews` (unique vendor+author, status pending/published/rejected), `favorites`, `inquiries`.
 `wedding_vendors` (migratsiya `3467d8775dc2`; unique wedding+vendor; status considering/booked/paid; katalogdagi vendor yoki qo'lda kontakt).
 Hali **yo'q**: `review_media` (sharhga rasm).
 
@@ -437,6 +437,18 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 ---
 
 ## 11. Keyingi qadam (2026-12-02 holati)
+
+**Bandlik kun qismlari bo'yicha (✅ brauzerda tekshirilgan, 50/50 test):** to'yxona kunning 3 qismini alohida band qiladi — nahorgi osh (ertalab), abet (kunduzi), kechki.
+API: `PUT /me/vendor/busy-dates {start,end,dates:[butun kun],days:[{date,slots}]}`; `GET /vendors/{slug}/availability` → `busy` (butun kun band) + `days`;
+`GET /vendors?date=&slot=` (slot berilmasa — kunning kamida bir qismi bo'sh bo'lganlar); `VendorOwnerOut.busyDates` + `busyDays`. Frontend: `lib/slots.ts`,
+`components/market/slot-bars.tsx`, vendor sahifasida kalendar (3 chiziq + kun bosilsa qismlar), kabinetda kun bosilib qismlar belgilanadi, katalog filtrida sana + vaqt.
+**Solishtirish (3-band) ✅ brauzerda tekshirilgan (telefon o'lchami, uz):** katalog kartasida "Solishtirish" (3 tagacha, `lib/compare.ts`, sessionStorage) → `/solishtirish`:
+yonma-yon jadval (reyting, joy, sig'im + mehmonlar sig'adimi, narx/kishi, jami, zallar, parkovka, qulayliklar, tanlangan sana/vaqtdagi bandlik). Sana va mehmon soni eng yaqin to'ydan olinadi.
+⚠️ Tekshirilmagan: ruscha, kompyuter/planshet o'lchami, 3 ta to'yxona bilan, katalogda slot filtri UI orqali (API testda tekshirilgan).
+
+**Eslatma (bulutli muhit):** ishlayotgan backend `/tmp/claude-0/backend.log` ga yozadi (OTP shu yerda); yangi venv — `/tmp/venv`, bazaga `postgresql+asyncpg://tuylar:tuylar@localhost:5432/tuylar`.
+Migratsiyani sinashda `alembic downgrade -1` ni faqat upgrade muvaffaqiyatli bo'lganini tekshirib ishlating.
+
 
 **Yo'nalish o'zgardi (foydalanuvchi qarori):** o'tirish rejasi (stollar) KERAK EMAS — F2 bekor. O'zbek to'ylarida muhimi — to'yxona tanlash
 (sig'im, to'g'ri lokatsiya, narx). Reja: 1) xarita ✅ kod yozilgan (Leaflet + OpenStreetMap: `components/map/`, vendor kabinetida xaritadan nuqta tanlash,

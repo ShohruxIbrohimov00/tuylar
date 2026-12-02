@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { BadgeCheck, MapPin, Users } from "lucide-react";
+import { BadgeCheck, Check, MapPin, Scale, Users } from "lucide-react";
 import { Cover } from "@/components/art/cover";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useCompare } from "@/lib/compare";
 import type { Schemas } from "@/lib/api/client";
 import type { Locale } from "@/i18n/config";
 import { formatSom, formatSomShort } from "@/lib/format";
@@ -38,6 +40,8 @@ export function VendorCard({ vendor }: { vendor: Schemas["VendorCard"] }) {
     .join(", ");
   const priceText = price(vendor);
   const cap = capacity(vendor);
+  const compare = useCompare();
+  const inCompare = compare.slugs.includes(vendor.slug);
 
   return (
     <article className="group relative overflow-hidden rounded-3xl bg-card shadow-soft">
@@ -90,7 +94,21 @@ export function VendorCard({ vendor }: { vendor: Schemas["VendorCard"] }) {
             </span>
           )}
         </div>
-        {priceText && <p className="text-lg font-bold">{priceText}</p>}
+        <div className="flex items-center justify-between gap-2">
+          {priceText ? <p className="text-lg font-bold">{priceText}</p> : <span />}
+          <Button
+            type="button"
+            size="sm"
+            variant={inCompare ? "default" : "secondary"}
+            aria-pressed={inCompare}
+            disabled={!inCompare && compare.full}
+            onClick={() => compare.toggle(vendor.slug)}
+            className="relative z-10"
+          >
+            {inCompare ? <Check aria-hidden /> : <Scale aria-hidden />}
+            {t("compare")}
+          </Button>
+        </div>
       </div>
     </article>
   );

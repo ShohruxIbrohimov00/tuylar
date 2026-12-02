@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, unwrap, type Schemas } from "./client";
 import { ApiError } from "./errors";
 import { useSession } from "./hooks";
+import type { Slot } from "@/lib/slots";
 
 export type VendorFilters = {
   category: string | null;
@@ -15,6 +16,7 @@ export type VendorFilters = {
   featureIds: number[];
   homeVisit: boolean;
   date: string;
+  slot: Slot | "";
   minRating: number | null;
   sort: "rating" | "price_asc" | "price_desc" | "new" | "popular";
   page: number;
@@ -78,6 +80,7 @@ export function useVendors(f: VendorFilters) {
               featureIds: f.featureIds,
               homeVisit: f.homeVisit || null,
               date: f.date || null,
+              slot: f.date && f.slot ? f.slot : null,
               minRating: f.minRating,
               sort: f.sort,
               page: f.page,

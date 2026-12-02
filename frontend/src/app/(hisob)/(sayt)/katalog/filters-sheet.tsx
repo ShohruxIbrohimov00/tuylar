@@ -12,13 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFeatures, useVenueTypes, type VendorFilters } from "@/lib/api/market";
 import { useRegions } from "@/lib/api/hooks";
+import { SLOTS } from "@/lib/slots";
 
 const ANY = "any";
 const trigger = "h-12! w-full rounded-full bg-card px-4 text-base";
 
 type Draft = Pick<
   VendorFilters,
-  "regionId" | "priceMax" | "capacity" | "venueTypeId" | "featureIds" | "homeVisit" | "date" | "minRating"
+  "regionId" | "priceMax" | "capacity" | "venueTypeId" | "featureIds" | "homeVisit" | "date" | "slot" | "minRating"
 >;
 
 export function activeFilterCount(f: VendorFilters): number {
@@ -68,6 +69,7 @@ export function FiltersSheet({
 
 function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; isVenue: boolean; onApply: (d: Draft) => void }) {
   const t = useTranslations("catalog");
+  const ts = useTranslations("slots");
   const locale = useLocale();
   const regions = useRegions();
   const venueTypes = useVenueTypes();
@@ -80,6 +82,7 @@ function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; is
     featureIds: filters.featureIds,
     homeVisit: filters.homeVisit,
     date: filters.date,
+    slot: filters.slot,
     minRating: filters.minRating,
   });
   const name = (n: { uz: string; ru: string }) => (locale === "ru" ? n.ru : n.uz);
@@ -167,6 +170,15 @@ function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; is
           </FieldLabel>
           <Input id="f-date" type="date" value={d.date} onChange={(e) => setD({ ...d, date: e.target.value })} className="h-12" />
           <p className="text-sm text-muted-foreground">{t("dateHint")}</p>
+          {d.date && (
+            <div role="group" aria-label={ts("any")} className="flex flex-wrap gap-2 pt-1">
+              {(["", ...SLOTS] as const).map((sl) => (
+                <Button key={sl || "any"} type="button" size="sm" variant={d.slot === sl ? "default" : "secondary"} aria-pressed={d.slot === sl} onClick={() => setD({ ...d, slot: sl })}>
+                  {sl ? ts(sl) : ts("any")}
+                </Button>
+              ))}
+            </div>
+          )}
         </Field>
         <Field>
           <FieldLabel htmlFor="f-rating" className="text-base">
@@ -218,7 +230,7 @@ function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; is
           size="lg"
           className="w-full"
           onClick={() =>
-            setD({ regionId: null, priceMax: null, capacity: null, venueTypeId: null, featureIds: [], homeVisit: false, date: "", minRating: null })
+            setD({ regionId: null, priceMax: null, capacity: null, venueTypeId: null, featureIds: [], homeVisit: false, date: "", slot: "", minRating: null })
           }
         >
           {t("reset")}
