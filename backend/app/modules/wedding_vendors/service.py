@@ -1,10 +1,12 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.schemas import LocalizedName
+from app.modules.budget import service as budget
+from app.modules.budget.models import Expense, ExpensePayment
 from app.modules.reference.models import Category
 from app.modules.vendors.models import Vendor, VendorStatus
 from app.modules.wedding_vendors import schemas as S
@@ -18,14 +20,22 @@ async def _out(db: AsyncSession, rows: list[WeddingVendor]) -> list[S.WeddingVen
     cat_ids = {r.category_id for r in rows if r.category_id}
     vendors = {v.id: v for v in await db.scalars(select(Vendor).where(Vendor.id.in_(vendor_ids)))} if vendor_ids else {}
     cats = {c.id: c for c in await db.scalars(select(Category).where(Category.id.in_(cat_ids)))} if cat_ids else {}
+    exp_ids = {r.expense_id for r in rows if r.expense_id}
+    expenses = {e.id: e for e in await db.scalars(select(Expense).where(Expense.id.in_(exp_ids)))} if exp_ids else {}
+    paid = dict((await db.execute(select(ExpensePayment.expense_id, func.coalesce(func.sum(ExpensePayment.amount), 0))
+                                  .where(ExpensePayment.expense_id.in_(exp_ids))
+                                  .group_by(ExpensePayment.expense_id))).all()) if exp_ids else {}
     out = []
     for r in rows:
+        exp = expenses.get(r.expense_id)
         v = vendors.get(r.vendor_id)
         c = cats.get(r.category_id)
         out.append(S.WeddingVendorOut(
             id=r.id, vendor_id=r.vendor_id, vendor_slug=v.slug if v and v.status == VendorStatus.active else None,
             category_id=r.category_id, category_name=LocalizedName(uz=c.name_uz, ru=c.name_ru) if c else None,
-            name=r.name, phone=r.phone, status=r.status, note=r.note, created_at=r.created_at))
+            name=r.name, phone=r.phone, status=r.status, note=r.note, created_at=r.created_at,
+            expense_id=r.expense_id if exp else None, planned_amount=exp.planned_amount if exp else None,
+            paid_amount=int(paid.get(r.expense_id, 0)) if exp else 0))
     return out
 
 
@@ -86,3 +96,24 @@ async def delete(db: AsyncSession, wedding_id: uuid.UUID, item_id: uuid.UUID) ->
     row = await _get(db, wedding_id, item_id)
     await db.delete(row)
     await db.commit()
+
+
+async def set_budget(db: AsyncSession, wedding_id: uuid.UUID, item_id: uuid.UUID,
+                     data: S.WeddingVendorBudgetIn) -> S.WeddingVendorOut:
+    """Budjetda xarajat yaratadi (yoki bog'langanini yangilaydi): reja = kelishilgan summa."""
+    row = await _get(db, wedding_id, item_id)
+    expense = await db.get(Expense, row.expense_id) if row.expense_id else None
+    if expense is None or expense.wedding_id != wedding_id:
+        expense = Expense(wedding_id=wedding_id)
+        db.add(expense)
+        row.expense_id = None
+    # Bo'lim berilmasa mavjud bo'lim saqlanadi; berilsa tekshiriladi (budget.service)
+    changes: dict = {"title": row.name, "vendor_name": row.name, "vendor_phone": row.phone,
+                     "planned_amount": data.amount}
+    if data.category_id is not None:
+        changes["category_id"] = data.category_id
+    await budget._apply_expense(db, wedding_id, expense, changes)
+    await db.flush()
+    row.expense_id = expense.id
+    await db.commit()
+    return (await _out(db, [row]))[0]

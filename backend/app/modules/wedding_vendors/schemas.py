@@ -55,3 +55,13 @@ class WeddingVendorOut(CamelModel):
     status: WeddingVendorStatus
     note: str | None
     created_at: datetime
+    expense_id: uuid.UUID | None
+    planned_amount: int | None  # budjetdagi reja summasi
+    paid_amount: int  # shu xarajat bo'yicha to'langan
+
+
+class WeddingVendorBudgetIn(CamelModel):
+    """Mutaxassis narxini to'y budjetiga xarajat sifatida qo'shadi yoki yangilaydi."""
+
+    amount: Annotated[int, Field(ge=0, le=10**13)]
+    category_id: uuid.UUID | None = None  # budjet bo'limi

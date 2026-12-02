@@ -1746,6 +1746,26 @@ export interface paths {
         patch: operations["update_vendor_api_v1_weddings__wedding_id__vendors__item_id__patch"];
         trace?: never;
     };
+    "/api/v1/weddings/{wedding_id}/vendors/{item_id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Vendor Budget
+         * @description Narxni to'y budjetiga xarajat sifatida qo'shadi/yangilaydi (to'lovlar budjet sahifasida).
+         */
+        put: operations["set_vendor_budget_api_v1_weddings__wedding_id__vendors__item_id__budget_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -4264,6 +4284,16 @@ export interface components {
             groomName?: string | null;
         };
         /**
+         * WeddingVendorBudgetIn
+         * @description Mutaxassis narxini to'y budjetiga xarajat sifatida qo'shadi yoki yangilaydi.
+         */
+        WeddingVendorBudgetIn: {
+            /** Amount */
+            amount: number;
+            /** Categoryid */
+            categoryId?: string | null;
+        };
+        /**
          * WeddingVendorIn
          * @description `vendor_id` berilsa nom va telefon katalogdan olinadi; aks holda `name` majburiy.
          */
@@ -4307,6 +4337,12 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
+            /** Expenseid */
+            expenseId: string | null;
+            /** Plannedamount */
+            plannedAmount: number | null;
+            /** Paidamount */
+            paidAmount: number;
         };
         /**
          * WeddingVendorStatus
@@ -8465,6 +8501,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WeddingVendorUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeddingVendorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_vendor_budget_api_v1_weddings__wedding_id__vendors__item_id__budget_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                wedding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeddingVendorBudgetIn"];
             };
         };
         responses: {

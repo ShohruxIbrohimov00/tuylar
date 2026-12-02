@@ -32,4 +32,6 @@ class WeddingVendor(UUIDPk, Base):
     status: Mapped[WeddingVendorStatus] = mapped_column(
         str_enum(WeddingVendorStatus), default=WeddingVendorStatus.considering)
     note: Mapped[str | None] = mapped_column(Text)
+    # Budjetdagi bog'langan xarajat (budjetga qo'shilgan bo'lsa)
+    expense_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("expenses.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

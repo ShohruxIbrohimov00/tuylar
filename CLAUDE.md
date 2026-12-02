@@ -438,6 +438,15 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ## 11. Keyingi qadam (2026-12-02 holati)
 
+**Mutaxassis narxi → to'y budjeti (✅ 53/53 test, brauzerda tekshirilgan):** `PUT /weddings/{id}/vendors/{itemId}/budget {amount, categoryId?}` budjetda xarajat yaratadi/yangilaydi
+(`wedding_vendors.expense_id`, migratsiya `111a45845203`); `WeddingVendorOut` ga `expenseId`, `plannedAmount`, `paidAmount` qo'shildi; xarajat budjetdan o'chirilsa bog'lanish uziladi.
+Frontend: `/toylar/[id]/mutaxassislar` → "Budjetga qo'shish" (`budget-sheet.tsx`): katalogdagi mutaxassis uchun hisoblagich (xizmat/mahsulot × miqdor + tuman bo'yicha yetkazish), summa qo'lda tuzatiladi.
+⚠️ Tekshirilmagan: ruscha, kompyuter o'lchami, `viewer` roli (tugma ko'rinmaydi deb kutilgan).
+
+**Loyihani tugatish yo'l xaritasi (foydalanuvchi bilan kelishilgan, 2026-12-02):** 1) QA: xarita, ruscha, kompyuter/planshet; 2) viloyatlar tumanlari + vendor `<title>` + katalogda birlik; 3) production sinovi (Docker Compose, Redis/ARQ, S3) — foydalanuvchi kompyuterida;
+4) Eskiz SMS (haqiqiy login/parol kerak); 5) deploy VPS + domen + zaxira nusxa. Keyin (ixtiyoriy): Telegram bot, Click/Payme (pullik reklama/PRO), sharhga rasm.
+
+
 **Xizmat va mahsulot bo'limlari (✅ backend 52/52 test, brauzerda tekshirilgan, telefon o'lchami, uz):** kategoriya turi `kind`: `venue` (to'yxona), `vendor` (xizmat: fotograf,
 boshlovchi...), `product` (mahsulot: tort, salat... tayyorlab beradi; seed: `confectioner`, `catering`). Admin kodsiz bo'lim qo'shadi: `GET/POST /admin/categories`,
 `PATCH/DELETE /admin/categories/{id}` (ruxsat `catalog:manage` = faqat admin; mutaxassisi bor bo'limni o'chirib/turini o'zgartirib bo'lmaydi → 409 `CATEGORY_IN_USE`, faqat `isActive=false`),
