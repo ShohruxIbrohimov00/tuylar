@@ -8,7 +8,7 @@ from app.core.errors import AppError, NotFound
 from app.core.security import utcnow
 from app.core.types import local_today
 from app.modules.tasks.models import Task, TaskTemplate, TimelineEvent
-from app.modules.tasks.schemas import TaskIn, TaskOut, TaskUpdate, TimelineIn, TimelineUpdate
+from app.modules.tasks.schemas import TaskIn, TaskOut, TaskProgress, TaskUpdate, TimelineIn, TimelineUpdate
 from app.modules.weddings.models import Wedding, WeddingMember
 
 
@@ -19,10 +19,63 @@ def compute_due(event_date: date | None, weeks_before: int) -> date | None:
     return max(event_date - timedelta(weeks=weeks_before), local_today())
 
 
-def task_out(t: Task) -> TaskOut:
-    out = TaskOut.model_validate(t)
+def _cats(t: Task) -> list[str]:
+    return [c for c in (t.vendor_categories or "").split(",") if c]
+
+
+def task_out(t: Task, progress: dict | None = None) -> TaskOut:
+    skip = {"is_overdue", "vendor_categories", "progress"}
+    out = TaskOut(**{k: getattr(t, k) for k in TaskOut.model_fields if k not in skip}, vendor_categories=_cats(t))
     out.is_overdue = not t.is_done and t.due_date is not None and t.due_date < local_today()
+    cats = out.vendor_categories
+    if cats and progress is not None:
+        best = None
+        for c in cats:
+            p = progress.get(c)
+            if p and (best is None or STAGES.index(p.stage) > STAGES.index(best.stage)):
+                best = p
+        out.progress = best or TaskProgress(stage="none")
     return out
+
+
+STAGES = ["none", "considering", "inquiry", "offer", "booked"]
+
+
+async def vendor_progress(db: AsyncSession, wedding_id: uuid.UUID) -> dict[str, TaskProgress]:
+    """Bo'lim slug'i → eng ilg'or bosqich (to'ydagi mutaxassislar va so'rovlar bo'yicha)."""
+    from app.modules.reference.models import Category
+    from app.modules.vendors.models import Inquiry, InquiryStatus, Vendor
+    from app.modules.wedding_vendors.models import WeddingVendor, WeddingVendorStatus
+
+    result: dict[str, TaskProgress] = {}
+
+    def bump(slug: str | None, stage: str, name: str | None) -> None:
+        if not slug:
+            return
+        cur = result.get(slug)
+        if cur is None or STAGES.index(stage) > STAGES.index(cur.stage):
+            result[slug] = TaskProgress(stage=stage, vendor_name=name, count=1)
+        elif cur.stage == stage:
+            cur.count += 1
+
+    rows = await db.execute(select(WeddingVendor.status, WeddingVendor.name, Category.slug)
+                            .join(Category, Category.id == WeddingVendor.category_id)
+                            .where(WeddingVendor.wedding_id == wedding_id))
+    for status, name, slug in rows:
+        booked = status in (WeddingVendorStatus.booked, WeddingVendorStatus.paid)
+        bump(slug, "booked" if booked else "considering", name)
+    rows = await db.execute(select(Inquiry.status, Vendor.name, Category.slug)
+                            .join(Vendor, Vendor.id == Inquiry.vendor_id)
+                            .join(Category, Category.id == Vendor.category_id)
+                            .where(Inquiry.wedding_id == wedding_id))
+    for status, name, slug in rows:
+        if status == InquiryStatus.booked:
+            bump(slug, "booked", name)
+        elif status == InquiryStatus.offered:
+            bump(slug, "offer", name)
+        elif status in (InquiryStatus.new, InquiryStatus.viewed, InquiryStatus.replied):
+            bump(slug, "inquiry", name)
+    return result
 
 
 async def seed_from_templates(db: AsyncSession, wedding: Wedding) -> None:
@@ -37,6 +90,7 @@ async def seed_from_templates(db: AsyncSession, wedding: Wedding) -> None:
             due_date=compute_due(wedding.event_date, tpl.weeks_before),
             sort=i,
             source_template_id=tpl.id,
+            vendor_categories=tpl.vendor_categories,
         ))
 
 
@@ -58,7 +112,8 @@ async def list_tasks(db: AsyncSession, wedding_id: uuid.UUID, done: bool | None,
     if category:
         stmt = stmt.where(Task.category == category)
     stmt = stmt.order_by(Task.is_done, Task.due_date.asc().nulls_last(), Task.sort)
-    return [task_out(t) for t in await db.scalars(stmt)]
+    progress = await vendor_progress(db, wedding_id)
+    return [task_out(t, progress) for t in await db.scalars(stmt)]
 
 
 async def _task(db: AsyncSession, wedding_id: uuid.UUID, task_id: uuid.UUID) -> Task:
@@ -92,6 +147,7 @@ async def update_task(db: AsyncSession, wedding_id: uuid.UUID, task_id: uuid.UUI
         t.due_date_locked = True
     if changes.get("is_done") is not None and changes["is_done"] != t.is_done:
         t.done_at = utcnow() if changes["is_done"] else None
+        t.done_by_booking = False  # qo'lda o'zgartirildi
     for k, v in changes.items():
         if k in ("title", "is_done", "sort") and v is None:
             continue
@@ -118,7 +174,8 @@ async def task_stats(db: AsyncSession, wedding_id: uuid.UUID) -> tuple[int, int,
 async def upcoming(db: AsyncSession, wedding_id: uuid.UUID, limit: int = 5) -> list[TaskOut]:
     rows = await db.scalars(select(Task).where(Task.wedding_id == wedding_id, Task.is_done.is_(False))
                             .order_by(Task.due_date.asc().nulls_last(), Task.sort).limit(limit))
-    return [task_out(t) for t in rows]
+    progress = await vendor_progress(db, wedding_id)
+    return [task_out(t, progress) for t in rows]
 
 
 # ─── To'y kuni tayming ─────────────────────────

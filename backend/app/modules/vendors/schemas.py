@@ -1,6 +1,6 @@
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
@@ -116,6 +116,7 @@ class ServiceIn(CamelModel):
     price: Money | None = None
     price_unit: PriceUnit = PriceUnit.event
     min_quantity: Annotated[int, Field(ge=1, le=100000)] | None = None
+    attributes: dict[str, Any] = {}
     is_active: bool = True
 
 
@@ -127,6 +128,7 @@ class ServiceUpdate(CamelModel):
     price: Money | None = None
     price_unit: PriceUnit | None = None
     min_quantity: Annotated[int, Field(ge=1, le=100000)] | None = None
+    attributes: dict[str, Any] | None = None
     is_active: bool | None = None
 
 
@@ -139,6 +141,7 @@ class ServiceOut(CamelModel):
     price: int | None
     price_unit: PriceUnit
     min_quantity: int | None
+    attributes: dict[str, Any]
     is_active: bool
 
 
@@ -161,6 +164,12 @@ class PortfolioOut(CamelModel):
     id: uuid.UUID
     caption: str | None
     media: MediaOut
+
+
+class AttributesIn(CamelModel):
+    """Profil xususiyatlari to'liq almashtiriladi."""
+
+    values: dict[str, Any]
 
 
 class FeaturesIn(CamelModel):
@@ -228,6 +237,7 @@ class VendorCard(CamelModel):
     home_visit: bool
     cover: MediaOut | None
     venue: VenueSummary | None
+    attributes: dict[str, Any]  # bo'limga xos xususiyatlar (kartada asosiylari ko'rsatiladi)
 
 
 class FeatureRef(CamelModel):

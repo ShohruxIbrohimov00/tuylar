@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator
@@ -58,6 +58,18 @@ class WeddingVendorOut(CamelModel):
     expense_id: uuid.UUID | None
     planned_amount: int | None  # budjetdagi reja summasi
     paid_amount: int  # shu xarajat bo'yicha to'langan
+    booking: "BookingBrief | None" = None  # sayt orqali tasdiqlangan bron
+
+
+class BookingBrief(CamelModel):
+    inquiry_id: uuid.UUID
+    event_date: date
+    slot: str | None
+    start_time: time | None
+    title: str
+    quantity: int | None
+    price_total: int
+    prepayment: int | None
 
 
 class WeddingVendorBudgetIn(CamelModel):
@@ -65,3 +77,6 @@ class WeddingVendorBudgetIn(CamelModel):
 
     amount: Annotated[int, Field(ge=0, le=10**13)]
     category_id: uuid.UUID | None = None  # budjet bo'limi
+
+
+WeddingVendorOut.model_rebuild()

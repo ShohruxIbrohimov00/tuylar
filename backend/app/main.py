@@ -15,6 +15,7 @@ from app.core.kv import close_store, get_store, init_store
 from app.core.tasks import close_tasks, init_tasks
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
+from app.modules.bookings.router import router as bookings_router
 from app.modules.budget.router import router as budget_router
 from app.modules.guests.router import router as guests_router
 from app.modules.invitations.router import public_router as public_invitations_router
@@ -68,7 +69,7 @@ def create_app() -> FastAPI:
     for router in (auth_router, users_router, notifications_router, reference_router, media_router,
                    weddings_router, budget_router, tasks_router, guests_router,
                    invitations_router, public_invitations_router, vendors_me_router, vendors_public_router,
-                   vendors_engagement_router, admin_router, wedding_vendors_router):
+                   vendors_engagement_router, admin_router, wedding_vendors_router, bookings_router):
         app.include_router(router, prefix=API_PREFIX)
 
     if settings.STORAGE_BACKEND == "local":

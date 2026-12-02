@@ -16,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Timestamps, UUIDPk
@@ -77,6 +78,8 @@ class Vendor(UUIDPk, Timestamps, Base):
     pickup_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     delivery_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     delivery_note: Mapped[str | None] = mapped_column(String(300))
+    # Bo'limga xos xususiyatlar qiymatlari: {"genres": ["pop"], "languages": ["uz", "ru"]}
+    attributes: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     cover_media_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
     view_count: Mapped[int] = mapped_column(Integer, default=0)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -131,6 +134,7 @@ class VendorService(UUIDPk, Base):
     price: Mapped[int | None] = mapped_column(BigInteger)
     price_unit: Mapped[PriceUnit] = mapped_column(str_enum(PriceUnit), default=PriceUnit.event)
     min_quantity: Mapped[int | None] = mapped_column(Integer)  # min. soat / dona / kg / kishi
+    attributes: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")  # xizmatga xos xususiyatlar
     sort: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
@@ -218,9 +222,12 @@ class Favorite(Base):
 class InquiryStatus(StrEnum):
     new = "new"
     viewed = "viewed"
-    replied = "replied"
-    won = "won"
+    replied = "replied"  # yozishma boshlangan
+    offered = "offered"  # taklif berilgan, javob kutilmoqda
+    booked = "booked"  # taklif qabul qilindi — bron tasdiqlangan
+    won = "won"  # (eski) vendor qo'lda "kelishildi" deb belgilagan
     lost = "lost"
+    cancelled = "cancelled"  # bron bekor qilindi
 
 
 class ContactChannel(StrEnum):
@@ -245,4 +252,10 @@ class Inquiry(UUIDPk, Base):
     message: Mapped[str | None] = mapped_column(Text)
     contact_channel: Mapped[ContactChannel] = mapped_column(str_enum(ContactChannel), default=ContactChannel.phone)
     status: Mapped[InquiryStatus] = mapped_column(str_enum(InquiryStatus), default=InquiryStatus.new)
+    # Mijoz so'rovda tanlagan kun qismi va xizmat (taklif uchun boshlang'ich ma'lumot)
+    slot: Mapped[BusySlot | None] = mapped_column(str_enum(BusySlot))
+    service_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vendor_services.id", ondelete="SET NULL"))
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    client_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    vendor_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

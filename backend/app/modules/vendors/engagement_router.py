@@ -73,8 +73,8 @@ async def my_inquiries(user: CurrentUser, db: DbSession, page: PageParams = Depe
 @router.get("/me/vendor/inquiries", response_model=Page[E.InquiryOut])
 async def vendor_inquiries(user: CurrentUser, db: DbSession, page: PageParams = Depends(),
                            status: InquiryStatus | None = Query(None)):
-    rows, total = await eng.list_vendor_inquiries(db, user, status, page.offset, page.page_size)
-    return Page(items=[eng.inquiry_out(i) for i in rows], total=total, page=page.page, page_size=page.page_size)
+    items, total = await eng.list_vendor_inquiries(db, user, status, page.offset, page.page_size)
+    return Page(items=items, total=total, page=page.page, page_size=page.page_size)
 
 
 @router.patch("/me/vendor/inquiries/{inquiry_id}", response_model=E.InquiryOut)

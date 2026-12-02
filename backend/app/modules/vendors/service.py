@@ -3,7 +3,7 @@ import secrets
 import uuid
 from datetime import date, timedelta
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import Float, and_, cast, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, Conflict, NotFound
@@ -14,7 +14,18 @@ from app.modules.audit import service as audit
 from app.modules.invitations.service import slugify
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaKind, MediaStatus
-from app.modules.reference.models import Category, CategoryKind, District, Feature, Region, VenueType
+from app.modules.reference import attributes as attrs
+from app.modules.reference.models import (
+    AttrScope,
+    AttrType,
+    Category,
+    CategoryAttribute,
+    CategoryKind,
+    District,
+    Feature,
+    Region,
+    VenueType,
+)
 from app.modules.users.models import User, UserRole
 from app.modules.vendors import schemas as S
 from app.modules.vendors.models import (
@@ -107,6 +118,14 @@ async def update(db: AsyncSession, user: User, data: S.VendorUpdate) -> Vendor:
     if vendor.price_from is not None and vendor.price_to is not None and vendor.price_from > vendor.price_to:
         raise AppError("VALIDATION_ERROR", status_code=422,
                        details=[{"field": "priceTo", "message": "priceTo must be >= priceFrom"}])
+    await db.commit()
+    return vendor
+
+
+async def set_attributes(db: AsyncSession, user: User, values: dict) -> Vendor:
+    """Bo'limga xos profil xususiyatlari (to'liq almashtiriladi)."""
+    vendor = await get_own(db, user)
+    vendor.attributes = attrs.clean(await attrs.defs_for(db, vendor.category_id, AttrScope.vendor), values)
     await db.commit()
     return vendor
 
@@ -211,7 +230,10 @@ async def add_service(db: AsyncSession, user: User, data: S.ServiceIn) -> Vendor
     count = await db.scalar(select(func.count()).select_from(VendorService).where(VendorService.vendor_id == vendor.id))
     if (count or 0) >= MAX_SERVICES:
         raise AppError("LIMIT_REACHED", status_code=409)
-    svc = VendorService(vendor_id=vendor.id, sort=count or 0, **data.model_dump())
+    payload = data.model_dump()
+    payload["attributes"] = attrs.clean(await attrs.defs_for(db, vendor.category_id, AttrScope.service),
+                                        payload.get("attributes") or {})
+    svc = VendorService(vendor_id=vendor.id, sort=count or 0, **payload)
     db.add(svc)
     await db.commit()
     return svc
@@ -227,8 +249,13 @@ async def _service(db: AsyncSession, user: User, service_id: uuid.UUID) -> Vendo
 
 async def update_service(db: AsyncSession, user: User, service_id: uuid.UUID, data: S.ServiceUpdate) -> VendorService:
     svc = await _service(db, user, service_id)
-    for key, value in data.model_dump(exclude_unset=True).items():
-        if value is None and key in ("name_uz", "price_unit", "is_active"):
+    changes = data.model_dump(exclude_unset=True)
+    if changes.get("attributes") is not None:
+        vendor = await db.get(Vendor, svc.vendor_id)
+        changes["attributes"] = attrs.clean(await attrs.defs_for(db, vendor.category_id, AttrScope.service),
+                                            changes["attributes"])
+    for key, value in changes.items():
+        if value is None and key in ("name_uz", "price_unit", "is_active", "attributes"):
             continue
         setattr(svc, key, value)
     await db.commit()
@@ -305,6 +332,9 @@ async def missing_fields(db: AsyncSession, vendor: Vendor) -> list[str]:
     if photos == 0:
         missing.append("portfolio")
     category = await db.get(Category, vendor.category_id)
+    if category is not None:
+        defs = await attrs.defs_for(db, category.id, AttrScope.vendor)
+        missing += [f"attr:{k}" for k in attrs.missing_required(defs, vendor.attributes or {})]
     if category is not None and category.kind == CategoryKind.product:
         # Mahsulot: kamida bitta faol mahsulot va olib ketish yoki yetkazib berish usuli
         active = await db.scalar(select(func.count()).select_from(VendorService).where(
@@ -392,6 +422,7 @@ def _card(v: Vendor, ctx: dict) -> S.VendorCard:
         address=v.address, price_from=price_from, price_unit=price_unit, price_to=v.price_to,
         rating_avg=round(v.rating_avg or 0, 1), rating_count=v.rating_count or 0,
         is_verified=v.is_verified, is_pro=v.is_pro, home_visit=v.home_visit, cover=cover_out,
+        attributes=v.attributes or {},
         venue=S.VenueSummary(venue_type=S.PlaceRef(id=vt.id, name=_loc(vt)) if vt else None,
                              capacity_min=detail.capacity_min, capacity_max=detail.capacity_max,
                              price_per_person_from=detail.price_per_person_from) if detail else None,
@@ -476,12 +507,63 @@ class Filters:
     def __init__(self, *, category: str | None, region_id: int | None, district_id: int | None,
                  price_max: int | None, capacity: int | None, venue_type_id: int | None,
                  feature_ids: list[int], home_visit: bool | None, on_date: date | None,
-                 slot: BusySlot | None = None, q: str | None, min_rating: float | None, sort: str):
+                 slot: BusySlot | None = None, q: str | None, min_rating: float | None, sort: str,
+                 attrs: list[str] | None = None):
         self.category, self.region_id, self.district_id = category, region_id, district_id
         self.price_max, self.capacity, self.venue_type_id = price_max, capacity, venue_type_id
         self.feature_ids, self.home_visit, self.on_date = feature_ids, home_visit, on_date
         self.q, self.min_rating, self.sort = q, min_rating, sort
         self.slot = slot
+        self.attrs = attrs or []
+
+
+_ATTR_FILTER = re.compile(r"^([a-z0-9_]{1,40})(:|>=|<=)(.{1,100})$")
+
+
+async def _attr_conds(db: AsyncSession, f: Filters) -> list:
+    """`key:value` — tanlov/ro'yxatda bor yoki ha/yo'q; `key>=n`, `key<=n` — son. Faqat `filterable` xususiyatlar."""
+    parsed = []
+    for raw in f.attrs:
+        m = _ATTR_FILTER.match(raw)
+        if not m:
+            raise AppError("VALIDATION_ERROR", status_code=422, details=[{"field": "attrs", "message": raw}])
+        parsed.append(m.groups())
+    if not parsed:
+        return []
+    q = select(CategoryAttribute).where(CategoryAttribute.key.in_({k for k, _, _ in parsed}),
+                                        CategoryAttribute.filterable.is_(True))
+    if f.category:
+        q = q.where(CategoryAttribute.category_id == select(Category.id).where(
+            Category.slug == f.category).scalar_subquery())
+    defs: dict[str, CategoryAttribute] = {}
+    for d in await db.scalars(q):
+        defs.setdefault(d.key, d)
+    conds = []
+    for key, op, value in parsed:
+        d = defs.get(key)
+        if d is None:
+            raise AppError("VALIDATION_ERROR", status_code=422, details=[{"field": "attrs", "message": key}])
+        col = Vendor.attributes if d.scope == AttrScope.vendor else VendorService.attributes
+        if op in (">=", "<="):
+            try:
+                number = float(value)
+            except ValueError:
+                raise AppError("VALIDATION_ERROR", status_code=422,
+                               details=[{"field": "attrs", "message": f"{key}{op}{value}"}]) from None
+            if d.type != AttrType.number:
+                raise AppError("VALIDATION_ERROR", status_code=422, details=[{"field": "attrs", "message": key}])
+            num = cast(col[key].astext, Float)
+            expr = and_(func.jsonb_typeof(col[key]) == "number", num >= number if op == ">=" else num <= number)
+        elif d.type == AttrType.bool:
+            expr = col.contains({key: value == "true"})
+        elif d.type == AttrType.multiselect:
+            expr = col.contains({key: [value]})
+        else:
+            expr = col.contains({key: value})
+        if d.scope == AttrScope.service:
+            expr = exists().where(and_(VendorService.vendor_id == Vendor.id, VendorService.is_active, expr))
+        conds.append(expr)
+    return conds
 
 
 def _like(q: str) -> str:
@@ -523,6 +605,8 @@ async def search(db: AsyncSession, f: Filters, offset: int, limit: int) -> tuple
         else:
             # Kunning kamida bir qismi bo'sh bo'lganlar
             cond.append(busy_q.scalar_subquery() < len(ALL_SLOTS))
+
+    cond += await _attr_conds(db, f)
 
     base = select(Vendor)
     count = select(func.count()).select_from(Vendor)

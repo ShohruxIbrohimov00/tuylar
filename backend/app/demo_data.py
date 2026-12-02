@@ -28,7 +28,16 @@ from app.core.security import utcnow
 from app.integrations.storage import get_storage
 from app.modules.media import service as media_service
 from app.modules.media.models import Media, MediaKind, MediaStatus
-from app.modules.reference.models import Category, District, Feature, Region, VenueType
+from app.modules.reference.models import (
+    AttrScope,
+    AttrType,
+    Category,
+    CategoryAttribute,
+    District,
+    Feature,
+    Region,
+    VenueType,
+)
 from app.modules.users.models import User, UserRole
 from app.modules.vendors import service as vendors_service
 from app.modules.vendors.models import (
@@ -325,6 +334,28 @@ FEATURE_PICKS_VENUE = ["parking", "stage", "own_kitchen", "outside_food", "osh_h
                        "accommodation"]
 
 
+NUMBER_RANGES = {
+    "experience_years": (2, 18), "weddings_done": (40, 900), "set_minutes": (30, 120), "members": (3, 9),
+    "max_guests": (150, 1500), "duration": (10, 40), "performers": (2, 12), "lessons": (3, 10),
+    "delivery_days": (7, 45), "photos_count": (300, 1500), "cameras": (1, 4), "delivery_hours": (6, 48),
+    "people_per_day": (3, 12), "setup_hours": (2, 8), "max_portions": (300, 3000), "production_days": (2, 10),
+    "min_order": (30, 150), "fleet_size": (3, 25), "deposit_percent": (10, 50), "tiers": (1, 5),
+    "servings": (30, 300), "nights": (4, 10), "hotel_stars": (3, 5), "seats": (4, 8), "year": (2016, 2025),
+}
+TEXT_SAMPLES = {
+    "repertoire": ["Yor-yor\nO'zbegim\nToshkent\nSevgi\nKelinchak", "Bahor\nOnajon\nYorim\nMuhabbat\nTo'yona"],
+    "end_time": ["23:00 gacha", "00:00 gacha", "22:30 gacha"],
+    "cosmetics": ["MAC, Huda Beauty, Dior", "Make Up For Ever, NARS", "Charlotte Tilbury, Bobbi Brown"],
+    "sizes": ["44–60", "46–58", "44–62"],
+}
+DEMO_LINK = "https://www.youtube.com/results?search_query=uzbek+wedding"
+CARS = [("mercedes", "Mercedes-Benz", ["S-Class", "E-Class", "Maybach", "G-Class"]), ("bmw", "BMW", ["7 Series", "5 Series", "X7"]),
+        ("lexus", "Lexus", ["LX 600", "ES 350"]), ("toyota", "Toyota", ["Camry 75", "Land Cruiser 300"]),
+        ("chevrolet", "Chevrolet", ["Tahoe", "Malibu 2", "Tracker"]), ("hyundai", "Hyundai", ["Sonata", "Palisade"]),
+        ("kia", "Kia", ["K8", "Carnival"]), ("limo", "Limuzin", ["Lincoln Town Car", "Chrysler 300C"])]
+CAR_COLORS = [("white", "oq", "белый"), ("black", "qora", "чёрный"), ("silver", "kumushrang", "серебристый")]
+
+
 def _round(value: float, step: int = 10_000) -> int:
     return max(step, int(round(value / step)) * step)
 
@@ -463,6 +494,32 @@ class Maker:
         self.cats = {c.slug: c for c in await self.db.scalars(select(Category))}
         self.features = {f.slug: f for f in await self.db.scalars(select(Feature))}
         self.venue_types = {t.slug: t for t in await self.db.scalars(select(VenueType))}
+        self.attr_defs: dict[tuple[int, str], list[CategoryAttribute]] = {}
+        for a in await self.db.scalars(select(CategoryAttribute).order_by(CategoryAttribute.sort)):
+            self.attr_defs.setdefault((a.category_id, a.scope), []).append(a)
+
+    def attr_values(self, category_id: int, scope: AttrScope, fixed: dict | None = None) -> dict:
+        """Bo'lim xususiyatlariga mos, ishonarli tasodifiy qiymatlar."""
+        rnd, out = self.rnd, {}
+        for d in self.attr_defs.get((category_id, scope), []):
+            if not d.required and rnd.random() < 0.15:
+                continue  # ba'zilari to'ldirilmagan — haqiqatdagidek
+            values = [o["value"] for o in d.options or []]
+            if d.type == AttrType.select and values:
+                out[d.key] = rnd.choice(values)
+            elif d.type == AttrType.multiselect and values:
+                out[d.key] = rnd.sample(values, rnd.randint(1, min(4, len(values))))
+            elif d.type == AttrType.number:
+                lo, hi = NUMBER_RANGES.get(d.key, (1, 10))
+                out[d.key] = rnd.randint(lo, hi)
+            elif d.type == AttrType.bool:
+                out[d.key] = rnd.random() < 0.6
+            elif d.type == AttrType.text and d.key in TEXT_SAMPLES:
+                out[d.key] = rnd.choice(TEXT_SAMPLES[d.key])
+            elif d.type == AttrType.links:
+                out[d.key] = [DEMO_LINK]
+        out.update(fixed or {})
+        return out
 
     def pick_region(self) -> str:
         slugs = [s for s in GEO if s in self.regions]
@@ -554,6 +611,7 @@ class Maker:
             team_size=1 if venue or spec.get("team", 1) == 1 else max(1, spec["team"] + rnd.randint(-1, 2)),
             home_visit=bool(spec.get("home")) if not venue else False,
         )
+        vendor.attributes = self.attr_values(cat.id, AttrScope.vendor)
         db.add(vendor)
         await db.flush()
         await self.add_busy(vendor)
@@ -596,13 +654,25 @@ class Maker:
         vendor = await self.create_vendor(slug, name, spec)
         owner = await db.get(User, vendor.owner_user_id)
         picks = rnd.sample(spec["services"], rnd.randint(min(2, len(spec["services"])), len(spec["services"])))
+        if slug == "cars":  # avtopark: har bir mashina alohida xizmat
+            picks = []
+            for brand, brand_name, models in rnd.sample(CARS, rnd.randint(3, 6)):
+                model = rnd.choice(models)
+                color, c_uz, c_ru = rnd.choice(CAR_COLORS)
+                lo, hi = (500_000, 1_200_000) if brand in ("limo", "mercedes", "lexus") else (250_000, 600_000)
+                picks.append((f"{brand_name} {model} ({c_uz})", f"{brand_name} {model} ({c_ru})", lo, hi, "hour", 3,
+                              {"brand": brand, "model": model, "color": color,
+                               "seats": 7 if model in ("Tahoe", "Carnival", "Palisade", "Land Cruiser 300", "X7") else 4,
+                               "year": rnd.randint(2017, 2025)}))
         prices = []
-        for i, (uz, ru, lo, hi, unit, minq) in enumerate(picks):
+        cat_id = self.cats[slug].id
+        for i, (uz, ru, lo, hi, unit, minq, *extra) in enumerate(picks):
             step = 1_000 if hi < 100_000 else 10_000
             price = _round(rnd.uniform(lo, hi), step)
             prices.append(price)
             db.add(VendorService(vendor_id=vendor.id, name_uz=uz, name_ru=ru, price=price, price_unit=PriceUnit(unit),
                                  min_quantity=minq, sort=i, is_active=True,
+                                 attributes=extra[0] if extra else self.attr_values(cat_id, AttrScope.service),
                                  description_uz=None, description_ru=None))
         vendor.price_from = min(prices)
         vendor.price_to = max(prices)

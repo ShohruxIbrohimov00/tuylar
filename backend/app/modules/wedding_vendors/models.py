@@ -34,4 +34,6 @@ class WeddingVendor(UUIDPk, Base):
     note: Mapped[str | None] = mapped_column(Text)
     # Budjetdagi bog'langan xarajat (budjetga qo'shilgan bo'lsa)
     expense_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("expenses.id", ondelete="SET NULL"))
+    # Sayt orqali tasdiqlangan bron (qabul qilingan taklif): sana, vaqt, narx shu yerdan
+    booking_offer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("offers.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

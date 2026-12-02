@@ -1,5 +1,5 @@
 from app.core.schemas import CamelModel, LocalizedName
-from app.modules.reference.models import CategoryKind, FeatureScope
+from app.modules.reference.models import AttrScope, AttrType, CategoryKind, FeatureScope, ProfileLayout
 
 
 def localized(obj) -> LocalizedName:
@@ -19,12 +19,33 @@ class RegionOut(CamelModel):
     districts: list[DistrictOut]
 
 
+class AttributeOptionOut(CamelModel):
+    value: str
+    label: LocalizedName
+
+
+class CategoryAttributeOut(CamelModel):
+    id: int
+    key: str
+    scope: AttrScope
+    type: AttrType
+    label: LocalizedName
+    hint: LocalizedName | None
+    unit: LocalizedName | None
+    options: list[AttributeOptionOut]
+    required: bool
+    filterable: bool
+    sort: int
+
+
 class CategoryOut(CamelModel):
     id: int
     slug: str
     kind: CategoryKind
+    profile_layout: ProfileLayout
     name: LocalizedName
     icon: str | None
+    attributes: list[CategoryAttributeOut]
 
 
 class VenueTypeOut(CamelModel):

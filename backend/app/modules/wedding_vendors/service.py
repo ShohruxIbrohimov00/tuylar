@@ -25,6 +25,10 @@ async def _out(db: AsyncSession, rows: list[WeddingVendor]) -> list[S.WeddingVen
     paid = dict((await db.execute(select(ExpensePayment.expense_id, func.coalesce(func.sum(ExpensePayment.amount), 0))
                                   .where(ExpensePayment.expense_id.in_(exp_ids))
                                   .group_by(ExpensePayment.expense_id))).all()) if exp_ids else {}
+    from app.modules.bookings.models import Offer
+
+    offer_ids = {r.booking_offer_id for r in rows if r.booking_offer_id}
+    offers = {o.id: o for o in await db.scalars(select(Offer).where(Offer.id.in_(offer_ids)))} if offer_ids else {}
     out = []
     for r in rows:
         exp = expenses.get(r.expense_id)
@@ -35,7 +39,11 @@ async def _out(db: AsyncSession, rows: list[WeddingVendor]) -> list[S.WeddingVen
             category_id=r.category_id, category_name=LocalizedName(uz=c.name_uz, ru=c.name_ru) if c else None,
             name=r.name, phone=r.phone, status=r.status, note=r.note, created_at=r.created_at,
             expense_id=r.expense_id if exp else None, planned_amount=exp.planned_amount if exp else None,
-            paid_amount=int(paid.get(r.expense_id, 0)) if exp else 0))
+            paid_amount=int(paid.get(r.expense_id, 0)) if exp else 0,
+            booking=S.BookingBrief(inquiry_id=o.inquiry_id, event_date=o.event_date, slot=o.slot,
+                                   start_time=o.start_time, title=o.title, quantity=o.quantity,
+                                   price_total=o.price_total,
+                                   prepayment=o.prepayment) if (o := offers.get(r.booking_offer_id)) else None))
     return out
 
 
@@ -98,10 +106,9 @@ async def delete(db: AsyncSession, wedding_id: uuid.UUID, item_id: uuid.UUID) ->
     await db.commit()
 
 
-async def set_budget(db: AsyncSession, wedding_id: uuid.UUID, item_id: uuid.UUID,
-                     data: S.WeddingVendorBudgetIn) -> S.WeddingVendorOut:
-    """Budjetda xarajat yaratadi (yoki bog'langanini yangilaydi): reja = kelishilgan summa."""
-    row = await _get(db, wedding_id, item_id)
+async def apply_budget(db: AsyncSession, wedding_id: uuid.UUID, row: WeddingVendor, amount: int,
+                       category_id: uuid.UUID | None) -> Expense:
+    """Budjetdagi xarajatni yaratadi yoki yangilaydi (commit qilmaydi): reja = kelishilgan summa."""
     expense = await db.get(Expense, row.expense_id) if row.expense_id else None
     if expense is None or expense.wedding_id != wedding_id:
         expense = Expense(wedding_id=wedding_id)
@@ -109,11 +116,18 @@ async def set_budget(db: AsyncSession, wedding_id: uuid.UUID, item_id: uuid.UUID
         row.expense_id = None
     # Bo'lim berilmasa mavjud bo'lim saqlanadi; berilsa tekshiriladi (budget.service)
     changes: dict = {"title": row.name, "vendor_name": row.name, "vendor_phone": row.phone,
-                     "planned_amount": data.amount}
-    if data.category_id is not None:
-        changes["category_id"] = data.category_id
+                     "planned_amount": amount}
+    if category_id is not None:
+        changes["category_id"] = category_id
     await budget._apply_expense(db, wedding_id, expense, changes)
     await db.flush()
     row.expense_id = expense.id
+    return expense
+
+
+async def set_budget(db: AsyncSession, wedding_id: uuid.UUID, item_id: uuid.UUID,
+                     data: S.WeddingVendorBudgetIn) -> S.WeddingVendorOut:
+    row = await _get(db, wedding_id, item_id)
+    await apply_budget(db, wedding_id, row, data.amount, data.category_id)
     await db.commit()
     return (await _out(db, [row]))[0]

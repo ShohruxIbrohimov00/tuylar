@@ -55,6 +55,14 @@ async def test_product_vendor_flow_with_delivery_zones(client):
         {"regionId": region["id"], "districtId": district["id"], "price": 25000}]})
     # Ommaviy sahifada ko'rinadi
     await client.post("/api/v1/me/vendor/portfolio", headers=auth(h), json={"mediaId": await _upload_image(client, h)})
+    # Bo'limga xos majburiy xususiyatlar (seed bo'lsa) — tort turlari
+    cats = {c["slug"]: c for c in (await client.get("/api/v1/categories")).json()}
+    required = {a["key"]: a for a in cats["confectioner"]["attributes"] if a["required"] and a["scope"] == "vendor"}
+    if required:
+        values = {k: [a["options"][0]["value"]] if a["type"] == "multiselect" else a["options"][0]["value"]
+                  for k, a in required.items()}
+        assert (await client.put("/api/v1/me/vendor/attributes", headers=auth(h),
+                                 json={"values": values})).status_code == 200
     r = await client.post("/api/v1/me/vendor/submit", headers=auth(h))
     assert r.status_code == 200, r.text
     await _set_status(v["id"], "active")

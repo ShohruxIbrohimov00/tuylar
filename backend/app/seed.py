@@ -5,13 +5,14 @@ Ishga tushirish: `python -m app.seed`
 
 import asyncio
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal, engine
 from app.modules.invitations.models import InvitationTemplate
-from app.modules.reference.models import Category, District, Feature, Region, VenueType
+from app.modules.reference.models import Category, CategoryAttribute, District, Feature, Region, VenueType
 from app.modules.tasks.models import TaskTemplate
+from app.seed_attributes import ATTRIBUTES, LAYOUTS
 
 REGIONS = [
     ("toshkent-shahri", "Toshkent shahri", "г. Ташкент"),
@@ -192,24 +193,28 @@ FEATURES = [
 ]
 
 # (kategoriya uz, kategoriya ru, sarlavha uz, sarlavha ru, necha hafta oldin)
+# (kategoriya uz, kategoriya ru, sarlavha uz, sarlavha ru, necha hafta oldin, bog'liq mutaxassis bo'limlari)
+# Bo'lim berilgan ish sayt orqali bron tasdiqlanganda o'zi bajariladi.
 TASKS = [
-    ("Muhim", "Главное", "To'y sanasini belgilang", "Выберите дату свадьбы", 52),
-    ("Muhim", "Главное", "Budjetni hisoblang", "Рассчитайте бюджет", 50),
-    ("Muhim", "Главное", "Mehmonlar ro'yxatini tuzing", "Составьте список гостей", 44),
-    ("Muhim", "Главное", "To'yxonani band qiling", "Забронируйте площадку", 40),
-    ("Xizmatlar", "Подрядчики", "Fotograf va videografni band qiling", "Забронируйте фото и видео", 36),
-    ("Xizmatlar", "Подрядчики", "Boshlovchini tanlang", "Выберите ведущего", 30),
-    ("Shaxsiy", "Личное", "Kelin libosini tanlang", "Выберите свадебное платье", 28),
-    ("Xizmatlar", "Подрядчики", "Musiqachilar yoki DJ ni band qiling", "Забронируйте музыкантов или DJ", 26),
-    ("Shaxsiy", "Личное", "Asal oyi safarini rejalashtiring", "Запланируйте медовый месяц", 24),
-    ("Xizmatlar", "Подрядчики", "Stilist va dekoratorni band qiling", "Забронируйте стилиста и декоратора", 20),
-    ("Shaxsiy", "Личное", "Uzuk va taqinchoqlarni tanlang", "Выберите кольца и украшения", 16),
-    ("Xizmatlar", "Подрядчики", "Tortni buyurtma qiling", "Закажите торт", 12),
-    ("So'nggi haftalar", "Последние недели", "Elektron taklifnomani tayyorlang", "Подготовьте электронное приглашение", 10),
-    ("So'nggi haftalar", "Последние недели", "Taklifnomalarni yuboring", "Разошлите приглашения", 6),
-    ("So'nggi haftalar", "Последние недели", "Mehmonlar javoblarini tekshiring", "Проверьте ответы гостей", 3),
-    ("So'nggi haftalar", "Последние недели", "To'y kuni taymingini tuzing", "Составьте тайминг дня", 2),
-    ("So'nggi haftalar", "Последние недели", "Barcha xizmatlar bilan aloqani tasdiqlang", "Подтвердите детали со всеми подрядчиками", 1),
+    ("Muhim", "Главное", "To'y sanasini belgilang", "Выберите дату свадьбы", 52, None),
+    ("Muhim", "Главное", "Budjetni hisoblang", "Рассчитайте бюджет", 50, None),
+    ("Muhim", "Главное", "Mehmonlar ro'yxatini tuzing", "Составьте список гостей", 44, None),
+    ("Muhim", "Главное", "To'yxonani band qiling", "Забронируйте площадку", 40, "venues"),
+    ("Xizmatlar", "Подрядчики", "Fotograf va videografni band qiling", "Забронируйте фото и видео", 36, "photographer,videographer"),
+    ("Xizmatlar", "Подрядчики", "Boshlovchini tanlang", "Выберите ведущего", 30, "toastmaster"),
+    ("Shaxsiy", "Личное", "Kelin libosini tanlang", "Выберите свадебное платье", 28, "dress"),
+    ("Xizmatlar", "Подрядчики", "Musiqachilar yoki DJ ni band qiling", "Забронируйте музыкантов или DJ", 26, "singer,cover_band,dj"),
+    ("Shaxsiy", "Личное", "Asal oyi safarini rejalashtiring", "Запланируйте медовый месяц", 24, "travel"),
+    ("Xizmatlar", "Подрядчики", "Stilist va dekoratorni band qiling", "Забронируйте стилиста и декоратора", 20, "stylist,decor"),
+    ("Shaxsiy", "Личное", "Uzuk va taqinchoqlarni tanlang", "Выберите кольца и украшения", 16, "jewelry"),
+    ("Xizmatlar", "Подрядчики", "Tortni buyurtma qiling", "Закажите торт", 12, "confectioner"),
+    ("Xizmatlar", "Подрядчики", "Kortej mashinalarini band qiling", "Забронируйте машины для кортежа", 10, "cars"),
+    ("Xizmatlar", "Подрядчики", "Nahorgi osh va taomlarni kelishing", "Договоритесь об утреннем плове и блюдах", 8, "catering"),
+    ("So'nggi haftalar", "Последние недели", "Elektron taklifnomani tayyorlang", "Подготовьте электронное приглашение", 10, None),
+    ("So'nggi haftalar", "Последние недели", "Taklifnomalarni yuboring", "Разошлите приглашения", 6, None),
+    ("So'nggi haftalar", "Последние недели", "Mehmonlar javoblarini tekshiring", "Проверьте ответы гостей", 3, None),
+    ("So'nggi haftalar", "Последние недели", "To'y kuni taymingini tuzing", "Составьте тайминг дня", 2, None),
+    ("So'nggi haftalar", "Последние недели", "Barcha xizmatlar bilan aloqani tasdiqlang", "Подтвердите детали со всеми подрядчиками", 1, None),
 ]
 
 INVITATION_TEMPLATES = [
@@ -253,14 +258,24 @@ async def seed(db: AsyncSession) -> None:
             await _upsert(db, District, {"region_id": regions[region_slug].id, "slug": slug},
                           {"name_uz": uz, "name_ru": ru, "sort": i})
     for i, (slug, kind, uz, ru, icon) in enumerate(CATEGORIES):
-        await _upsert(db, Category, {"slug": slug}, {"kind": kind, "name_uz": uz, "name_ru": ru, "icon": icon, "sort": i})
+        cat = await _upsert(db, Category, {"slug": slug}, {"kind": kind, "name_uz": uz, "name_ru": ru, "icon": icon, "sort": i,
+                                                          "profile_layout": LAYOUTS.get(slug, "service")})
+        for j, a in enumerate(ATTRIBUTES.get(slug, [])):
+            await _upsert(db, CategoryAttribute, {"category_id": cat.id, "scope": a["scope"], "key": a["key"]},
+                          {k: v for k, v in a.items() if k not in ("scope", "key")} | {"sort": j})
     for i, (slug, uz, ru) in enumerate(VENUE_TYPES):
         await _upsert(db, VenueType, {"slug": slug}, {"name_uz": uz, "name_ru": ru, "sort": i})
     for i, (slug, scope, uz, ru) in enumerate(FEATURES):
         await _upsert(db, Feature, {"slug": slug}, {"scope": scope, "name_uz": uz, "name_ru": ru, "sort": i})
-    for i, (cat_uz, cat_ru, uz, ru, weeks) in enumerate(TASKS):
+    for i, (cat_uz, cat_ru, uz, ru, weeks, vendor_cats) in enumerate(TASKS):
         await _upsert(db, TaskTemplate, {"title_uz": uz},
-                      {"title_ru": ru, "category_uz": cat_uz, "category_ru": cat_ru, "weeks_before": weeks, "sort": i})
+                      {"title_ru": ru, "category_uz": cat_uz, "category_ru": cat_ru, "weeks_before": weeks, "sort": i,
+                       "vendor_categories": vendor_cats})
+    await db.flush()
+    # Mavjud to'ylardagi shablondan olingan ishlar ham bo'limga bog'lanadi
+    await db.execute(text(
+        "UPDATE tasks SET vendor_categories = t.vendor_categories FROM task_templates t "
+        "WHERE tasks.source_template_id = t.id AND tasks.vendor_categories IS DISTINCT FROM t.vendor_categories"))
     for i, (slug, uz, ru, theme, blocks) in enumerate(INVITATION_TEMPLATES):
         await _upsert(db, InvitationTemplate, {"slug": slug},
                       {"name_uz": uz, "name_ru": ru, "theme": theme, "default_blocks": blocks, "sort": i})

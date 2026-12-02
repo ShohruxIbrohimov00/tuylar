@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from app.core.types import local_today
+from app.seed import TASKS
 from tests.conftest import auth, create_wedding, login
 
 
@@ -15,12 +16,12 @@ async def test_create_wedding_seeds_defaults(client):
     assert len(cats) == 10 and cats[0]["name"] == "To'yxona va banket"
 
     tasks = (await client.get(f"/api/v1/weddings/{wid}/tasks", headers=auth(h))).json()
-    assert len(tasks) == 17
+    assert len(tasks) == len(TASKS)
     assert all(t["dueDate"] for t in tasks)
     assert tasks == sorted(tasks, key=lambda t: t["dueDate"])
 
     dash = (await client.get(f"/api/v1/weddings/{wid}/dashboard", headers=auth(h))).json()
-    assert dash["tasks"]["total"] == 17 and len(dash["tasks"]["upcoming"]) == 5
+    assert dash["tasks"]["total"] == len(TASKS) and len(dash["tasks"]["upcoming"]) == 5
     assert dash["budget"]["budgetTotal"] == 100_000_000
     assert dash["guests"]["totalGuests"] == 0
     assert dash["invitation"] is None
@@ -157,7 +158,7 @@ async def test_task_due_dates_follow_wedding_date(client):
     assert first["dueDate"] == (new_date - timedelta(weeks=52)).isoformat()
 
     open_only = (await client.get(f"/api/v1/weddings/{wid}/tasks?done=false", headers=auth(h))).json()
-    assert len(open_only) == 16
+    assert len(open_only) == len(TASKS) - 1
 
 
 async def test_timeline(client):
