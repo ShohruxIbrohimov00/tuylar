@@ -22,6 +22,7 @@ from app.modules.vendors.models import (
     BusySlot,
     Vendor,
     VendorBusyDate,
+    VendorDeliveryZone,
     VendorFeature,
     VendorPortfolio,
     VendorService,
@@ -100,12 +101,33 @@ async def update(db: AsyncSession, user: User, data: S.VendorUpdate) -> Vendor:
     if "cover_media_id" in changes:
         await media_service.ensure_usable(db, [changes["cover_media_id"]], {user.id}, MediaKind.image)
     for key, value in changes.items():
-        if key == "name" and value is None:
+        if value is None and key in ("name", "team_size", "pickup_available", "delivery_available"):
             continue
         setattr(vendor, key, value)
     if vendor.price_from is not None and vendor.price_to is not None and vendor.price_from > vendor.price_to:
         raise AppError("VALIDATION_ERROR", status_code=422,
                        details=[{"field": "priceTo", "message": "priceTo must be >= priceFrom"}])
+    await db.commit()
+    return vendor
+
+
+async def set_delivery_zones(db: AsyncSession, user: User, data: S.DeliveryZonesIn) -> Vendor:
+    """Yetkazib berish hududlari to'liq almashtiriladi."""
+    vendor = await get_own(db, user)
+    seen: set[tuple[int, int | None]] = set()
+    for z in data.zones:
+        await _check_place(db, z.region_id, z.district_id)
+        key = (z.region_id, z.district_id)
+        if key in seen:
+            raise AppError("VALIDATION_ERROR", status_code=422,
+                           details=[{"field": "zones", "message": "duplicate"}])
+        seen.add(key)
+    for row in await db.scalars(select(VendorDeliveryZone).where(VendorDeliveryZone.vendor_id == vendor.id)):
+        await db.delete(row)
+    await db.flush()
+    for z in data.zones:
+        db.add(VendorDeliveryZone(vendor_id=vendor.id, region_id=z.region_id, district_id=z.district_id,
+                                  price=z.price))
     await db.commit()
     return vendor
 
@@ -282,6 +304,15 @@ async def missing_fields(db: AsyncSession, vendor: Vendor) -> list[str]:
         select(func.count()).select_from(VendorPortfolio).where(VendorPortfolio.vendor_id == vendor.id)) or 0
     if photos == 0:
         missing.append("portfolio")
+    category = await db.get(Category, vendor.category_id)
+    if category is not None and category.kind == CategoryKind.product:
+        # Mahsulot: kamida bitta faol mahsulot va olib ketish yoki yetkazib berish usuli
+        active = await db.scalar(select(func.count()).select_from(VendorService).where(
+            VendorService.vendor_id == vendor.id, VendorService.is_active)) or 0
+        if active == 0:
+            missing.append("services")
+        if not (vendor.pickup_available or vendor.delivery_available):
+            missing.append("delivery")
     detail = await db.get(VenueDetail, vendor.id)
     if detail is not None:
         if detail.venue_type_id is None:
@@ -379,12 +410,25 @@ async def _detail_parts(db: AsyncSession, vendor: Vendor, public: bool) -> dict:
     features = (await db.scalars(select(Feature).join(VendorFeature, VendorFeature.feature_id == Feature.id)
                                  .where(VendorFeature.vendor_id == vendor.id).order_by(Feature.sort))).all()
     detail = await db.get(VenueDetail, vendor.id)
+    zone_rows = (await db.scalars(select(VendorDeliveryZone).where(VendorDeliveryZone.vendor_id == vendor.id)
+                                  .order_by(VendorDeliveryZone.id))).all()
+    regions = {r.id: r for r in (await db.scalars(select(Region).where(
+        Region.id.in_({z.region_id for z in zone_rows})))).all()} if zone_rows else {}
+    districts = {d.id: d for d in (await db.scalars(select(District).where(
+        District.id.in_({z.district_id for z in zone_rows if z.district_id})))).all()} if zone_rows else {}
     desc = None
     if vendor.description_uz or vendor.description_ru:
         desc = LocalizedName(uz=vendor.description_uz or vendor.description_ru or "",
                              ru=vendor.description_ru or vendor.description_uz or "")
     return {
         "description": desc,
+        "team_size": vendor.team_size or 1, "lead_time_days": vendor.lead_time_days,
+        "pickup_available": vendor.pickup_available, "delivery_available": vendor.delivery_available,
+        "delivery_note": vendor.delivery_note,
+        "delivery_zones": [S.DeliveryZoneOut(
+            region=S.PlaceRef(id=z.region_id, name=_loc(regions[z.region_id])),
+            district=S.PlaceRef(id=z.district_id, name=_loc(districts[z.district_id])) if z.district_id else None,
+            price=z.price) for z in zone_rows],
         "phone": vendor.phone, "telegram": vendor.telegram, "instagram": vendor.instagram,
         "lat": vendor.lat, "lng": vendor.lng,
         "features": [S.FeatureRef(id=f.id, slug=f.slug, name=_loc(f)) for f in features],

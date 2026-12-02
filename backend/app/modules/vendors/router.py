@@ -97,6 +97,12 @@ async def delete_portfolio(item_id: uuid.UUID, user: CurrentUser, db: DbSession)
     return Response(status_code=204)
 
 
+@me_router.put("/delivery-zones", response_model=S.VendorOwnerOut)
+async def set_delivery_zones(body: S.DeliveryZonesIn, user: CurrentUser, db: DbSession):
+    vendor = await service.set_delivery_zones(db, user, body)
+    return await service.owner_out(db, vendor)
+
+
 @me_router.put("/busy-dates", response_model=list[date])
 async def set_busy_dates(body: S.BusyDatesIn, user: CurrentUser, db: DbSession):
     """Berilgan oraliqdagi band kunlarni to'liq almashtiradi."""

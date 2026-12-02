@@ -1,10 +1,12 @@
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.core.schemas import CamelModel
+from app.modules.reference.models import CategoryKind
 from app.modules.users.models import UserRole
 from app.modules.vendors.engagement_schemas import ReviewOut
 from app.modules.vendors.models import ReviewStatus, VendorStatus
@@ -74,3 +76,44 @@ class AuditEntry(CamelModel):
 
 
 ReviewFilter = ReviewStatus
+
+
+_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{1,48}[a-z0-9]$")
+
+
+class CategoryIn(CamelModel):
+    slug: Annotated[str, Field(min_length=3, max_length=50)]
+    kind: CategoryKind
+    name_uz: Annotated[str, Field(min_length=2, max_length=100)]
+    name_ru: Annotated[str, Field(min_length=2, max_length=100)]
+    icon: Annotated[str, Field(max_length=50)] | None = None
+    sort: Annotated[int, Field(ge=0, le=1000)] | None = None
+    is_active: bool = True
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not _SLUG.match(v):
+            raise ValueError("slug: a-z, 0-9, - yoki _")
+        return v
+
+
+class CategoryUpdate(CamelModel):
+    kind: CategoryKind | None = None
+    name_uz: Annotated[str, Field(min_length=2, max_length=100)] | None = None
+    name_ru: Annotated[str, Field(min_length=2, max_length=100)] | None = None
+    icon: Annotated[str, Field(max_length=50)] | None = None
+    sort: Annotated[int, Field(ge=0, le=1000)] | None = None
+    is_active: bool | None = None
+
+
+class AdminCategory(CamelModel):
+    id: int
+    slug: str
+    kind: CategoryKind
+    name_uz: str
+    name_ru: str
+    icon: str | None
+    sort: int
+    is_active: bool
+    vendors_count: int

@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.core.schemas import Page, PageParams
 from app.modules.admin import schemas as A
@@ -99,3 +99,27 @@ async def audit_logs(db: DbSession, page: PageParams = Depends(), action: str | 
                      entity_type: str | None = Query(None, alias="entityType", max_length=50)):
     items, total = await service.audit_logs(db, action, entity_type, page.offset, page.page_size)
     return _page(items, total, page)
+
+
+@router.get("/categories", response_model=list[A.AdminCategory], dependencies=[require_permission("catalog:manage")])
+async def list_categories(db: DbSession):
+    return await service.list_categories(db)
+
+
+@router.post("/categories", response_model=A.AdminCategory, status_code=201)
+async def create_category(body: A.CategoryIn, request: Request, db: DbSession,
+                          actor=require_permission("catalog:manage")):
+    return await service.create_category(db, actor, body, client_ip(request))
+
+
+@router.patch("/categories/{category_id}", response_model=A.AdminCategory)
+async def update_category(category_id: int, body: A.CategoryUpdate, request: Request, db: DbSession,
+                          actor=require_permission("catalog:manage")):
+    return await service.update_category(db, actor, category_id, body, client_ip(request))
+
+
+@router.delete("/categories/{category_id}", status_code=204)
+async def delete_category(category_id: int, request: Request, db: DbSession,
+                          actor=require_permission("catalog:manage")):
+    await service.delete_category(db, actor, category_id, client_ip(request))
+    return Response(status_code=204)

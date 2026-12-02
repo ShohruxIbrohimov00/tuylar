@@ -34,6 +34,9 @@ class PriceUnit(StrEnum):
     event = "event"
     hour = "hour"
     person = "person"
+    piece = "piece"  # dona
+    kg = "kg"
+    portion = "portion"  # porsiya
 
 
 class Vendor(UUIDPk, Timestamps, Base):
@@ -69,6 +72,11 @@ class Vendor(UUIDPk, Timestamps, Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_pro: Mapped[bool] = mapped_column(Boolean, default=False)
     home_visit: Mapped[bool] = mapped_column(Boolean, default=False)
+    team_size: Mapped[int] = mapped_column(Integer, default=1, server_default="1")  # 1 = yakka usta, >1 = jamoa
+    lead_time_days: Mapped[int | None] = mapped_column(Integer)  # necha kun oldin buyurtma (mahsulot)
+    pickup_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    delivery_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    delivery_note: Mapped[str | None] = mapped_column(String(300))
     cover_media_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
     view_count: Mapped[int] = mapped_column(Integer, default=0)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -122,6 +130,7 @@ class VendorService(UUIDPk, Base):
     description_ru: Mapped[str | None] = mapped_column(Text)
     price: Mapped[int | None] = mapped_column(BigInteger)
     price_unit: Mapped[PriceUnit] = mapped_column(str_enum(PriceUnit), default=PriceUnit.event)
+    min_quantity: Mapped[int | None] = mapped_column(Integer)  # min. soat / dona / kg / kishi
     sort: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
@@ -134,6 +143,22 @@ class VendorPortfolio(UUIDPk, Base):
     media_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("media.id", ondelete="CASCADE"))
     caption: Mapped[str | None] = mapped_column(String(200))
     sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class VendorDeliveryZone(Base):
+    """Yetkazib berish narxi hudud bo'yicha. `district_id` bo'sh = butun viloyat/shahar; `price` bo'sh = kelishiladi."""
+
+    __tablename__ = "vendor_delivery_zones"
+    __table_args__ = (
+        UniqueConstraint("vendor_id", "region_id", "district_id", name="vendor_region_district"),
+        CheckConstraint("price IS NULL OR price >= 0", name="price_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), index=True)
+    region_id: Mapped[int] = mapped_column(ForeignKey("regions.id", ondelete="CASCADE"))
+    district_id: Mapped[int | None] = mapped_column(ForeignKey("districts.id", ondelete="CASCADE"))
+    price: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class BusySlot(StrEnum):

@@ -30,8 +30,9 @@ class District(Base):
 
 
 class CategoryKind(StrEnum):
-    vendor = "vendor"
-    venue = "venue"
+    vendor = "vendor"  # xizmat: ishtirok etadi (fotograf, boshlovchi...)
+    venue = "venue"  # joy: to'yxona
+    product = "product"  # mahsulot: tayyorlab beradi (tort, salat...)
 
 
 class Category(Base):

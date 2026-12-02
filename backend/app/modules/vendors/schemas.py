@@ -66,6 +66,11 @@ class VendorUpdate(_Contacts):
     price_to: Money | None = None
     home_visit: bool | None = None
     cover_media_id: uuid.UUID | None = None
+    team_size: Annotated[int, Field(ge=1, le=500)] | None = None
+    lead_time_days: Annotated[int, Field(ge=0, le=365)] | None = None
+    pickup_available: bool | None = None
+    delivery_available: bool | None = None
+    delivery_note: Annotated[str, Field(max_length=300)] | None = None
 
 
 class VenueIn(CamelModel):
@@ -110,6 +115,7 @@ class ServiceIn(CamelModel):
     description_ru: Long | None = None
     price: Money | None = None
     price_unit: PriceUnit = PriceUnit.event
+    min_quantity: Annotated[int, Field(ge=1, le=100000)] | None = None
     is_active: bool = True
 
 
@@ -120,6 +126,7 @@ class ServiceUpdate(CamelModel):
     description_ru: Long | None = None
     price: Money | None = None
     price_unit: PriceUnit | None = None
+    min_quantity: Annotated[int, Field(ge=1, le=100000)] | None = None
     is_active: bool | None = None
 
 
@@ -131,7 +138,18 @@ class ServiceOut(CamelModel):
     description_ru: str | None
     price: int | None
     price_unit: PriceUnit
+    min_quantity: int | None
     is_active: bool
+
+
+class DeliveryZoneIn(CamelModel):
+    region_id: int
+    district_id: int | None = None
+    price: Money | None = None  # bo'sh = kelishiladi
+
+
+class DeliveryZonesIn(CamelModel):
+    zones: Annotated[list[DeliveryZoneIn], Field(max_length=60)]
 
 
 class PortfolioIn(CamelModel):
@@ -217,7 +235,19 @@ class FeatureRef(CamelModel):
     name: LocalizedName
 
 
+class DeliveryZoneOut(CamelModel):
+    region: PlaceRef
+    district: PlaceRef | None
+    price: int | None
+
+
 class VendorDetail(VendorCard):
+    team_size: int
+    lead_time_days: int | None
+    pickup_available: bool
+    delivery_available: bool
+    delivery_note: str | None
+    delivery_zones: list[DeliveryZoneOut]
     description: LocalizedName | None
     phone: str | None
     telegram: str | None

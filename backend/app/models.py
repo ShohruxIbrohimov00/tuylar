@@ -17,6 +17,7 @@ from app.modules.vendors.models import (
     Review,
     Vendor,
     VendorBusyDate,
+    VendorDeliveryZone,
     VendorFeature,
     VendorPortfolio,
     VendorService,
@@ -31,6 +32,6 @@ __all__ = [
     "Guest", "GuestGroup", "RsvpResponse", "InvitationSite", "InvitationTemplate", "InvitationView",
     "Media", "Notification", "Category", "District", "Feature", "Region", "VenueType",
     "Favorite", "Inquiry", "Review", "Vendor", "VenueDetail", "VenueHall", "VendorFeature", "VendorService",
-    "VendorPortfolio", "VendorBusyDate", "WeddingVendor",
+    "VendorPortfolio", "VendorBusyDate", "VendorDeliveryZone", "WeddingVendor",
     "Task", "TaskTemplate", "TimelineEvent", "User", "Wedding", "WeddingMember", "WeddingMemberInvite",
 ]

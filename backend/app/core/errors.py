@@ -48,6 +48,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "REVIEW_EXISTS": {"uz": "Siz bu xizmatga allaqachon sharh yozgansiz", "ru": "Вы уже оставили отзыв"},
     "CANNOT_MODIFY_SELF": {"uz": "O'z akkauntingizni bu yerda o'zgartirib bo'lmaydi", "ru": "Нельзя изменить собственный аккаунт"},
     "VENDOR_ALREADY_ADDED": {"uz": "Bu mutaxassis ro'yxatingizda allaqachon bor", "ru": "Этот исполнитель уже в вашем списке"},
+    "CATEGORY_IN_USE": {"uz": "Bu bo'limda mutaxassislar bor — avval o'chirib qo'yish (faolsizlantirish) mumkin", "ru": "В этом разделе есть исполнители — можно только отключить"},
     "INTERNAL_ERROR": {"uz": "Server xatosi", "ru": "Ошибка сервера"},
 }
 

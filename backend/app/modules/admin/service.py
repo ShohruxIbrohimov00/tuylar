@@ -11,6 +11,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.guests.models import Guest  # noqa: F401  (modellar to'liq yuklansin)
 from app.modules.invitations.models import InvitationSite, SiteStatus
 from app.modules.notifications import service as notifications
+from app.modules.reference.models import Category
 from app.modules.users.models import User, UserRole
 from app.modules.vendors import engagement
 from app.modules.vendors import service as vendors_service
@@ -186,3 +187,63 @@ async def audit_logs(db: AsyncSession, action: str | None, entity_type: str | No
                          created_at=a.created_at) for a, name in rows], total
 
 
+
+
+# ─── Kategoriyalar (bo'limlar) ──────────────────
+
+async def _category_out(db: AsyncSession, c: Category) -> A.AdminCategory:
+    n = await db.scalar(select(func.count()).select_from(Vendor).where(Vendor.category_id == c.id)) or 0
+    return A.AdminCategory(id=c.id, slug=c.slug, kind=c.kind, name_uz=c.name_uz, name_ru=c.name_ru, icon=c.icon,
+                           sort=c.sort, is_active=c.is_active, vendors_count=n)
+
+
+async def list_categories(db: AsyncSession) -> list[A.AdminCategory]:
+    rows = (await db.scalars(select(Category).order_by(Category.sort, Category.id))).all()
+    return [await _category_out(db, c) for c in rows]
+
+
+async def create_category(db: AsyncSession, actor: User, data: A.CategoryIn, ip: str | None) -> A.AdminCategory:
+    if await db.scalar(select(Category.id).where(Category.slug == data.slug)):
+        raise Conflict("SLUG_TAKEN")
+    sort = data.sort
+    if sort is None:
+        sort = (await db.scalar(select(func.coalesce(func.max(Category.sort), 0))) or 0) + 1
+    c = Category(slug=data.slug, kind=data.kind, name_uz=data.name_uz.strip(), name_ru=data.name_ru.strip(),
+                 icon=data.icon, sort=sort, is_active=data.is_active)
+    db.add(c)
+    await db.flush()
+    audit.record(db, actor.id, "category.create", "category", str(c.id), ip=ip)
+    await db.commit()
+    return await _category_out(db, c)
+
+
+async def _category(db: AsyncSession, category_id: int) -> Category:
+    c = await db.get(Category, category_id)
+    if c is None:
+        raise NotFound()
+    return c
+
+
+async def update_category(db: AsyncSession, actor: User, category_id: int, data: A.CategoryUpdate,
+                          ip: str | None) -> A.AdminCategory:
+    c = await _category(db, category_id)
+    changes = data.model_dump(exclude_unset=True)
+    if "kind" in changes and changes["kind"] != c.kind:
+        if await db.scalar(select(func.count()).select_from(Vendor).where(Vendor.category_id == c.id)):
+            raise Conflict("CATEGORY_IN_USE")  # turini o'zgartirish mavjud profillarni buzadi
+    for key, value in changes.items():
+        if value is None and key != "icon":
+            continue
+        setattr(c, key, value)
+    audit.record(db, actor.id, "category.update", "category", str(c.id), ip=ip)
+    await db.commit()
+    return await _category_out(db, c)
+
+
+async def delete_category(db: AsyncSession, actor: User, category_id: int, ip: str | None) -> None:
+    c = await _category(db, category_id)
+    if await db.scalar(select(func.count()).select_from(Vendor).where(Vendor.category_id == c.id)):
+        raise Conflict("CATEGORY_IN_USE")
+    await db.delete(c)
+    audit.record(db, actor.id, "category.delete", "category", str(category_id), ip=ip)
+    await db.commit()
