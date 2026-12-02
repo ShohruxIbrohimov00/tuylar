@@ -27,6 +27,7 @@ from app.modules.users.router import router as users_router
 from app.modules.vendors.engagement_router import router as vendors_engagement_router
 from app.modules.vendors.router import me_router as vendors_me_router
 from app.modules.vendors.router import public_router as vendors_public_router
+from app.modules.wedding_vendors.router import router as wedding_vendors_router
 from app.modules.weddings.router import router as weddings_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -67,7 +68,7 @@ def create_app() -> FastAPI:
     for router in (auth_router, users_router, notifications_router, reference_router, media_router,
                    weddings_router, budget_router, tasks_router, guests_router,
                    invitations_router, public_invitations_router, vendors_me_router, vendors_public_router,
-                   vendors_engagement_router, admin_router):
+                   vendors_engagement_router, admin_router, wedding_vendors_router):
         app.include_router(router, prefix=API_PREFIX)
 
     if settings.STORAGE_BACKEND == "local":

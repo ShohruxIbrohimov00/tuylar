@@ -23,6 +23,7 @@ from app.modules.vendors.models import (
     VenueDetail,
     VenueHall,
 )
+from app.modules.wedding_vendors.models import WeddingVendor
 from app.modules.weddings.models import Wedding, WeddingMember, WeddingMemberInvite
 
 __all__ = [
@@ -30,6 +31,6 @@ __all__ = [
     "Guest", "GuestGroup", "RsvpResponse", "InvitationSite", "InvitationTemplate", "InvitationView",
     "Media", "Notification", "Category", "District", "Feature", "Region", "VenueType",
     "Favorite", "Inquiry", "Review", "Vendor", "VenueDetail", "VenueHall", "VendorFeature", "VendorService",
-    "VendorPortfolio", "VendorBusyDate",
+    "VendorPortfolio", "VendorBusyDate", "WeddingVendor",
     "Task", "TaskTemplate", "TimelineEvent", "User", "Wedding", "WeddingMember", "WeddingMemberInvite",
 ]
