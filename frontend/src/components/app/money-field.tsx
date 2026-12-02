@@ -9,10 +9,12 @@ export function MoneyField({
   id,
   value,
   onChange,
+  placeholder = "0",
 }: {
   id: string;
   value: number | null;
   onChange: (value: number | null) => void;
+  placeholder?: string;
 }) {
   const t = useTranslations("money");
   return (
@@ -20,7 +22,7 @@ export function MoneyField({
       <Input
         id={id}
         inputMode="numeric"
-        placeholder="0"
+        placeholder={placeholder}
         value={value === null ? "" : formatNumber(value)}
         onChange={(e) => {
           // Backend chegarasi 10^13, shuning uchun 13 ta raqamdan ortigʻi olinmaydi

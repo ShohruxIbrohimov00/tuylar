@@ -45,6 +45,8 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
   const [priceFrom, setPriceFrom] = useState<number | null>(vendor.priceFrom);
   const [priceTo, setPriceTo] = useState<number | null>(vendor.priceTo);
   const [homeVisit, setHomeVisit] = useState(vendor.homeVisit);
+  const [teamSize, setTeamSize] = useState(vendor.teamSize);
+  const isProduct = vendor.category.kind === "product";
   const [lat, setLat] = useState(vendor.lat?.toString() ?? "");
   const [lng, setLng] = useState(vendor.lng?.toString() ?? "");
   const [featureIds, setFeatureIds] = useState<number[]>(vendor.featureIds);
@@ -83,7 +85,8 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
         instagram: instagram.trim() || null,
         priceFrom,
         priceTo,
-        homeVisit,
+        homeVisit: isProduct ? false : homeVisit,
+        teamSize: isVenue ? 1 : teamSize,
         lat: num(lat),
         lng: num(lng),
       });
@@ -166,6 +169,25 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
           </div>
           {errors.price && <p className="-mt-2 text-sm font-semibold text-destructive">{tp("priceOrder")}</p>}
           {!isVenue && (
+            <fieldset className="space-y-2">
+              <legend className="text-base font-semibold">{tp("who")}</legend>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant={teamSize === 1 ? "default" : "secondary"} aria-pressed={teamSize === 1} onClick={() => setTeamSize(1)}>
+                  {tp("solo")}
+                </Button>
+                <Button type="button" variant={teamSize > 1 ? "default" : "secondary"} aria-pressed={teamSize > 1} onClick={() => setTeamSize(Math.max(teamSize, 2))}>
+                  {tp("team")}
+                </Button>
+              </div>
+              {teamSize > 1 && (
+                <Field>
+                  <FieldLabel htmlFor="pr-team" className="text-base">{tp("teamSize")}</FieldLabel>
+                  <Input id="pr-team" inputMode="numeric" value={String(teamSize)} onChange={(e) => setTeamSize(Math.min(500, Math.max(2, Number(e.target.value.replace(/\D/g, "")) || 2)))} className="h-12 max-w-32 bg-background" />
+                </Field>
+              )}
+            </fieldset>
+          )}
+          {!isVenue && !isProduct && (
             <label className="flex items-center gap-3 text-base font-semibold">
               <Checkbox checked={homeVisit} onCheckedChange={(v) => setHomeVisit(v === true)} className="size-6" />
               {tp("homeVisit")}

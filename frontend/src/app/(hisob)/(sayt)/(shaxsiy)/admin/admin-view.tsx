@@ -6,6 +6,7 @@ import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/lib/api/hooks";
 import { AuditTab } from "./audit-tab";
+import { CategoriesTab } from "./categories-tab";
 import { ReviewsTab } from "./reviews-tab";
 import { StatsTab } from "./stats-tab";
 import { UsersTab } from "./users-tab";
@@ -29,12 +30,14 @@ export function AdminView() {
           <TabsTrigger value="vendors">{t("tabs.vendors")}</TabsTrigger>
           <TabsTrigger value="reviews">{t("tabs.reviews")}</TabsTrigger>
           <TabsTrigger value="users">{t("tabs.users")}</TabsTrigger>
+          {isAdmin && <TabsTrigger value="categories">{t("tabs.categories")}</TabsTrigger>}
           <TabsTrigger value="audit">{t("tabs.audit")}</TabsTrigger>
         </TabsList>
         <TabsContent value="stats"><StatsTab /></TabsContent>
         <TabsContent value="vendors"><VendorsTab /></TabsContent>
         <TabsContent value="reviews"><ReviewsTab /></TabsContent>
         <TabsContent value="users"><UsersTab isAdmin={isAdmin} selfId={me.data.id} /></TabsContent>
+        {isAdmin && <TabsContent value="categories"><CategoriesTab /></TabsContent>}
         <TabsContent value="audit"><AuditTab /></TabsContent>
       </Tabs>
     </>

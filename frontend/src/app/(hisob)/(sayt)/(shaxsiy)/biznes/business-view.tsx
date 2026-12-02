@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOwnVendor, useVendorStats } from "@/lib/api/business";
 import { useErrorText } from "@/lib/use-error-text";
 import { BusyTab } from "./busy-tab";
+import { DeliveryTab } from "./delivery-tab";
 import { InquiriesTab } from "./inquiries-tab";
 import { Onboarding } from "./onboarding";
 import { PhotosTab } from "./photos-tab";
@@ -28,6 +29,7 @@ export function BusinessView() {
 
   const v = vendor.data;
   const isVenue = v.category.kind === "venue";
+  const isProduct = v.category.kind === "product";
   const s = stats.data;
   const cards = [
     { label: t("stats.views"), value: String(s?.viewCount ?? v.viewCount) },
@@ -52,7 +54,8 @@ export function BusinessView() {
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="profile">{t("tabs.profile")}</TabsTrigger>
           {isVenue && <TabsTrigger value="venue">{t("tabs.venue")}</TabsTrigger>}
-          <TabsTrigger value="services">{t("tabs.services")}</TabsTrigger>
+          <TabsTrigger value="services">{t(isProduct ? "tabs.products" : "tabs.services")}</TabsTrigger>
+          {isProduct && <TabsTrigger value="delivery">{t("tabs.delivery")}</TabsTrigger>}
           <TabsTrigger value="photos">{t("tabs.photos")}</TabsTrigger>
           <TabsTrigger value="busy">{t("tabs.busy")}</TabsTrigger>
           <TabsTrigger value="inquiries">{t("tabs.inquiries")}</TabsTrigger>
@@ -69,6 +72,11 @@ export function BusinessView() {
         <TabsContent value="services">
           <ServicesTab vendor={v} />
         </TabsContent>
+        {isProduct && (
+          <TabsContent value="delivery">
+            <DeliveryTab key={v.id} vendor={v} />
+          </TabsContent>
+        )}
         <TabsContent value="photos">
           <PhotosTab vendor={v} />
         </TabsContent>

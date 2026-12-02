@@ -202,7 +202,7 @@ async def list_categories(db: AsyncSession) -> list[A.AdminCategory]:
     return [await _category_out(db, c) for c in rows]
 
 
-async def create_category(db: AsyncSession, actor: User, data: A.CategoryIn, ip: str | None) -> A.AdminCategory:
+async def create_category(db: AsyncSession, actor: User, data: A.AdminCategoryIn, ip: str | None) -> A.AdminCategory:
     if await db.scalar(select(Category.id).where(Category.slug == data.slug)):
         raise Conflict("SLUG_TAKEN")
     sort = data.sort
@@ -224,7 +224,7 @@ async def _category(db: AsyncSession, category_id: int) -> Category:
     return c
 
 
-async def update_category(db: AsyncSession, actor: User, category_id: int, data: A.CategoryUpdate,
+async def update_category(db: AsyncSession, actor: User, category_id: int, data: A.AdminCategoryUpdate,
                           ip: str | None) -> A.AdminCategory:
     c = await _category(db, category_id)
     changes = data.model_dump(exclude_unset=True)

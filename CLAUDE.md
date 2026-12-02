@@ -438,6 +438,19 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ## 11. Keyingi qadam (2026-12-02 holati)
 
+**Xizmat va mahsulot bo'limlari (✅ backend 52/52 test, brauzerda tekshirilgan, telefon o'lchami, uz):** kategoriya turi `kind`: `venue` (to'yxona), `vendor` (xizmat: fotograf,
+boshlovchi...), `product` (mahsulot: tort, salat... tayyorlab beradi; seed: `confectioner`, `catering`). Admin kodsiz bo'lim qo'shadi: `GET/POST /admin/categories`,
+`PATCH/DELETE /admin/categories/{id}` (ruxsat `catalog:manage` = faqat admin; mutaxassisi bor bo'limni o'chirib/turini o'zgartirib bo'lmaydi → 409 `CATEGORY_IN_USE`, faqat `isActive=false`),
+frontend: `/admin` → "Bo'limlar". Vendor: `teamSize` (1 = yakka usta, >1 = jamoa), `leadTimeDays`, `pickupAvailable`, `deliveryAvailable`, `deliveryNote`; paket (`vendor_services`):
+`priceUnit` = event/hour/person/**piece/kg/portion**, `minQuantity` (min soat/kishi/dona/kg). Yetkazish narxi tuman bo'yicha: `vendor_delivery_zones` (region, district bo'sh = butun viloyat/shahar,
+`price` bo'sh = "kelishiladi"), `PUT /me/vendor/delivery-zones {zones:[...]}` (to'liq almashtiradi). Mahsulot profili yuborilishi uchun: kamida 1 faol mahsulot (`services`) + olib ketish yoki yetkazish (`delivery`).
+Kabinetda xizmat va mahsulot uchun alohida matn/birlik (`biz.s` / `biz.pr`), mahsulotda qo'shimcha "Yetkazib berish" yorlig'i; ommaviy sahifada "Olib ketish va yetkazib berish" bo'limi, jamoa belgisi.
+Mijoz buyurtmani saytda rasmiylashtirmaydi — hozirgidek so'rov yuboradi, narx va shartni vendor bilan telefonda kelishadi (foydalanuvchi qarori).
+⚠️ Tekshirilmagan: ruscha ekranlar, kompyuter o'lchami (kabinet), planshet; xizmat (fotograf) shaklidagi "soatiga + minimal soat" UI orqali; katalog kartasida mahsulot birligi ko'rsatilmaydi;
+mahsulot rasmi (har mahsulotga alohida rasm) yo'q — umumiy portfolio. Xarita plitkalari (OpenStreetMap) bulutli muhitda proxy tomonidan bloklanadi — xarita faqat foydalanuvchi kompyuterida tekshiriladi.
+Keyingi: 4-band (tanlangan mutaxassis narxini to'y budjetiga biriktirish: mahsulot soni/soat × narx + yetkazish).
+
+
 **Bandlik kun qismlari bo'yicha (✅ brauzerda tekshirilgan, 50/50 test):** to'yxona kunning 3 qismini alohida band qiladi — nahorgi osh (ertalab), abet (kunduzi), kechki.
 API: `PUT /me/vendor/busy-dates {start,end,dates:[butun kun],days:[{date,slots}]}`; `GET /vendors/{slug}/availability` → `busy` (butun kun band) + `days`;
 `GET /vendors?date=&slot=` (slot berilmasa — kunning kamida bir qismi bo'sh bo'lganlar); `VendorOwnerOut.busyDates` + `busyDays`. Frontend: `lib/slots.ts`,

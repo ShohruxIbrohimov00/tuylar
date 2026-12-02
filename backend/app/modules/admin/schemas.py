@@ -81,7 +81,7 @@ ReviewFilter = ReviewStatus
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{1,48}[a-z0-9]$")
 
 
-class CategoryIn(CamelModel):
+class AdminCategoryIn(CamelModel):
     slug: Annotated[str, Field(min_length=3, max_length=50)]
     kind: CategoryKind
     name_uz: Annotated[str, Field(min_length=2, max_length=100)]
@@ -98,7 +98,7 @@ class CategoryIn(CamelModel):
         return v
 
 
-class CategoryUpdate(CamelModel):
+class AdminCategoryUpdate(CamelModel):
     kind: CategoryKind | None = None
     name_uz: Annotated[str, Field(min_length=2, max_length=100)] | None = None
     name_ru: Annotated[str, Field(min_length=2, max_length=100)] | None = None

@@ -107,6 +107,9 @@ export function useDeleteService() {
   });
 }
 
+export const useSetDeliveryZones = () =>
+  useVendorMutation((body: Schemas["DeliveryZonesIn"]) => unwrap(api.PUT("/api/v1/me/vendor/delivery-zones", { body })));
+
 export function useSetBusyDates() {
   const refresh = useRefreshVendor();
   return useMutation({

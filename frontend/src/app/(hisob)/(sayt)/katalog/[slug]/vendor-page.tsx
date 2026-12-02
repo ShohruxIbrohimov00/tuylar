@@ -4,7 +4,7 @@ import { Map } from "@/components/map/map";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { BadgeCheck, ChevronLeft, MapPin, Phone, Send, Users } from "lucide-react";
+import { BadgeCheck, ChevronLeft, MapPin, Phone, Send, Truck, Users, UsersRound } from "lucide-react";
 import { Cover } from "@/components/art/cover";
 import { Panel } from "@/components/app/panel";
 import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
@@ -133,6 +133,12 @@ export function VendorPage({ slug }: { slug: string }) {
                   {cap}
                 </span>
               )}
+              {v.category.kind !== "venue" && (
+                <span className="flex items-center gap-1">
+                  <UsersRound aria-hidden className="size-4" />
+                  {v.teamSize > 1 ? t("team", { count: v.teamSize }) : t("solo")}
+                </span>
+              )}
             </div>
           </div>
 
@@ -173,7 +179,7 @@ export function VendorPage({ slug }: { slug: string }) {
           )}
 
           {v.services.length > 0 && (
-            <Section id="services" title={t("services")}>
+            <Section id="services" title={v.category.kind === "product" ? t("products") : t("services")}>
               <ul className="space-y-3">
                 {v.services.map((s) => {
                   const text = locale === "ru" ? s.descriptionRu || s.descriptionUz : s.descriptionUz;
@@ -185,11 +191,35 @@ export function VendorPage({ slug }: { slug: string }) {
                           {s.price ? `${formatSom(s.price, locale)} · ${t(`unit.${s.priceUnit}`)}` : t("noPrice")}
                         </p>
                       </div>
+                      {s.minQuantity ? <p className="text-sm text-muted-foreground">{t("minUnit.min", { count: s.minQuantity, unit: t(`minUnit.${s.priceUnit}`) })}</p> : null}
                       {text && <p className="mt-1 whitespace-pre-line text-muted-foreground">{text}</p>}
                     </li>
                   );
                 })}
               </ul>
+            </Section>
+          )}
+
+          {v.category.kind === "product" && (v.pickupAvailable || v.deliveryAvailable) && (
+            <Section id="delivery" title={t("deliveryTitle")}>
+              <Panel className="space-y-3 p-4">
+                <ul className="space-y-1.5">
+                  {v.pickupAvailable && <li className="flex items-center gap-2"><MapPin aria-hidden className="size-4 text-primary-ink" />{t("pickup")}{v.address ? `: ${v.address}` : ""}</li>}
+                  {v.deliveryAvailable && <li className="flex items-center gap-2"><Truck aria-hidden className="size-4 text-primary-ink" />{t("delivery")}</li>}
+                  {v.leadTimeDays != null && <li>{t("leadTime", { count: v.leadTimeDays })}</li>}
+                </ul>
+                {v.deliveryAvailable && v.deliveryZones.length > 0 && (
+                  <ul className="divide-y rounded-2xl bg-secondary/60">
+                    {v.deliveryZones.map((z, i) => (
+                      <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                        <span>{z.district ? name(z.district.name) : t("zoneAll", { region: name(z.region.name) })}</span>
+                        <span className="font-semibold">{z.price != null ? (z.price === 0 ? tc("free") : formatSom(z.price, locale)) : t("zoneAgree")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {v.deliveryNote && <p className="text-muted-foreground">{v.deliveryNote}</p>}
+              </Panel>
             </Section>
           )}
 

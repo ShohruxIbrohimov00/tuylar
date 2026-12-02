@@ -107,13 +107,13 @@ async def list_categories(db: DbSession):
 
 
 @router.post("/categories", response_model=A.AdminCategory, status_code=201)
-async def create_category(body: A.CategoryIn, request: Request, db: DbSession,
+async def create_category(body: A.AdminCategoryIn, request: Request, db: DbSession,
                           actor=require_permission("catalog:manage")):
     return await service.create_category(db, actor, body, client_ip(request))
 
 
 @router.patch("/categories/{category_id}", response_model=A.AdminCategory)
-async def update_category(category_id: int, body: A.CategoryUpdate, request: Request, db: DbSession,
+async def update_category(category_id: int, body: A.AdminCategoryUpdate, request: Request, db: DbSession,
                           actor=require_permission("catalog:manage")):
     return await service.update_category(db, actor, category_id, body, client_ip(request))
 

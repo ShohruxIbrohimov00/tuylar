@@ -19,10 +19,15 @@ import { useErrorText } from "@/lib/use-error-text";
 import type { Locale } from "@/i18n/config";
 
 type Service = Schemas["ServiceOut"];
-const UNITS = ["event", "hour", "person"] as const;
+type Unit = Service["priceUnit"];
+/** Xizmat (fotograf, boshlovchi...) va mahsulot (tort, salat...) uchun alohida birliklar */
+const SERVICE_UNITS: Unit[] = ["event", "hour", "person"];
+const PRODUCT_UNITS: Unit[] = ["piece", "kg", "portion"];
 
 export function ServicesTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
-  const t = useTranslations("biz.s");
+  const product = vendor.category.kind === "product";
+  const t = useTranslations(product ? "biz.pr" : "biz.s");
+  const tm = useTranslations("vendor.minUnit");
   const tu = useTranslations("vendor.unit");
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
@@ -51,7 +56,12 @@ export function ServicesTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
                     {s.nameUz}
                     {!s.isActive && <Badge variant="secondary">{t("hidden")}</Badge>}
                   </p>
-                  {s.price ? <p className="text-sm text-muted-foreground">{formatSom(s.price, locale)} · {tu(s.priceUnit)}</p> : null}
+                  {s.price ? (
+                    <p className="text-sm text-muted-foreground">
+                      {formatSom(s.price, locale)} · {tu(s.priceUnit)}
+                      {s.minQuantity ? ` · ${tm("min", { count: s.minQuantity, unit: tm(s.priceUnit) })}` : ""}
+                    </p>
+                  ) : null}
                 </div>
                 <Button size="icon" variant="ghost" aria-label={`${t("edit")}: ${s.nameUz}`} onClick={() => setSheet({ open: true, service: s })}><Pencil aria-hidden /></Button>
                 <Button size="icon" variant="ghost" aria-label={`${t("delete")}: ${s.nameUz}`} disabled={remove.isPending} onClick={() => remove.mutate(s.id)}><Trash2 aria-hidden /></Button>
@@ -62,14 +72,15 @@ export function ServicesTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
         {remove.isError && <p role="alert" className="px-5 pb-4 font-semibold text-destructive">{errorText(remove.error)}</p>}
       </Panel>
       <ResponsiveSheet open={sheet.open} onOpenChange={(open) => setSheet((p) => ({ ...p, open }))} title={t(sheet.service ? "edit" : "add")} description={t("hint")}>
-        {sheet.open && <ServiceForm key={sheet.service?.id ?? "new"} service={sheet.service} close={() => setSheet((p) => ({ ...p, open: false }))} />}
+        {sheet.open && <ServiceForm key={sheet.service?.id ?? "new"} product={product} service={sheet.service} close={() => setSheet((p) => ({ ...p, open: false }))} />}
       </ResponsiveSheet>
     </div>
   );
 }
 
-function ServiceForm({ service, close }: { service: Service | null; close: () => void }) {
-  const t = useTranslations("biz.s");
+function ServiceForm({ service, product, close }: { service: Service | null; product: boolean; close: () => void }) {
+  const t = useTranslations(product ? "biz.pr" : "biz.s");
+  const UNITS = product ? PRODUCT_UNITS : SERVICE_UNITS;
   const tc = useTranslations("common");
   const tu = useTranslations("vendor.unit");
   const errorText = useErrorText();
@@ -79,7 +90,8 @@ function ServiceForm({ service, close }: { service: Service | null; close: () =>
   const [descUz, setDescUz] = useState(service?.descriptionUz ?? "");
   const [descRu, setDescRu] = useState(service?.descriptionRu ?? "");
   const [price, setPrice] = useState<number | null>(service?.price ?? null);
-  const [unit, setUnit] = useState<(typeof UNITS)[number]>(service?.priceUnit ?? "event");
+  const [unit, setUnit] = useState<Unit>(service?.priceUnit ?? (product ? "piece" : "event"));
+  const [minQty, setMinQty] = useState(service?.minQuantity ? String(service.minQuantity) : "");
   const [active, setActive] = useState(service?.isActive ?? true);
   const [nameError, setNameError] = useState(false);
   const area = "w-full rounded-3xl border border-input bg-background px-4 py-3 text-base outline-none focus-visible:ring-4 focus-visible:ring-ring/30";
@@ -93,7 +105,7 @@ function ServiceForm({ service, close }: { service: Service | null; close: () =>
           return;
         }
         save.mutate(
-          { id: service?.id, body: { nameUz: nameUz.trim(), nameRu: nameRu.trim() || null, descriptionUz: descUz.trim() || null, descriptionRu: descRu.trim() || null, price, priceUnit: unit, isActive: active } },
+          { id: service?.id, body: { nameUz: nameUz.trim(), nameRu: nameRu.trim() || null, descriptionUz: descUz.trim() || null, descriptionRu: descRu.trim() || null, price, priceUnit: unit, minQuantity: minQty ? Number(minQty) : null, isActive: active } },
           { onSuccess: close },
         );
       }}
@@ -110,11 +122,18 @@ function ServiceForm({ service, close }: { service: Service | null; close: () =>
         <Field><FieldLabel htmlFor="sv-price" className="text-base">{t("price")}</FieldLabel><MoneyField id="sv-price" value={price} onChange={setPrice} /></Field>
         <Field>
           <FieldLabel htmlFor="sv-unit" className="text-base">{t("unit")}</FieldLabel>
-          <Select value={unit} onValueChange={(v) => setUnit(v as (typeof UNITS)[number])}>
+          <Select value={unit} onValueChange={(v) => setUnit(v as Unit)}>
             <SelectTrigger id="sv-unit" className="h-12! w-full rounded-full bg-card px-4 text-base"><SelectValue /></SelectTrigger>
             <SelectContent>{UNITS.map((u) => (<SelectItem key={u} value={u}>{tu(u)}</SelectItem>))}</SelectContent>
           </Select>
         </Field>
+        {(product || unit !== "event") && (
+          <Field>
+            <FieldLabel htmlFor="sv-min" className="text-base">{product ? t("min") : unit === "hour" ? t("minHour") : t("minPerson")}</FieldLabel>
+            <Input id="sv-min" inputMode="numeric" value={minQty} onChange={(e) => setMinQty(e.target.value.replace(/\D/g, "").slice(0, 6))} className="h-12" />
+            {product && <p className="text-sm text-muted-foreground">{t("minHint")}</p>}
+          </Field>
+        )}
         <label className="flex items-center gap-3 text-base font-semibold">
           <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} className="size-6" />
           {t("active")}

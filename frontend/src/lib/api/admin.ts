@@ -110,3 +110,32 @@ export function useAuditLogs(page: number, enabled: boolean) {
     placeholderData: keepPreviousData,
   });
 }
+
+export function useAdminCategories(enabled: boolean) {
+  const session = useSession();
+  return useQuery({
+    queryKey: ["admin", "categories"],
+    queryFn: () => unwrap(api.GET("/api/v1/admin/categories")),
+    enabled: enabled && session === "authenticated",
+  });
+}
+
+function useCategoryMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "categories"] });
+      queryClient.invalidateQueries({ queryKey: ["categories"] }); // ommaviy katalog ham yangilansin
+    },
+  });
+}
+
+export const useCreateCategory = () =>
+  useCategoryMutation((body: Schemas["AdminCategoryIn"]) => unwrap(api.POST("/api/v1/admin/categories", { body })));
+export const useUpdateCategory = () =>
+  useCategoryMutation(({ id, body }: { id: number; body: Schemas["AdminCategoryUpdate"] }) =>
+    unwrap(api.PATCH("/api/v1/admin/categories/{category_id}", { params: { path: { category_id: id } }, body })));
+export const useDeleteCategory = () =>
+  useCategoryMutation((id: number) =>
+    unwrap(api.DELETE("/api/v1/admin/categories/{category_id}", { params: { path: { category_id: id } } })));

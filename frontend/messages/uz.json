@@ -688,7 +688,8 @@
     "compare": "Solishtirish",
     "compareCount": "Solishtirish: {count} ta",
     "compareOpen": "Koʻrish",
-    "compareClear": "Tozalash"
+    "compareClear": "Tozalash",
+    "free": "Bepul"
   },
   "vendor": {
     "notFound": "Bu sahifa topilmadi yoki hali eʼlon qilinmagan.",
@@ -711,7 +712,10 @@
     "unit": {
       "event": "tadbir uchun",
       "hour": "soatiga",
-      "person": "kishi boshiga"
+      "person": "kishi boshiga",
+      "piece": "dona",
+      "kg": "kg",
+      "portion": "porsiya"
     },
     "noPrice": "Narx kelishiladi",
     "portfolio": "Rasmlar",
@@ -764,7 +768,26 @@
     "inqOwn": "Oʻz profilingizga soʻrov yubora olmaysiz.",
     "inqAnother": "Yana soʻrov yuborish",
     "views": "Koʻrishlar: {count}",
-    "fav": "Sevimli"
+    "fav": "Sevimli",
+    "team": "Jamoa: {count} kishi",
+    "solo": "Yakka usta",
+    "minUnit": {
+      "event": "",
+      "hour": "soat",
+      "person": "kishi",
+      "piece": "dona",
+      "kg": "kg",
+      "portion": "porsiya",
+      "min": "Kamida {count} {unit}"
+    },
+    "leadTime": "Buyurtma: {count} kun oldin",
+    "deliveryTitle": "Olib ketish va yetkazib berish",
+    "pickup": "Oʻzingiz olib ketasiz (bepul)",
+    "delivery": "Yetkazib beriladi",
+    "zonePrice": "{price}",
+    "zoneAgree": "narxi kelishiladi",
+    "zoneAll": "Butun {region}",
+    "products": "Mahsulotlar"
   },
   "personal": {
     "favTitle": "Sevimlilar",
@@ -827,7 +850,9 @@
       "regionId": "Viloyat",
       "portfolio": "Kamida 1 ta rasm",
       "venueTypeId": "Joy turi",
-      "capacityMax": "Eng koʻp sigʻim"
+      "capacityMax": "Eng koʻp sigʻim",
+      "services": "Kamida 1 ta mahsulot",
+      "delivery": "Olib ketish yoki yetkazib berish usuli"
     },
     "stats": {
       "views": "Koʻrishlar",
@@ -839,11 +864,13 @@
     "tabs": {
       "profile": "Profil",
       "venue": "Zal",
-      "services": "Paketlar",
+      "services": "Xizmatlar",
       "photos": "Rasmlar",
       "busy": "Band kunlar",
       "inquiries": "Soʻrovlar",
-      "reviews": "Sharhlar"
+      "reviews": "Sharhlar",
+      "products": "Mahsulotlar",
+      "delivery": "Yetkazib berish"
     },
     "save": "Saqlash",
     "saved": "Saqlandi",
@@ -870,7 +897,11 @@
       "coords": "Xarita koordinatalari (shart emas)",
       "lat": "Kenglik",
       "lng": "Uzunlik",
-      "priceOrder": "Yuqori narx pastkisidan kichik boʻlmasin."
+      "priceOrder": "Yuqori narx pastkisidan kichik boʻlmasin.",
+      "who": "Kim xizmat koʻrsatadi",
+      "solo": "Yakka usta",
+      "team": "Jamoa",
+      "teamSize": "Jamoada necha kishi"
     },
     "v": {
       "title": "Toʻyxona maʼlumoti",
@@ -892,21 +923,23 @@
       "empty": "Zallar yoʻq."
     },
     "s": {
-      "title": "Narxlar va paketlar",
-      "hint": "Mijoz nima olishi va qancha turishini yozing.",
-      "add": "Paket qoʻshish",
-      "edit": "Paketni tahrirlash",
-      "nameUz": "Nomi (oʻzbekcha)",
-      "nameRu": "Nomi (ruscha, shart emas)",
+      "title": "Xizmatlar va narxlar",
+      "hint": "Qanday xizmat, qancha turishini yozing: tadbir uchun, soatiga yoki kishi boshiga.",
+      "add": "Xizmat qoʻshish",
+      "edit": "Xizmatni tahrirlash",
+      "nameUz": "Xizmat nomi (oʻzbekcha)",
+      "nameRu": "Xizmat nomi (ruscha, shart emas)",
       "descUz": "Tavsif (oʻzbekcha)",
       "descRu": "Tavsif (ruscha, shart emas)",
       "price": "Narxi",
       "unit": "Qanday hisoblanadi",
       "active": "Katalogda koʻrsatilsin",
       "hidden": "Yashirin",
-      "delete": "Paketni oʻchirish",
-      "needName": "Paket nomini yozing.",
-      "empty": "Paketlar yoʻq."
+      "delete": "Xizmatni oʻchirish",
+      "needName": "Xizmat nomini yozing.",
+      "empty": "Xizmatlar yoʻq.",
+      "minHour": "Kamida necha soat (shart emas)",
+      "minPerson": "Kamida necha kishi (shart emas)"
     },
     "ph": {
       "title": "Rasmlar",
@@ -956,6 +989,46 @@
       "send": "Javobni yuborish",
       "yourReply": "Sizning javobingiz",
       "pending": "Tekshiruvdagi sharhlar: {count}"
+    },
+    "pr": {
+      "title": "Mahsulotlar va narxlar",
+      "hint": "Tayyorlab beradigan mahsulotlaringiz: tort, salat, shirinlik... Narx donasiga, kg yoki porsiyaga.",
+      "add": "Mahsulot qoʻshish",
+      "edit": "Mahsulotni tahrirlash",
+      "nameUz": "Mahsulot nomi (oʻzbekcha)",
+      "nameRu": "Mahsulot nomi (ruscha, shart emas)",
+      "descUz": "Tarkibi va tavsifi (oʻzbekcha)",
+      "descRu": "Tarkibi va tavsifi (ruscha, shart emas)",
+      "price": "Narxi",
+      "unit": "Nima bilan hisoblanadi",
+      "active": "Katalogda koʻrsatilsin",
+      "hidden": "Yashirin",
+      "delete": "Mahsulotni oʻchirish",
+      "needName": "Mahsulot nomini yozing.",
+      "empty": "Mahsulotlar yoʻq.",
+      "min": "Eng kam buyurtma (shart emas)",
+      "minHint": "Masalan, tort uchun 2 kg"
+    },
+    "dl": {
+      "title": "Olib ketish va yetkazib berish",
+      "hint": "Mijoz mahsulotni qanday oladi? Yetkazish narxi tuman boʻyicha.",
+      "pickup": "Mijoz oʻzi olib ketadi",
+      "delivery": "Yetkazib beraman",
+      "lead": "Necha kun oldin buyurtma kerak",
+      "leadHint": "Masalan, tort uchun 3 kun",
+      "note": "Qoʻshimcha shart (shart emas)",
+      "noteHint": "Masalan: katta buyurtmada yetkazish bepul",
+      "zones": "Yetkazish hududlari va narxi",
+      "zonesHint": "Narxni boʻsh qoldirsangiz, «narxi kelishiladi» deb koʻrinadi.",
+      "addZone": "Hudud qoʻshish",
+      "region": "Viloyat/shahar",
+      "district": "Tuman",
+      "wholeRegion": "Butun viloyat/shahar",
+      "price": "Yetkazish narxi",
+      "removeZone": "Hududni oʻchirish",
+      "saved": "Saqlandi",
+      "needOne": "Kamida bitta usulni tanlang: olib ketish yoki yetkazish.",
+      "agree": "Kelishiladi"
     }
   },
   "admin": {
@@ -967,7 +1040,8 @@
       "vendors": "Vendorlar",
       "reviews": "Sharhlar",
       "users": "Foydalanuvchilar",
-      "audit": "Tarix"
+      "audit": "Tarix",
+      "categories": "Boʻlimlar"
     },
     "stat": {
       "users": "Foydalanuvchilar",
@@ -1039,6 +1113,33 @@
       "empty": "Yozuvlar yoʻq.",
       "by": "Kim: {name}",
       "system": "tizim"
+    },
+    "cat": {
+      "title": "Katalog boʻlimlari",
+      "hint": "Yangi boʻlim qoʻshing (masalan, «Salat va taomlar»): u darhol katalogda va mutaxassislar roʻyxatida chiqadi.",
+      "add": "Boʻlim qoʻshish",
+      "edit": "Boʻlimni tahrirlash",
+      "delete": "Boʻlimni oʻchirish",
+      "slug": "Qisqa nomi (lotincha)",
+      "slugHint": "Faqat kichik lotin harflari, raqam va chiziqcha. Keyin oʻzgartirib boʻlmaydi.",
+      "kindLabel": "Boʻlim turi",
+      "kind": {
+        "vendor": "Xizmat",
+        "product": "Mahsulot",
+        "venue": "Joy"
+      },
+      "kindHint": {
+        "vendor": "fotograf, boshlovchi, dekor...",
+        "product": "tort, salat, shirinlik... tayyorlab beradi, yetkazib beradi",
+        "venue": "toʻyxona"
+      },
+      "nameUz": "Nomi (oʻzbekcha)",
+      "nameRu": "Nomi (ruscha)",
+      "active": "Katalogda koʻrsatilsin",
+      "hidden": "Yashirin",
+      "vendors": "{count} ta mutaxassis",
+      "inUse": "Bu boʻlimda mutaxassislar bor: turini oʻzgartirib va oʻchirib boʻlmaydi, faqat yashirish mumkin.",
+      "invalid": "Nomlarni (2+ harf) va lotincha qisqa nomni toʻgʻri yozing."
     }
   },
   "mv": {
