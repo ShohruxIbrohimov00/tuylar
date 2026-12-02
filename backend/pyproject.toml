@@ -17,6 +17,7 @@ ignore = ["B008"]  # FastAPI Depends/Query standart qiymatlarda
 # Tarjima va spravochnik jadvallari — qatorlarni bo'lish o'qishni qiyinlashtiradi
 "app/core/errors.py" = ["E501"]
 "app/seed.py" = ["E501"]
+"app/demo_data.py" = ["E501"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

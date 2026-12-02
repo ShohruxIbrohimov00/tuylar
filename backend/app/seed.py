@@ -159,6 +159,11 @@ CATEGORIES = [
     ("choreographer", "vendor", "Xoreograflar", "Хореографы", "footprints"),
     ("organizer", "vendor", "Tashkilotchilar", "Организаторы", "clipboard"),
     ("invitation", "vendor", "Taklifnomalar", "Приглашения", "mail"),
+    ("singer", "vendor", "Qo'shiqchilar", "Певцы", "mic"),
+    ("cars", "vendor", "Kortej uchun mashinalar", "Авто для кортежа", "car"),
+    ("jewelry", "vendor", "Taqinchoq va uzuklar", "Украшения и кольца", "gem"),
+    ("suit", "vendor", "Kuyov kiyimlari", "Костюмы для жениха", "shirt"),
+    ("travel", "vendor", "Asal oyi sayohati", "Свадебное путешествие", "plane"),
 ]
 
 VENUE_TYPES = [

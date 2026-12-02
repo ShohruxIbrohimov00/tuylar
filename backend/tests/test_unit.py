@@ -66,3 +66,14 @@ def test_seed_districts_are_complete_and_unique():
             assert uz and ru and not any("a" <= c.lower() <= "z" for c in ru), (region, ru)
         total += len(items)
     assert total > 180
+
+
+def test_demo_data_specs_match_seed_categories():
+    from app.demo_data import SPECS, make_art
+    from app.seed import CATEGORIES
+
+    slugs = {c[0] for c in CATEGORIES}
+    assert set(SPECS) <= slugs and "venues" in slugs  # demo bo'limlari seed'dagi bo'limlar bilan mos
+    for slug, spec in SPECS.items():
+        assert spec["n"] > 0 and spec["services"] and len(spec["uz"]) >= 2 and len(spec["ru"]) >= 2, slug
+    assert make_art("Test", "Sinov", ("#02a2fe", "#7c4dff"), 1, size=(320, 213))[:2] == b"\xff\xd8"  # JPEG

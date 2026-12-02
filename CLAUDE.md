@@ -438,6 +438,11 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 ## 11. Keyingi qadam (2026-12-02 holati)
 
+**Demo ma'lumotlar (✅ 202 vendor yaratilib brauzerda ko'rilgan):** `python -m app.demo_data` (`backend/app/demo_data.py`; `--fresh` qayta yaratish, `--reset` o'chirish, `--photos D:\fotolar` — haqiqiy fotolar:
+`<papka>/<bo'lim-slug>/*.jpg` yoki `<papka>/all`; production'da ishlamaydi). 21 yo'nalish (to'yxona 36, qolganlari 6–11 tadan), har biri narxlar/paketlar, rasmlar (kod bilan chizilgan illyustratsiya — haqiqiy foto emas),
+sharhlar, bandlik, mahsulotlarda yetkazish hududlari; hammasi to'qima: telefonlar `+998 90 000 xx xx`, demo foydalanuvchilar `+9989000…` prefiksi bilan (reset shu bo'yicha o'chiradi).
+Yangi bo'limlar seed'da: `singer`, `cars`, `jewelry`, `suit`, `travel` (kortej mashinalari, qo'shiqchilar, taqinchoq, kuyov kiyimlari, asal oyi). **Ishga tushishdan oldin `--reset` qiling.**
+
 **Yo'l xaritasi 2-qadam ✅ (brauzer/curl bilan tekshirilgan, 54/54 test):** barcha viloyatlar tumanlari seed'da (202 ta; rus nomlari "район X"/"г. X"); vendor sahifasi `<title>`/description/og (`katalog/[slug]/page.tsx`
 `generateMetadata`, `GET /vendors/{slug}?countView=false` — SSR ko'rishlarni sanamaydi); `VendorCard.priceUnit` (eng arzon xizmat/mahsulot birligi; katalog kartasida "180 000 so'm dan · dona").
 ⚠️ Tuman ro'yxatini foydalanuvchi o'zi ko'zdan kechirsin (nomlar xotiradan), ruscha nomlar soddalashtirilgan. Navbat: 1) QA (xarita, ruscha, kompyuter/planshet — foydalanuvchi kompyuterida), 3) production sinovi, 4) Eskiz SMS, 5) deploy.
