@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Search, Store } from "lucide-react";
+import { Search, Store, Users } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel } from "@/components/app/panel";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATALOG_PAGE_SIZE, useCategories, useVendors, type VendorFilters } from "@/lib/api/market";
+import { useWeddings } from "@/lib/api/weddings";
 import { useErrorText } from "@/lib/use-error-text";
 import { FiltersSheet } from "./filters-sheet";
 
@@ -35,6 +36,12 @@ export function CatalogView() {
   const params = useSearchParams();
   const errorText = useErrorText();
   const categories = useCategories();
+  const weddings = useWeddings();
+  // Eng yaqin to'yning taxminiy mehmon soni (bo'lsa)
+  const myGuests =
+    [...(weddings.data ?? [])]
+      .filter((w) => w.guestEstimate && w.guestEstimate > 0)
+      .sort((a, b) => (a.eventDate ?? "9999").localeCompare(b.eventDate ?? "9999"))[0]?.guestEstimate ?? null;
 
   const [filters, setFilters] = useState<VendorFilters>({
     category: params.get("category"),
@@ -121,6 +128,20 @@ export function CatalogView() {
           </Button>
         ))}
       </div>
+
+      {isVenue && myGuests && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant={filters.capacity === myGuests ? "default" : "secondary"}
+            aria-pressed={filters.capacity === myGuests}
+            onClick={() => patch({ capacity: filters.capacity === myGuests ? null : myGuests })}
+          >
+            <Users aria-hidden />
+            {t("fitMyGuests", { count: myGuests })}
+          </Button>
+        </div>
+      )}
 
       {vendors.isError && !vendors.data ? (
         <ErrorScreen message={errorText(vendors.error)} onRetry={() => vendors.refetch()} />

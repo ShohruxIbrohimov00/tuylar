@@ -646,6 +646,7 @@
     "priceMax": "Narxi shundan oshmasin",
     "priceMaxHint": "Eng arzon paket yoki kishi boshiga narxi",
     "capacity": "Necha mehmon",
+    "fitMyGuests": "Mening mehmonlarim ({count} kishi) sigʻadigan",
     "capacityHint": "Faqat toʻyxonalar uchun",
     "venueType": "Joy turi",
     "typeAll": "Hamma turi",

@@ -440,7 +440,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 
 **Yo'nalish o'zgardi (foydalanuvchi qarori):** o'tirish rejasi (stollar) KERAK EMAS — F2 bekor. O'zbek to'ylarida muhimi — to'yxona tanlash
 (sig'im, to'g'ri lokatsiya, narx). Reja: 1) xarita ✅ kod yozilgan (Leaflet + OpenStreetMap: `components/map/`, vendor kabinetida xaritadan nuqta tanlash,
-vendor sahifasida "Joylashuvi" + Yandex/Google yo'nalish; lint/typecheck/build o'tgan, ⚠️ brauzerda tekshirilmagan); 2) to'y mehmon soniga mos to'yxonalar filtri;
+vendor sahifasida "Joylashuvi" + Yandex/Google yo'nalish; lint/typecheck/build o'tgan, ⚠️ brauzerda tekshirilmagan); 2) to'y mehmon soniga mos to'yxonalar tugmasi ✅ kod yozilgan (katalogda to'yxona kategoriyasida "Mening mehmonlarim sig'adigan", `catalog-view.tsx`; ⚠️ brauzerda tekshirilmagan; karta sig'imni avvaldan ko'rsatardi);
 3) to'yxonalarni solishtirish; 4) tanlangan to'yxonani budjetga (narx × mehmon soni) biriktirish; 5) kichik tuzatishlar (zal UI sinovi, `<title>`, ruscha).
 Quyidagi eski F2 matni eskirgan:
 
