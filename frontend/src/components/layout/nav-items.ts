@@ -3,12 +3,14 @@
 import { useTranslations } from "next-intl";
 import {
   Bell,
+  BriefcaseBusiness,
   CalendarClock,
   CircleCheckBig,
   CircleUserRound,
   Heart,
   House,
   Layers,
+  Store,
   Mail,
   Settings,
   UserPlus,
@@ -29,6 +31,7 @@ const MAIN = [
 ] as const;
 
 const MORE = [
+  { key: "vendors", path: "mutaxassislar", icon: BriefcaseBusiness },
   { key: "tasks", path: "ishlar", icon: CircleCheckBig },
   { key: "invitation", path: "taklifnoma", icon: Mail },
   { key: "timeline", path: "reja", icon: CalendarClock },
@@ -53,6 +56,7 @@ export function useNavItems(base: string, ready: readonly string[], account = fa
   const more = build(MORE);
   if (account) {
     more.push(
+      { key: "catalog", label: t("catalog"), icon: Store, href: "/katalog" },
       { key: "weddings", label: t("weddings"), icon: Layers, href: "/toylar" },
       { key: "profile", label: t("profile"), icon: CircleUserRound, href: "/profil" },
     );

@@ -63,6 +63,8 @@ class SiteOut(CamelModel):
     blocks: BlockList
     cover_media: MediaOut | None
     music_media: MediaOut | None
+    # Bloklardagi `mediaId` lar shu lug'at orqali topiladi (konstruktor uchun; holati ham bor)
+    media: dict[str, MediaOut]
     rsvp_enabled: bool
     rsvp_deadline: date | None
     status: SiteStatus
@@ -120,6 +122,7 @@ class PublicGuest(CamelModel):
 class PublicInvitationOut(CamelModel):
     slug: str
     is_preview: bool
+    locale: str
     theme: dict
     blocks: BlockList
     media: dict[str, PublicMedia]

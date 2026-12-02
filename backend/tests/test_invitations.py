@@ -170,6 +170,19 @@ async def test_media_upload_and_ownership(client):
 
     r = await client.patch(f"/api/v1/weddings/{wid}/invitation", json={"coverMediaId": media["id"]}, headers=auth(h))
     assert r.json()["coverMedia"]["id"] == media["id"]
+    assert r.json()["media"] == {}  # blokda hali rasm yo'q
+
+    # Blokdagi rasm `media` lug'atida (konstruktor uchun) va ommaviy sahifada ham chiqadi
+    site = (await client.get(f"/api/v1/weddings/{wid}/invitation", headers=auth(h))).json()
+    blocks = [dict(b) for b in site["blocks"]]
+    gallery = next(b for b in blocks if b["type"] == "gallery")
+    gallery["data"] = {**gallery["data"], "mediaIds": [media["id"]]}
+    r = await client.patch(f"/api/v1/weddings/{wid}/invitation", json={"blocks": blocks}, headers=auth(h))
+    assert r.status_code == 200, r.text
+    assert r.json()["media"][media["id"]]["status"] == "ready"
+    await client.post(f"/api/v1/weddings/{wid}/invitation/publish", headers=auth(h))
+    pub = (await client.get(f"/api/v1/public/invitations/{r.json()['slug']}")).json()
+    assert pub["locale"] in ("uz", "ru") and media["id"] in pub["media"]
 
     # Boshqa foydalanuvchining fayli ishlatilmaydi
     up2 = (await client.post("/api/v1/media/uploads", headers=auth(other),

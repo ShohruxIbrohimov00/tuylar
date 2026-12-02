@@ -5,7 +5,7 @@ from app.modules.users.models import UserRole
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
     UserRole.couple: {"weddings:create"},
     UserRole.vendor: {"weddings:create"},
-    UserRole.moderator: {"vendors:moderate", "reviews:moderate", "audit:read"},
+    UserRole.moderator: {"vendors:moderate", "reviews:moderate", "audit:read", "users:read"},
     UserRole.admin: {"*"},
 }
 

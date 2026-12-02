@@ -28,6 +28,9 @@ export default function HomePage() {
         <Button asChild size="lg" className="w-full">
           <Link href="/kirish">{t("start")}</Link>
         </Button>
+        <Button asChild size="lg" variant="outline" className="w-full">
+          <Link href="/katalog">{t("catalog")}</Link>
+        </Button>
         <LanguageSwitcher className="mx-auto md:mx-0" />
       </div>
     </HeroLayout>

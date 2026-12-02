@@ -11,11 +11,26 @@ from app.modules.notifications.models import Notification
 from app.modules.reference.models import Category, District, Feature, Region, VenueType
 from app.modules.tasks.models import Task, TaskTemplate, TimelineEvent
 from app.modules.users.models import User
+from app.modules.vendors.models import (
+    Favorite,
+    Inquiry,
+    Review,
+    Vendor,
+    VendorBusyDate,
+    VendorFeature,
+    VendorPortfolio,
+    VendorService,
+    VenueDetail,
+    VenueHall,
+)
+from app.modules.wedding_vendors.models import WeddingVendor
 from app.modules.weddings.models import Wedding, WeddingMember, WeddingMemberInvite
 
 __all__ = [
     "Base", "AuditLog", "OtpRequest", "RefreshToken", "BudgetCategory", "Expense", "ExpensePayment",
     "Guest", "GuestGroup", "RsvpResponse", "InvitationSite", "InvitationTemplate", "InvitationView",
     "Media", "Notification", "Category", "District", "Feature", "Region", "VenueType",
+    "Favorite", "Inquiry", "Review", "Vendor", "VenueDetail", "VenueHall", "VendorFeature", "VendorService",
+    "VendorPortfolio", "VendorBusyDate", "WeddingVendor",
     "Task", "TaskTemplate", "TimelineEvent", "User", "Wedding", "WeddingMember", "WeddingMemberInvite",
 ]

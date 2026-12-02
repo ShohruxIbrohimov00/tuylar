@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button";
 import { useDaysText } from "@/components/wedding/days-text";
 import { ApiError } from "@/lib/api/errors";
 import { useMe } from "@/lib/api/hooks";
+import { useUnreadCount } from "@/lib/api/team";
 import { coupleName, useDashboard } from "@/lib/api/weddings";
 import { saveLastWedding } from "@/lib/last-wedding";
 import { useErrorText } from "@/lib/use-error-text";
 
 /** Tayyor boʻlimlar. Yangi sahifa qoʻshilganda shu roʻyxatga yozilsa, menyuda yoqiladi. */
-const READY = ["", "toy", "sozlamalar"] as const;
+const READY = ["", "xarajatlar", "mehmonlar", "ishlar", "mutaxassislar", "reja", "taklifnoma", "yordamchilar", "xabarlar", "toy", "sozlamalar"] as const;
 
 export function WeddingShell({ children }: { children: React.ReactNode }) {
   const { weddingId } = useParams<{ weddingId: string }>();
@@ -24,6 +25,7 @@ export function WeddingShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
   const me = useMe();
   const dashboard = useDashboard(weddingId);
+  const unread = useUnreadCount();
   const nav = useNavItems(base, READY, true);
   const daysText = useDaysText();
   const errorText = useErrorText();
@@ -62,6 +64,7 @@ export function WeddingShell({ children }: { children: React.ReactNode }) {
       user={me.data?.name ?? ""}
       role={t(`roles.${wedding.myRole}`)}
       accountHref="/profil"
+      notifications={{ href: `${base}/xabarlar`, unread: unread.data?.count ?? 0 }}
       immersive={[`${base}/toy`]}
     >
       {children}

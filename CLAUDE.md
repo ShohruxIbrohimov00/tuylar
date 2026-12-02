@@ -13,9 +13,11 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 | Qism | Holat |
 |---|---|
 | Arxitektura hujjati | [docs/architecture.md](docs/architecture.md) — foydalanuvchi tasdiqlagan |
-| Backend (MVP: bosqich A + B) | ✅ Yozilgan, bazaga ulangan, 40/40 test o'tadi |
-| Frontend | 🟡 Qaytadan yozilmoqda: 0–3-bosqich tayyor; 4-bosqich (to'ylar, bosh sahifa) yozilgan, tekshiruvi tugallanmagan (8-bo'lim) |
-| Marketplace (vendorlar, to'yxonalar katalogi, sharhlar), admin panel, Telegram bot, to'lovlar | ❌ Backendda yo'q — keyingi bosqichlar (E, F) |
+| Backend (MVP: bosqich A + B) + marketplace (E1–E3) | ✅ Yozilgan, bazaga ulangan, 50/50 test o'tadi |
+| Frontend | ✅ MVP (0–11-bosqichlar) yozilgan; asosiy va tahrirlash/o'chirish oqimlari brauzerda haqiqiy backend bilan tekshirilgan (8-bo'lim) |
+| Marketplace (katalog, vendor kabineti, so'rov/sharh/sevimlilar), admin panel | ✅ Backend (E1–E3) va frontend (E4–E5) yozilgan, brauzerda tekshirilgan |
+| To'yga mutaxassis biriktirish (`wedding_vendors`, `/toylar/[id]/mutaxassislar`) | ✅ Backend + frontend, brauzerda tekshirilgan |
+| Telegram bot, o'tirish rejasi, to'lovlar (Click/Payme) | ❌ Yo'q — bosqich F |
 | Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
 
 ### Boshqa qurilmadan (uydan, telefondan) davom etish
@@ -24,6 +26,10 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 - Bulutli (yangi) muhitda `.env`, `.venv`, `node_modules` va baza **yo'q** (git'ga kirmaydi). Frontend: `cd frontend; npm install`,
   so'ng `npm run lint`, `npm run typecheck`, `npm run build` — bular backend'siz ishlaydi. Backend va brauzer sinovi uchun
   PostgreSQL kerak, `backend/.env` esa `.env.example` asosida yaratiladi. Sinab bo'lmagan narsani "tekshirilgan" demang.
+- Bulutli muhitda to'liq sinash mumkin (✅ 2026-12-01 qilingan): PostgreSQL 16 va Chromium bor. `service postgresql start`, `tuylar`/`tuylar_test`
+  bazalari, `python3 -m venv` + `pip install -r requirements-dev.txt`, `DATABASE_URL`/`SECRET_KEY` ni muhit o'zgaruvchisi qilib `alembic upgrade head`,
+  `python -m app.seed`, `python dev.py` (8100), `npm run dev` (3100, `NEXT_PUBLIC_API_URL=http://localhost:8100`), Playwright (`require('playwright')`).
+  OTP kodi backend logida (`DEV OTP`). Eslatma: OTP IP limiti 20/soat (xotirada) — ko'p sinovda backendni qayta ishga tushiring.
 - 3-bo'limdagi portlar, yo'llar va `.env` holati faqat foydalanuvchining ofis kompyuteriga tegishli.
 
 ### Tasdiqlangan qarorlar (foydalanuvchi bilan kelishilgan)
@@ -36,8 +42,7 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
   (suzuvchi ko'k menyu), planshet va kompyuterda admin panel kabi chap menyu. Urbanist shrifti, Lucide ikonkalar, shadcn/ui keng.
   Talab: sodda, O'zbekiston sharoitida tushunarli, chiroyli.
 - Eski frontend yangisi bilan almashtirildi. Lokal portlar: backend 8100, frontend 3100.
-- Backendga ikkita qo'shimcha javob maydoni tasdiqlangan (hali qilinmagan): `PublicInvitationOut.locale` (ommaviy sahifadan oldin) va
-  `SiteOut.media` lug'ati (konstruktordan oldin). Biznes mantiq va baza o'zgarmaydi; testlari bilan qo'shiladi.
+- Backendga ikkita qo'shimcha javob maydoni qo'shildi (✅ 40/40 test): `PublicInvitationOut.locale` va `SiteOut.media`.
 
 ---
 
@@ -101,7 +106,7 @@ Frontend: `cd frontend; npm run dev` (http://localhost:3100). Tekshiruv: `npm ru
 - `PYTHONUTF8=1` Windows'da kerak (konsol cp1251; log/emoji muammosi bo'lgan).
 - Swagger: `http://localhost:8100/docs`, OpenAPI: `http://localhost:8100/api/v1/openapi.json`.
 - SMS o'chiq bo'lsa (`SMS_ENABLED=false`) tasdiqlash kodi server logida `DEV OTP +99890***67: 123456` ko'rinishida chiqadi.
-- Testlar: `.venv\Scripts\python -m pytest` (✅ 40 passed, ~25 s). Lint: `.venv\Scripts\python -m ruff check app tests` (✅ toza).
+- Testlar: `.venv\Scripts\python -m pytest` (✅ 50 passed, ~30 s). Lint: `.venv\Scripts\python -m ruff check app tests` (✅ toza).
 - Migratsiya: `alembic revision --autogenerate -m "..."`, `alembic upgrade head`, `alembic check`.
 
 ### Environment o'zgaruvchilari (`backend/.env`, namuna: `backend/.env.example`)
@@ -132,7 +137,7 @@ Production'da (`ENVIRONMENT=production`) ilova quyidagilarsiz **ishga tushmaydi*
 
 ## 4. Ma'lumotlar bazasi
 
-✅ `tuylar` bazasi: Alembic revision `288c224bd607 (head)`, `alembic check` → farq yo'q, downgrade/upgrade sinalgan.
+✅ `tuylar` bazasi: Alembic head `3467d8775dc2` (initial → marketplace vendors → marketplace engagement → wedding vendors), `alembic check` → farq yo'q.
 27 jadval (26 + `alembic_version`). Foydalanuvchi va to'ylar yo'q (0), faqat seed ma'lumotlari:
 regions 14, districts 12 (faqat Toshkent shahri), categories 15, venue_types 8, features 11, task_templates 17, invitation_templates 4.
 ✅ `tuylar_test` — testlar uchun, conftest har safar `drop_all/create_all` qiladi (Alembic ishlatilmaydi).
@@ -157,12 +162,15 @@ Konvensiyalar:
 | invitations | `invitation_templates` (theme, default_blocks JSONB), `invitation_sites` (wedding_id unique, slug unique, blocks JSONB), `invitation_views` |
 | notifications, audit | `notifications` (type, payload JSONB, read_at), `audit_logs` |
 
-Arxitekturada bor, lekin **jadvali yo'q**: `vendors`, `venue_details`, `venue_halls`, `vendor_*`, `reviews`, `favorites`,
-`inquiries`, `wedding_vendors` (marketplace bosqichi).
+Marketplace jadvallari (migratsiyalar `fcbf215ea739`, `4887f8170892`): `vendors` (status draft/pending/active/rejected/suspended, `owner_user_id` unique —
+bitta foydalanuvchi bitta profil), `venue_details` (1:1, faqat `category.kind='venue'`), `venue_halls`, `vendor_features`, `vendor_services`
+(paketlar), `vendor_portfolio`, `vendor_busy_dates`, `reviews` (unique vendor+author, status pending/published/rejected), `favorites`, `inquiries`.
+`wedding_vendors` (migratsiya `3467d8775dc2`; unique wedding+vendor; status considering/booked/paid; katalogdagi vendor yoki qo'lda kontakt).
+Hali **yo'q**: `review_media` (sharhga rasm).
 
 ---
 
-## 5. API (81 endpoint, prefiks `/api/v1`)
+## 5. API (prefiks `/api/v1`; marketplace, admin va to'y mutaxassislari bilan ~150 endpoint)
 
 ✅ Ro'yxat `app.routes` dan olingan. Ruxsat ustuni: `public` — tokensiz; `user` — Bearer token; `wedding:view|edit|manage` — loyiha a'zoligi.
 
@@ -191,7 +199,29 @@ Arxitekturada bor, lekin **jadvali yo'q**: `vendors`, `venue_details`, `venue_ha
 | `GET /public/invitations/{slug}?g={token}`, `POST /public/invitations/{slug}/rsvp` | public |
 | `GET /health`, `GET /ready` (prefikssiz) | public |
 
-`...` = `/weddings/{weddingId}`. Aniq sxemalar — OpenAPI (`/api/v1/openapi.json`, 56 path, 119 sxema).
+`...` = `/weddings/{weddingId}`. Aniq sxemalar — OpenAPI (`/api/v1/openapi.json`).
+
+**Marketplace API** (E1–E3):
+
+| Endpoint | Ruxsat |
+|---|---|
+| `GET /vendors` (filtrlar: `category` slug, `regionId`, `districtId`, `priceMax`, `capacity`, `venueTypeId`, `featureIds` (takroriy), `homeVisit`, `date`, `q`, `minRating`, `sort=rating/price_asc/price_desc/new/popular`, `page`, `pageSize`), `GET /vendors/{slug}`, `GET /vendors/{slug}/availability?month=YYYY-MM`, `GET /vendors/{slug}/reviews` | public (faqat `active`) |
+| `POST /vendors/{slug}/inquiries` (telefon 3/kun, IP 20/kun) | public (token bo'lsa foydalanuvchiga bog'lanadi) |
+| `POST /vendors/{slug}/reviews`, `GET /vendors/{slug}/reviews/mine`, `GET/PUT/DELETE /me/favorites[...]`, `GET /me/favorites/ids`, `GET /me/inquiries` | user |
+| `POST/GET/PATCH /me/vendor`, `POST /me/vendor/submit`, `PUT /me/vendor/features`, `PUT /me/vendor/venue`, `POST/PUT/DELETE /me/vendor/halls[/{id}]`, `POST/PATCH/DELETE /me/vendor/services[/{id}]`, `POST/DELETE /me/vendor/portfolio[/{id}]`, `PUT /me/vendor/busy-dates`, `GET /me/vendor/inquiries`, `PATCH /me/vendor/inquiries/{id}`, `GET /me/vendor/reviews`, `POST /me/vendor/reviews/{id}/reply`, `GET /me/vendor/stats` | user (o'z profili) |
+| `GET /admin/stats`, `GET /admin/users` | `audit:read` / `users:read` (moderator, admin) |
+| `PATCH /admin/users/{id}` (rol, `isActive`) | `users:manage` (faqat admin; o'zini o'zgartirib bo'lmaydi) |
+| `GET /admin/vendors[/{id}]`, `POST .../approve`, `.../reject {reason}`, `.../suspend {reason}`, `PATCH .../flags` | `vendors:moderate` |
+| `GET /admin/reviews?status`, `POST /admin/reviews/{id}/approve|reject`, `GET /admin/audit-logs` | `reviews:moderate` / `audit:read` |
+
+Biznes qoidalari: vendor profili yaratilganda foydalanuvchi roli `couple` → `vendor`. Yuborish (`submit`) uchun majburiy: tavsif, telefon, viloyat,
+kamida 1 rasm (to'yxona uchun joy turi va maksimal sig'im ham); aks holda 422 `VENDOR_INCOMPLETE` (`details=[{field}]`). Faqat `active` ommaviy;
+moderatsiyadan keyin tahrirlar darhol saqlanadi (qayta moderatsiya yo'q). Reyting faqat `published` sharhlardan; sharh tasdiqlanganda qayta
+hisoblanadi. Xabarnomalar: `inquiry_received`, `vendor_approved/rejected/suspended`, `review_published`. Birinchi admin: `python -m app.cli set-role +998... admin`.
+Admin: spravochniklar (kategoriya, hudud, shablon) CRUD **yo'q** — hali faqat `seed.py`.
+
+**To'y mutaxassislari**: `GET/POST /weddings/{id}/vendors`, `PATCH/DELETE .../vendors/{itemId}` (view / edit). `vendorId` berilsa nom va telefon katalogdan
+(faqat `active` vendor, takroriy qo'shish 409 `VENDOR_ALREADY_ADDED`); aks holda `name` majburiy.
 
 ### Frontend uchun shartnoma qoidalari (✅ kodda tekshirilgan)
 - **JSON kalitlari camelCase**, query parametrlar ham camelCase (`pageSize`, `groupId`, `unreadOnly`). Backend kirishda snake_case'ni ham qabul qiladi (`populate_by_name`), lekin **query parametrlarda faqat camelCase alias ishlaydi**.
@@ -220,9 +250,8 @@ Arxitekturada bor, lekin **jadvali yo'q**: `vendors`, `venue_details`, `venue_ha
 Frontend: access tokenni xotirada saqlash, `Authorization: Bearer`; refresh/logout so'rovlari `credentials: "include"` bilan. CORS `allow_credentials=True`, ruxsat etilgan headerlar: `Authorization, Content-Type, Accept-Language`.
 
 **Platforma rollari** (`users.role`): `couple`, `vendor`, `moderator`, `admin` ([shared/permissions.py](backend/app/shared/permissions.py)).
-Hozir kodda ishlatiladigan yagona huquq: `weddings:create` (couple, vendor, admin). Moderator/admin huquqlari (`vendors:moderate` va h.k.)
-e'lon qilingan, lekin ular uchun endpoint yo'q. Admin har qanday to'yga `owner` sifatida kiradi.
-Foydalanuvchiga rol berish uchun API yo'q (faqat bazada qo'lda).
+Huquqlar: `weddings:create` (couple, vendor, admin); moderator — `vendors:moderate`, `reviews:moderate`, `audit:read`, `users:read`; admin — hammasi (`users:manage` faqat admin).
+Admin har qanday to'yga `owner` sifatida kiradi. Rol berish: admin panel (`PATCH /admin/users/{id}`); birinchi adminni `python -m app.cli set-role +998... admin` bilan tayinlang.
 
 **Loyiha rollari** (`wedding_members.role`, [weddings/access.py](backend/app/modules/weddings/access.py)):
 `view` — barcha a'zolar; `edit` — owner, partner, organizer; `manage` — faqat owner. `viewer` — faqat ko'rish.
@@ -243,7 +272,7 @@ taklifnoma yaratish/nashr/o'chirish.
 - **guests**: guruhlar, tomon (`bride/groom/both`), `maxPartySize`. Har mehmonga tasodifiy `inviteToken`; havola qayta yaratilsa eskisi ishlamaydi. CSV import (UTF-8/CP1251, `,;\t`, o'zbek/rus sarlavhalari, maks. 2000 qator, to'yga maks. 3000 mehmon), eksport (BOM bilan). Qo'lda RSVP (`source=manual`).
 - **invitations**: to'y uchun bitta sayt. Shablondan yaratiladi, bloklar to'y ma'lumotlari bilan to'ldiriladi; slug ism-familiyadan (kirill/o'zbek apostroflari transliteratsiya). Slug qoidasi: 3–50 belgi, `a-z0-9-`, rezerv so'zlar taqiqlangan. Faqat `published` sayt ommaviy; egasi `preview` orqali qoralamani ko'radi. Mehmon tokeni boshqa to'yga tegishli bo'lsa `guest: null`. RSVP faqat shaxsiy token bilan (umumiy havolada mehmon formasi yo'q); `rsvpDeadline` (Toshkent sanasi, inclusive) dan keyin `RSVP_CLOSED`; `declined` da `partySize=0`. RSVP kelganda owner/partner/organizer'ga `rsvp_received` xabarnomasi.
 - **media**: rasm Pillow bilan tekshiriladi, qayta kodlanadi (EXIF/GPS o'chadi), `medium` (1600px) va `thumb` (480px) webp. Buzilgan fayl → `failed`. Blok/muqovada faqat to'y a'zolariga tegishli, `failed` bo'lmagan fayllar ishlatiladi.
-- **notifications**: hozir faqat `member_joined`, `rsvp_received` turlari yaratiladi.
+- **notifications**: `member_joined`, `rsvp_received`, `inquiry_received`, `vendor_approved/rejected/suspended`, `review_published`.
 
 ---
 
@@ -264,24 +293,73 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
   Formalar `responsive-sheet.tsx` (telefonda pastdan, katta ekranda o'ngdan). Kirish ekranlari `hero-layout.tsx`.
 - Rasmlar: litsenziyali foto yo'q, `components/art/` da o'zimiz chizgan SVG. `art/cover.tsx` ga `src` berilsa haqiqiy foto chiqadi.
 - Eslatma: Windows'da shell orqali (sed) o'zgartirilgan CSS'ni dev server sezmasligi mumkin — serverni qayta ishga tushiring, kerak bo'lsa `.next` ni o'chiring.
-- `/dizayn` — faqat development'da ochiladigan namuna (production'da 404). Ma'lumoti `dizayn/namuna.ts` da; ilova sahifalari undan
-  foydalanmasin. Haqiqiy sahifalar tayyor bo'lgach `/dizayn` o'chiriladi.
+- `/dizayn` namuna sahifalari o'chirilgan (11-bosqich).
 
 ### Bosqichlar
 - [x] 0. Skelet, portlar, `launch.json`; CORS va refresh cookie brauzerda tekshirilgan.
 - [x] 1. Dizayn tizimi va namuna ekranlar (ko'k-oq uslubda; foydalanuvchi tasdiqlagan).
 - [x] 2. API va i18n (brauzerda haqiqiy backend bilan tekshirilgan).
 - [x] 3. Kirish (`/kirish`) va profil (`/profil`). Avatar yuklash hali yo'q.
-- [ ] 4. To'ylar va bosh sahifa — **kod yozilgan, lint/typecheck/build o'tgan.** Yo'llar: `/kabinet` (yo'naltiruvchi), `/toylar`,
+- [x] 4. To'ylar va bosh sahifa — **kod yozilgan, lint/typecheck/build o'tgan.** Yo'llar: `/kabinet` (yo'naltiruvchi), `/toylar`,
   `/toylar/yangi`, `/toylar/[id]` (bosh sahifa), `/toy`, `/sozlamalar`. Menyuda yangi bo'limni yoqish: `wedding-shell.tsx` dagi `READY`.
   - Brauzerda haqiqiy backend bilan tekshirilgan (telefon o'lchami, o'zbekcha): kirishdan yaratish sahifasiga o'tish, forma
     xatolari, to'y yaratish, bosh sahifa, ishni bajarildi qilish va bekor qilish, "Yana" menyusi, tahrirlab saqlash, "To'yim".
-  - **Tekshirilmagan (keyingi ish):** kompyuter/planshet ko'rinishi, rus tili, to'yni o'chirish, begona/yo'q to'y (404 ekrani),
-    `viewer` roli (faqat ko'rish), `/toylar` ro'yxati ko'rinishi.
-- [ ] 5. Budjet. 6. Vazifalar va tayming.
-- [ ] 7. Mehmonlar. 8. Konstruktor. 9. `/i/[slug]`. 10. `/join/[token]`, a'zolar, xabarnomalar. 11. Yakuniy sayqal.
+  - ✅ Keyinroq tekshirilgan (2026-12-01): to'yni o'chirish va yo'q to'y uchun 404 ekrani, `viewer` roli, kompyuter o'lchami, rus tili.
+  - ⚠️ Tekshirilmagan: planshet o'lchami, `/toylar` ro'yxati ko'p to'y bilan.
+- [x] 5. Budjet (`/toylar/[id]/xarajatlar`) va 6. Ishlar (`/ishlar`), toʻy kuni rejasi (`/reja`).
+  Fayllar: `lib/api/budget.ts`, `lib/api/plan.ts`; matnlar `budget.*`, `plan.*` (uz/ru).
+  ✅ 2026-12-01 brauzerda (Playwright, haqiqiy backend, telefon o'lchami, uz) tekshirilgan: xarajat yaratish, to'lov qo'shish,
+  bo'lim qo'shish, ishlar ro'yxati/belgilash/yangi ish, reja tadbiri. Kompyuter o'lchami va rus tilida ekran rasmlari ko'rilgan.
+  ⚠️ Tekshirilmagan: tahrirlash/o'chirish tugmalari (xarajat, to'lov, bo'lim, ish, tadbir), `PATCH` da `null` yuborish.
+- [x] 7. Mehmonlar (`/toylar/[id]/mehmonlar`). Fayllar: `lib/api/guests.ts`, `mehmonlar/{guests-view,guest-sheet,group-sheet,import-sheet}.tsx`;
+  matnlar `guests.*`, `rsvp.*` (uz/ru); `rsvp-badge.tsx` endi tarjimali.
+  Bor: statistika, qidiruv (300 ms debounce), RSVP va guruh filtri, sahifalash (20), qo'shish/tahrirlash/o'chirish, guruhlar,
+  qo'lda RSVP, taklif havolasi + QR + nusxa, "yuborildi", havolani qayta yaratish, CSV import/eksport.
+  Taklifnoma yaratilmagan bo'lsa backend `/i/-?g=...` beradi — frontend buni aniqlab havolani yopadi.
+  ✅ Brauzerda tekshirilgan (2026-12-01): qo'shish, qo'lda RSVP, qidiruv, havola (taklifnomadan oldin va keyin), CSV import (2 ta) va eksport.
+  ⚠️ Tekshirilmagan: tahrirlash/o'chirish, `regenerate-link`, `mark-sent`, sahifalash (>20 mehmon). `ImportResultOut.errors` tipsiz — xato qatorlar ko'rsatilmaydi.
+- [x] 10. `/join/[token]`, yordamchilar (`/yordamchilar`), xabarlar (`/xabarlar`). Fayllar: `lib/api/team.ts`, `(hisob)/join/[token]/`;
+  matnlar `team.*`, `join.*`, `notifications.*`, `shell.bell*`. Qo'ng'iroqcha faqat >=768px yuqori panelda (60 s da yangilanadi); telefonda "Yana" menyusi.
+  ✅ Brauzerda tekshirilgan: taklif yaratish, kirmagan odam → `/kirish?next=/join/..` → qabul qilish, egaga `member_joined` xabari va mehmon
+  javobi xabari, rol o'zgartirish (owner), `viewer` faqat ko'radi (qo'shish tugmasi yo'q), a'zoni chiqarish → chiqarilgan odamga 404 ekrani.
+  ⚠️ Tekshirilmagan: telefon bilan cheklangan taklif (boshqa raqam qabul qilsa), taklifni bekor qilish, o'zini chiqarish.
+- [x] 8. Konstruktor (`/toylar/[id]/taklifnoma`) va 9. Ommaviy sahifa (`/i/[slug]`).
+  Backendga qo'shildi (+test, 40/40): `SiteOut.media` (blok rasmlari lug'ati, holati bilan) va `PublicInvitationOut.locale`.
+  Fayllar: `components/invitation/{invitation-view,rsvp-form,fonts,texts}.tsx` (ommaviy sahifa va konstruktor ko'rinishi umumiy),
+  `app/i/[slug]/`, `taklifnoma/{builder,editor,block-form,media-field}.tsx`, `lib/api/invitation.ts`; matnlar `invitation.*`.
+  Ommaviy sahifa matnlari taklifnoma tilida (`locale`), `components/invitation/texts.ts` da (next-intl emas); 8 ta shrift `next/font` bilan
+  (parametrlar literal bo'lishi shart). Ma'lumot faqat brauzerdan olinadi; sessiya tiklanmaydi. Mazmuni yo'q bloklar mehmonga ko'rsatilmaydi.
+  Konstruktor: shablon tanlash → bo'limlar (tartib, yashirish, qo'shish/o'chirish, 12 tur formalari, rasm yuklash) / dizayn (4 rang, 2 shrift,
+  shablonni almashtirish) / sozlamalar (slug, RSVP, muddat, o'chirish); jonli ko'rib chiqish (saqlamasdan); e'lon qilish/olib tashlash.
+  ✅ Brauzerda tekshirilgan: shablon → yaratish, bo'lim qo'shish/tahrirlash/saqlash, ko'rib chiqish, e'lon, ommaviy sahifa (mehmon tokeni bilan
+  salomlashish, RSVP yuborish va o'zgartirish, umumiy havolada forma yo'q, yo'q slug → "topilmadi"), muqova rasmini yuklash va ommaviy sahifada ko'rish.
+  ⚠️ Tekshirilmagan: musiqa (audio) yuklash (UI yo'q), galereya ko'p rasm, hikoya rasmi, slug o'zgartirish/band slug xatosi,
+  taklifnomani o'chirish, RSVP muddati o'tgan holat, rus tilidagi ommaviy sahifa, kompyuterda konstruktor tahrirlash.
+- [x] 11. Yakuniy sayqal (2026-12-01): `/dizayn` namunasi o'chirildi; musiqa yuklash qo'shildi (konstruktor → Dizayn → Fon musiqasi;
+  mp3/m4a/aac/ogg, `lib/api/invitation.ts: uploadMedia`); haqiqiy xato topilib tuzatildi: mehmon va xarajat oynalari ochilgan paytdagi eski
+  nusxani ko'rsatardi (to'lov/"yuborildi"/javob yangilanmasdi) — endi ro'yxatdagi joriy nusxa olinadi.
+  ✅ Brauzerda tekshirilgan (haqiqiy backend): xarajat/to'lov/bo'lim/ish/tadbir/mehmon tahrirlash va o'chirish, mehmonlar sahifalash (25 ta, 2 sahifa),
+  `mark-sent`, `regenerate-link` (havola o'zgaradi), slug o'zgartirish va band slug xatosi, shrift o'zgartirish, taklifnomani o'chirish,
+  to'yni o'chirish → 404 ekrani, musiqa yuklash va ommaviy sahifada ko'rinishi, rus tilidagi to'y: ommaviy sahifa + RSVP, RSVP muddati o'tgan holat.
+  ⚠️ Tekshirilmagan: ekran o'qigich/klaviatura bilan to'liq sinov (a11y avtomatik tekshiruvi qilinmagan), planshet o'lchami, taklifni telefon
+  bilan cheklash, taklifni bekor qilish, o'zini to'ydan chiqarish, galereya ko'p rasm va hikoya rasmi, `PATCH` da `null` bilan maydon tozalash
+  (guruh/tomon bo'shatish), S3 saqlash. Audio fayl mazmuni backendda tekshirilmaydi (faqat MIME va hajm).
 
-Marketplace sahifalari — backend bosqichi E bajarilgach.
+- [x] E4. Katalog (`/katalog`, `/katalog/[slug]`, `/sevimlilar`, `/sorovlarim`): fayllar `app/(hisob)/(sayt)/…`, `components/market/*`, `components/layout/site-header.tsx`,
+  `lib/api/market.ts`; matnlar `site.*`, `catalog.*`, `vendor.*`, `personal.*`. Katalog ochiq (sessiya tiklanadi, lekin kirish talab qilinmaydi); filtrlar sheet'da,
+  kategoriya URL'da (`?category=`). Vendor sahifasi: galereya, qulayliklar, zallar, paketlar, bandlik kalendari (band kun rang + "band" belgisi), sharhlar, so'rov formasi, sevimli yurakcha.
+- [x] E5. Vendor kabineti (`/biznes`) va admin (`/admin`): `(shaxsiy)/biznes/*` (profil, zal, paketlar, rasmlar, band kunlar, so'rovlar, sharhlar, holat banneri),
+  `(shaxsiy)/admin/*` (umumiy, vendorlar, sharhlar, foydalanuvchilar, tarix); `lib/api/business.ts`, `lib/api/admin.ts`; matnlar `biz.*`, `admin.*`.
+  ✅ Brauzerda haqiqiy backend bilan tekshirilgan (2026-12-01, telefon o'lchami + admin 1100px): katalog (filtr: kategoriya, qidiruv, sig'im, band sana), vendor sahifasi,
+  bandlik kalendari, so'rov (mehmon), sevimli (kirmagan → kirish → qo'shish), sharh yozish, vendor profil yaratish/to'ldirish/rasm/paket/band kun/yuborish, admin ruxsati
+  (oddiy foydalanuvchi ko'rmaydi), tasdiqlash, belgi (verified), rad etish (sabab majburiy, vendor ko'radi), sharh moderatsiyasi → vendor javobi, foydalanuvchilar ro'yxati, audit tarixi.
+  ⚠️ Tekshirilmagan: ruscha katalog/kabinet/admin ekranlari, planshet o'lchami, zal qo'shish/tahrirlash (to'yxona vendori kabineti), vendor sahifasida zallar ko'rinishi (ma'lumot bilan skript orqali tekshirilgan, UI emas),
+  admin: to'xtatish va foydalanuvchi rolini/blokini UI orqali o'zgartirish, moderator roli ko'rinishi, sevimlilar sahifalash, katalogda 12 dan ortiq natija (sahifalash).
+- [x] F1. To'yga mutaxassis biriktirish: `/toylar/[id]/mutaxassislar` (ro'yxat, holat tanlash, qo'lda qo'shish/tahrirlash/o'chirish, qo'ng'iroq), katalogdagi vendor sahifasida
+  "To'yimga qo'shish" (to'y bitta bo'lsa darhol, bir nechta bo'lsa tanlab; kirmagan → kirish; to'y yo'q → yaratishga yo'naltiradi). Fayllar: `lib/api/wedding-vendors.ts`,
+  `mutaxassislar/vendors-view.tsx`, `katalog/[slug]/add-to-wedding.tsx`; matnlar `mv.*`, `addToWedding.*`.
+  ✅ Brauzerda tekshirilgan: kirmagan, to'y yo'q, qo'shish, takroriy qo'shish, holat o'zgartirish, qo'lda qo'shish/tahrirlash/o'chirish. ⚠️ Tekshirilmagan: bir nechta to'y tanlash oynasi, `viewer` ko'rinishi, ruscha.
+  Ma'lum cheklov: vendor sahifasining `<title>` umumiy (SSR'da fetch qilinmaydi); xarita tanlagich yo'q (koordinata qo'lda); sharhga rasm yo'q; vendorni to'y budjetiga biriktirish yo'q.
 
 ### API va i18n qanday ishlaydi
 - Tiplar: `npm run api:types` (backend 8100 da ishlab tursin) → `src/lib/api/schema.d.ts` (qo'lda tahrirlanmaydi).
@@ -291,8 +369,7 @@ Marketplace sahifalari — backend bosqichi E bajarilgach.
 - `lib/api/hooks.ts` — React Query hooklari. Sessiya faqat `app/(hisob)/` guruhida tiklanadi; ommaviy `/i/...` bu guruhga kirmasin.
 - Kirishdan keyingi yo'l: `lib/safe-next.ts` (`DEFAULT_AFTER_LOGIN` = `/kabinet`). Shaxsiy sahifalar `app/(hisob)/(kabinet)/` da, `RequireAuth` bilan.
 - Matnlar: `messages/uz.json`, `ru.json` (yangi kalit ikkalasiga; yetishmasa typecheck xato beradi). Til `NEXT_LOCALE` cookie'da.
-  Namuna (`/dizayn`) va `nav-items.ts`, `rsvp-badge.tsx`, `money-field.tsx`, shadcn ichidagi "Yopish" hali faqat o'zbekcha —
-  haqiqiy sahifalarga ulanganda tarjimaga o'tkaziladi.
+  `nav-items.ts`, `rsvp-badge.tsx`, `money-field.tsx`, "Yopish" tarjimali.
 - `NEXT_PUBLIC_API_URL` — backend manzili (`/api/v1` siz), production build paytida majburiy.
 - Katta formalar React Hook Form + Zod (namuna: `components/wedding/`); kichiklari oddiy React state.
 
@@ -317,7 +394,7 @@ Marketplace sahifalari — backend bosqichi E bajarilgach.
 
 ### Ma'lum cheklovlar / kamchiliklar
 - Tumanlar faqat Toshkent shahri (12 ta). Spravochniklar uchun admin API yo'q — faqat `app/seed.py`.
-- Admin/moderator endpointlari, rol berish API, marketplace, Telegram, to'lovlar — yo'q.
+- Telegram, to'lovlar (Click/Payme), o'tirish rejasi — yo'q. Spravochniklar (kategoriya, hudud, shablon) uchun admin CRUD yo'q.
 - Ommaviy taklifnoma javobi keshlanmaydi (arxitekturada kesh rejalashtirilgan edi).
 - RSVP umumiy havola orqali (tokensiz) qabul qilinmaydi.
 - Sherik taklifi SMS bilan yuborilmaydi — havola qaytariladi, egasi o'zi yuboradi.
@@ -327,7 +404,7 @@ Marketplace sahifalari — backend bosqichi E bajarilgach.
 
 ### Hujjatlar va kod o'rtasidagi farqlar
 - `docs/architecture.md`: taklifnoma uchun `GET/PUT`; kodda `GET`, `POST` (yaratish), `PATCH` (tahrir). Kodga ishoning.
-- `docs/architecture.md` da `repository` qatlami, admin endpointlari va marketplace jadvallari bor — kodda yo'q (rejalashtirilgan).
+- `docs/architecture.md` da `repository` qatlami bor — kodda yo'q. Marketplace, admin va `wedding_vendors` kodda bor (hujjatdagi nomlar bilan, `review_media` va spravochnik CRUD bundan mustasno).
 - `docs/frontend/*` eski va ziddiyatli eslatmalar (`global-rules.md` boshida AI suhbatidan qolgan matn bor); amaldagi dizayn qoidalari 8-bo'limda. Ildizdagi `README.md` eski prototipni tasvirlaydi.
 
 ### Muhit
@@ -359,7 +436,15 @@ Marketplace sahifalari — backend bosqichi E bajarilgach.
 
 ---
 
-## 11. Ishlash qoidalari (keyingi sessiya uchun)
+## 11. Keyingi qadam (2026-12-02 holati)
+
+Hammasi commit va push qilingan (branch `claude/gracious-newton-ar18pr`; `main` ga PR hali ochilmagan). Taklif qilingan keyingi ish — **F2: o'tirish rejasi**
+(stollar + mehmonlarni joylashtirish; `guests.table_id` arxitekturada rejalashtirilgan, hozir yo'q; to'y ichida yangi bo'lim, `READY` ro'yxati va `nav-items.ts` ga qo'shiladi).
+Keyin: Telegram bot (token kerak), sharhga rasm, spravochnik CRUD (admin), vendor sahifasi `<title>`. Production tayyorlash (Eskiz SMS, Docker Compose, Redis/ARQ, S3)
+foydalanuvchining kompyuterida (Docker bor muhitda) qilinadi. Bulutli muhitda yangi sessiya boshida: `git pull`, `service postgresql start`, backend va frontend serverlarini
+qayta ko'taring (3-bo'lim va 1-bo'limdagi "bulutli muhit" qadamlari), sinov ma'lumotlari uchun katalog seed'i kerak bo'lsa — vendorlarni API orqali yarating (soxta emas).
+
+## 12. Ishlash qoidalari (keyingi sessiya uchun)
 - Foydalanuvchi tasdig'isiz arxitektura qarorlarini o'zgartirmang; katta bosqich oldidan reja ko'rsating.
 - Mock/soxta API yaratmang — foydalanuvchi talabi: haqiqiy production loyiha.
 - Backend o'zgarsa: `alembic revision --autogenerate` → migratsiyani ko'zdan kechirish → `alembic upgrade head` → `alembic check` → `pytest` → `ruff check`.
