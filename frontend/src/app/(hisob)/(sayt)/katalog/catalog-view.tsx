@@ -56,6 +56,7 @@ export function CatalogView() {
     homeVisit: false,
     date: "",
     slot: "",
+    attrs: [],
     minRating: null,
     sort: "rating",
     page: 1,
@@ -72,7 +73,7 @@ export function CatalogView() {
 
   function pickCategory(slug: string | null) {
     // Toʻyxona boʻlmagan kategoriyada sigʻim va joy turi ma'nosiz
-    patch({ category: slug, capacity: null, venueTypeId: null, featureIds: [] });
+    patch({ category: slug, capacity: null, venueTypeId: null, featureIds: [], attrs: [] });
     router.replace(slug ? `/katalog?category=${slug}` : "/katalog", { scroll: false });
   }
 
@@ -98,7 +99,7 @@ export function CatalogView() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <FiltersSheet filters={filters} isVenue={isVenue} onApply={(d) => patch(d)} />
+          <FiltersSheet filters={filters} isVenue={isVenue} category={selected} onApply={(d) => patch(d)} />
           <Select value={filters.sort} onValueChange={(v) => patch({ sort: v as VendorFilters["sort"] })}>
             <SelectTrigger aria-label={t("sortLabel")} className="h-12! w-52 rounded-full bg-card px-4 text-base">
               <SelectValue />

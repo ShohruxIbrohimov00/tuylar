@@ -27,7 +27,7 @@ export function ProfileView() {
   const t = useTranslations("nav");
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6">
+    <div className="flex w-full max-w-2xl flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <Link href="/kabinet">
           <Logo />
@@ -37,7 +37,7 @@ export function ProfileView() {
         </Button>
       </div>
       {me.data && <ProfileForm user={me.data} />}
-    </main>
+    </div>
   );
 }
 

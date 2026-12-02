@@ -17,6 +17,8 @@ export type VendorFilters = {
   homeVisit: boolean;
   date: string;
   slot: Slot | "";
+  /** Bo'lim xususiyatlari filtri: `genres:pop`, `seats>=7`, `with_driver:true` */
+  attrs: string[];
   minRating: number | null;
   sort: "rating" | "price_asc" | "price_desc" | "new" | "popular";
   page: number;
@@ -43,7 +45,7 @@ export function useCategories() {
   return useQuery({
     queryKey: marketKeys.categories,
     queryFn: () => unwrap(api.GET("/api/v1/categories")),
-    staleTime: HOUR,
+    staleTime: 5 * 60 * 1000, // admin boʻlim yoki xususiyat qoʻshsa tez yangilansin
   });
 }
 
@@ -81,6 +83,7 @@ export function useVendors(f: VendorFilters) {
               homeVisit: f.homeVisit || null,
               date: f.date || null,
               slot: f.date && f.slot ? f.slot : null,
+              attrs: f.attrs,
               minRating: f.minRating,
               sort: f.sort,
               page: f.page,

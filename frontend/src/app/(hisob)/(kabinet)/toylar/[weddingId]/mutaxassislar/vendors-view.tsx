@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { BriefcaseBusiness, Pencil, Phone, Plus, Store, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, CalendarCheck, Pencil, Phone, Plus, Store, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel } from "@/components/app/panel";
@@ -24,7 +24,7 @@ import {
   useWeddingVendors,
 } from "@/lib/api/wedding-vendors";
 import { canEdit, useDashboard } from "@/lib/api/weddings";
-import { formatSom } from "@/lib/format";
+import { formatDate, formatSom } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
 import type { Locale } from "@/i18n/config";
 import { BudgetForm } from "./budget-sheet";
@@ -36,6 +36,7 @@ const NONE = "none";
 
 export function VendorsView({ weddingId }: { weddingId: string }) {
   const t = useTranslations("mv");
+  const ts = useTranslations("slots");
   const locale = useLocale();
   const errorText = useErrorText();
   const dash = useDashboard(weddingId).data;
@@ -116,6 +117,22 @@ export function VendorsView({ weddingId }: { weddingId: string }) {
                   )}
                 </div>
                 {v.note && <p className="whitespace-pre-line text-muted-foreground">{v.note}</p>}
+                {v.booking && (
+                  <div className="space-y-1 rounded-2xl bg-success-soft px-4 py-3">
+                    <p className="flex items-center gap-2 font-semibold">
+                      <CalendarCheck aria-hidden className="size-4" />
+                      {t("booking.title")}
+                    </p>
+                    <p>
+                      {v.booking.title} · {formatDate(v.booking.eventDate, locale as Locale)}
+                      {v.booking.slot ? ` · ${ts(v.booking.slot as "morning")}` : ""}
+                      {v.booking.startTime ? ` · ${v.booking.startTime.slice(0, 5)}` : ""}
+                    </p>
+                    <Link href={`/kelishuv/${v.booking.inquiryId}`} className="text-sm font-semibold text-primary-ink underline-offset-4 hover:underline">
+                      {t("booking.open")} →
+                    </Link>
+                  </div>
+                )}
                 {v.expenseId && v.plannedAmount != null ? (
                   <p className="rounded-2xl bg-secondary/60 px-4 py-2 font-semibold">
                     {t("budget.inBudget", { amount: formatSom(v.plannedAmount, locale as Locale) })}

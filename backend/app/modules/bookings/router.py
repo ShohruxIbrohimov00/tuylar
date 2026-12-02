@@ -9,6 +9,12 @@ from app.shared.deps import CurrentUser, DbSession
 router = APIRouter(prefix="/inquiries", tags=["Bookings"])
 
 
+@router.get("/unread", response_model=S.UnreadSummary)
+async def unread(user: CurrentUser, db: DbSession):
+    """Menyudagi belgi: o'qilmagan xabarli kelishuvlar soni (mijoz va vendor sifatida alohida)."""
+    return await service.unread_summary(db, user)
+
+
 @router.get("/{inquiry_id}", response_model=S.ThreadOut)
 async def get_thread(inquiry_id: uuid.UUID, user: CurrentUser, db: DbSession):
     """Kelishuv: so'rov, yozishma, takliflar. Faqat mijoz va vendor egasi ko'radi (boshqalarga 404)."""

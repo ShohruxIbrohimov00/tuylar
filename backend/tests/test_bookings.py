@@ -56,6 +56,7 @@ async def test_negotiation_offer_accept_books_everything(client):
                               json={"text": "Assalomu alaykum! Kechki vaqt bo'sh."})).status_code == 201
     mine = (await client.get("/api/v1/me/inquiries", headers=auth(h))).json()["items"][0]
     assert mine["unread"] == 1 and mine["status"] == "replied"
+    assert (await client.get("/api/v1/inquiries/unread", headers=auth(h))).json() == {"client": 1, "vendor": 0}
     await client.get(f"/api/v1/inquiries/{iid}", headers=auth(h))
     assert (await client.get("/api/v1/me/inquiries", headers=auth(h))).json()["items"][0]["unread"] == 0
 

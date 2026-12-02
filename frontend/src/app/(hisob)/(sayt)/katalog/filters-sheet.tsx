@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFeatures, useVenueTypes, type VendorFilters } from "@/lib/api/market";
 import { useRegions } from "@/lib/api/hooks";
+import { pick, type CategoryFull } from "@/lib/attributes";
 import { SLOTS } from "@/lib/slots";
 
 const ANY = "any";
@@ -19,21 +20,23 @@ const trigger = "h-12! w-full rounded-full bg-card px-4 text-base";
 
 type Draft = Pick<
   VendorFilters,
-  "regionId" | "priceMax" | "capacity" | "venueTypeId" | "featureIds" | "homeVisit" | "date" | "slot" | "minRating"
+  "regionId" | "priceMax" | "capacity" | "venueTypeId" | "featureIds" | "homeVisit" | "date" | "slot" | "minRating" | "attrs"
 >;
 
 export function activeFilterCount(f: VendorFilters): number {
   return [f.regionId, f.priceMax, f.capacity, f.venueTypeId, f.date, f.minRating].filter((v) => v !== null && v !== "").length
-    + f.featureIds.length + (f.homeVisit ? 1 : 0);
+    + f.featureIds.length + (f.homeVisit ? 1 : 0) + f.attrs.length;
 }
 
 export function FiltersSheet({
   filters,
   isVenue,
+  category,
   onApply,
 }: {
   filters: VendorFilters;
   isVenue: boolean;
+  category?: CategoryFull;
   onApply: (draft: Draft) => void;
 }) {
   const t = useTranslations("catalog");
@@ -57,6 +60,7 @@ export function FiltersSheet({
         <FiltersForm
           filters={filters}
           isVenue={isVenue}
+          category={category}
           onApply={(d) => {
             onApply(d);
             setOpen(false);
@@ -67,7 +71,7 @@ export function FiltersSheet({
   );
 }
 
-function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; isVenue: boolean; onApply: (d: Draft) => void }) {
+function FiltersForm({ filters, isVenue, category, onApply }: { filters: VendorFilters; isVenue: boolean; category?: CategoryFull; onApply: (d: Draft) => void }) {
   const t = useTranslations("catalog");
   const ts = useTranslations("slots");
   const locale = useLocale();
@@ -84,6 +88,7 @@ function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; is
     date: filters.date,
     slot: filters.slot,
     minRating: filters.minRating,
+    attrs: filters.attrs,
   });
   const name = (n: { uz: string; ru: string }) => (locale === "ru" ? n.ru : n.uz);
   const scope = isVenue ? "venue" : "vendor";
@@ -157,6 +162,7 @@ function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; is
             </Field>
           </>
         )}
+        {category && <AttrFilters category={category} value={d.attrs} onChange={(attrs) => setD({ ...d, attrs })} />}
         <Field>
           <FieldLabel htmlFor="f-price" className="text-base">
             {t("priceMax")}
@@ -230,12 +236,78 @@ function FiltersForm({ filters, isVenue, onApply }: { filters: VendorFilters; is
           size="lg"
           className="w-full"
           onClick={() =>
-            setD({ regionId: null, priceMax: null, capacity: null, venueTypeId: null, featureIds: [], homeVisit: false, date: "", slot: "", minRating: null })
+            setD({ regionId: null, priceMax: null, capacity: null, venueTypeId: null, featureIds: [], homeVisit: false, date: "", slot: "", minRating: null, attrs: [] })
           }
         >
           {t("reset")}
         </Button>
       </FieldGroup>
     </form>
+  );
+}
+
+
+/** Bo'limga xos filtrlar (faqat `filterable`): tanlovlar — chiplar, ha/yo'q — belgi, son — "kamida". */
+function AttrFilters({ category, value, onChange }: { category: CategoryFull; value: string[]; onChange: (v: string[]) => void }) {
+  const locale = useLocale();
+  const t = useTranslations("catalog");
+  const defs = category.attributes.filter((a) => a.filterable && a.type !== "text" && a.type !== "links");
+  if (defs.length === 0) return null;
+  const without = (key: string) => value.filter((x) => !x.startsWith(`${key}:`) && !x.startsWith(`${key}>=`));
+  const current = (key: string) => value.find((x) => x.startsWith(`${key}:`))?.slice(key.length + 1);
+  return (
+    <section className="space-y-4 rounded-3xl bg-secondary/40 p-4" aria-label={t("attrFilters")}>
+      <p className="font-semibold">{t("attrFilters")}</p>
+      {defs.map((d) => {
+        const label = pick(d.label, locale);
+        if (d.type === "bool") {
+          const on = value.includes(`${d.key}:true`);
+          return (
+            <label key={`${d.scope}-${d.key}`} className="flex items-center gap-3 text-base font-medium">
+              <Checkbox checked={on} onCheckedChange={(v) => onChange(v === true ? [...without(d.key), `${d.key}:true`] : without(d.key))} className="size-6" />
+              {label}
+            </label>
+          );
+        }
+        if (d.type === "number") {
+          const cur = value.find((x) => x.startsWith(`${d.key}>=`))?.slice(d.key.length + 2) ?? "";
+          return (
+            <Field key={`${d.scope}-${d.key}`}>
+              <FieldLabel htmlFor={`fa-${d.key}`} className="text-base">{t("atLeast", { label })}</FieldLabel>
+              <Input
+                id={`fa-${d.key}`}
+                inputMode="numeric"
+                value={cur}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                  onChange(digits ? [...without(d.key), `${d.key}>=${digits}`] : without(d.key));
+                }}
+                className="h-12 max-w-40 bg-card"
+              />
+            </Field>
+          );
+        }
+        const sel = current(d.key);
+        return (
+          <fieldset key={`${d.scope}-${d.key}`} className="space-y-2">
+            <legend className="text-base font-medium">{label}</legend>
+            <div className="flex flex-wrap gap-2">
+              {d.options.map((o) => (
+                <Button
+                  key={o.value}
+                  type="button"
+                  size="sm"
+                  variant={sel === o.value ? "default" : "secondary"}
+                  aria-pressed={sel === o.value}
+                  onClick={() => onChange(sel === o.value ? without(d.key) : [...without(d.key), `${d.key}:${o.value}`])}
+                >
+                  {pick(o.label, locale)}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+        );
+      })}
+    </section>
   );
 }

@@ -8,7 +8,16 @@ import { isLocale, LOCALES, saveLocale, type Locale } from "@/i18n/config";
 // Til nomi har doim oʻz tilida yoziladi: tarjima qilinmaydi
 const NAMES: Record<Locale, string> = { uz: "Oʻzbekcha", ru: "Русский" };
 
-export function LanguageSwitcher({ onChange, className }: { onChange?: (locale: Locale) => void; className?: string }) {
+/** `compact` — "UZ / RU" ko'rinishida (tor yuqori panellar uchun); to'liq nomi ekran o'qigichga aytiladi. */
+export function LanguageSwitcher({
+  onChange,
+  className,
+  compact = false,
+}: {
+  onChange?: (locale: Locale) => void;
+  className?: string;
+  compact?: boolean;
+}) {
   const locale = useLocale();
   const router = useRouter();
   const t = useTranslations("language");
@@ -32,9 +41,14 @@ export function LanguageSwitcher({ onChange, className }: { onChange?: (locale: 
           key={code}
           value={code}
           lang={code}
-          className="h-10 rounded-full! bg-secondary px-4 text-sm font-semibold data-[state=on]:bg-primary data-[state=on]:text-white"
+          aria-label={NAMES[code]}
+          className={
+            compact
+              ? "h-9 min-w-10 rounded-full! bg-secondary px-2.5 text-xs font-bold uppercase data-[state=on]:bg-primary data-[state=on]:text-white"
+              : "h-10 rounded-full! bg-secondary px-4 text-sm font-semibold data-[state=on]:bg-primary data-[state=on]:text-white"
+          }
         >
-          {NAMES[code]}
+          {compact ? code : NAMES[code]}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

@@ -14,10 +14,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAdminCategories, useCreateCategory, useDeleteCategory, useUpdateCategory } from "@/lib/api/admin";
 import type { Schemas } from "@/lib/api/client";
 import { useErrorText } from "@/lib/use-error-text";
+import { AttributesManager } from "./attributes-manager";
 
 type Cat = Schemas["AdminCategory"];
 type Kind = Cat["kind"];
 const KINDS: Kind[] = ["vendor", "product", "venue"];
+type Layout = Cat["profileLayout"];
+const LAYOUTS: Layout[] = ["service", "performer", "visual", "product", "fleet", "venue"];
 
 /** Katalog boʻlimlari: xizmat (fotograf...), mahsulot (tort, salat...) va joy (toʻyxona). Kodsiz qoʻshiladi. */
 export function CategoriesTab() {
@@ -39,6 +42,7 @@ export function CategoriesTab() {
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {c.nameUz}
                   <Badge variant="secondary">{t(`kind.${c.kind}`)}</Badge>
+                  <Badge variant="outline">{t(`layout.${c.profileLayout}`)}</Badge>
                   {!c.isActive && <Badge variant="outline">{t("hidden")}</Badge>}
                 </p>
                 <p className="text-sm text-muted-foreground">{c.nameRu} · {c.slug} · {t("vendors", { count: c.vendorsCount })}</p>
@@ -52,6 +56,12 @@ export function CategoriesTab() {
       </Panel>
       <ResponsiveSheet open={sheet.open} onOpenChange={(open) => setSheet((p) => ({ ...p, open }))} title={t(sheet.cat ? "edit" : "add")} description={t("hint")}>
         {sheet.open && <CategoryForm key={sheet.cat?.id ?? "new"} cat={sheet.cat} close={() => setSheet((p) => ({ ...p, open: false }))} />}
+        {sheet.open && sheet.cat && (
+          <section className="mt-8 space-y-3 border-t pt-6" aria-labelledby="attrs-title">
+            <h3 id="attrs-title" className="text-xl font-bold">{t("attrsTitle")}</h3>
+            <AttributesManager categoryId={sheet.cat.id} />
+          </section>
+        )}
       </ResponsiveSheet>
     </div>
   );
@@ -65,6 +75,7 @@ function CategoryForm({ cat, close }: { cat: Cat | null; close: () => void }) {
   const update = useUpdateCategory();
   const [slug, setSlug] = useState(cat?.slug ?? "");
   const [kind, setKind] = useState<Kind>(cat?.kind ?? "vendor");
+  const [layout, setLayout] = useState<Layout>(cat?.profileLayout ?? "service");
   const [nameUz, setNameUz] = useState(cat?.nameUz ?? "");
   const [nameRu, setNameRu] = useState(cat?.nameRu ?? "");
   const [active, setActive] = useState(cat?.isActive ?? true);
@@ -81,8 +92,8 @@ function CategoryForm({ cat, close }: { cat: Cat | null; close: () => void }) {
           setInvalid(true);
           return;
         }
-        if (cat) update.mutate({ id: cat.id, body: { kind, nameUz: nameUz.trim(), nameRu: nameRu.trim(), isActive: active } }, { onSuccess: close });
-        else create.mutate({ slug, kind, nameUz: nameUz.trim(), nameRu: nameRu.trim(), isActive: active }, { onSuccess: close });
+        if (cat) update.mutate({ id: cat.id, body: { kind, profileLayout: layout, nameUz: nameUz.trim(), nameRu: nameRu.trim(), isActive: active } }, { onSuccess: close });
+        else create.mutate({ slug, kind, profileLayout: layout, nameUz: nameUz.trim(), nameRu: nameRu.trim(), isActive: active }, { onSuccess: close });
       }}
     >
       <FieldGroup className="gap-4">
@@ -100,6 +111,14 @@ function CategoryForm({ cat, close }: { cat: Cat | null; close: () => void }) {
             <SelectContent>{KINDS.map((k) => (<SelectItem key={k} value={k}>{t(`kind.${k}`)} — {t(`kindHint.${k}`)}</SelectItem>))}</SelectContent>
           </Select>
           {locked && <p className="text-sm text-muted-foreground">{t("inUse")}</p>}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="ct-layout" className="text-base">{t("layoutLabel")}</FieldLabel>
+          <Select value={layout} onValueChange={(v) => setLayout(v as Layout)}>
+            <SelectTrigger id="ct-layout" className="h-12! w-full rounded-full bg-card px-4 text-base"><SelectValue /></SelectTrigger>
+            <SelectContent>{LAYOUTS.map((l) => (<SelectItem key={l} value={l}>{t(`layout.${l}`)}</SelectItem>))}</SelectContent>
+          </Select>
+          <p className="text-sm text-muted-foreground">{t("layoutHint")}</p>
         </Field>
         <Field data-invalid={invalid && nameUz.trim().length < 2 ? true : undefined}>
           <FieldLabel htmlFor="ct-uz" className="text-base">{t("nameUz")}</FieldLabel>

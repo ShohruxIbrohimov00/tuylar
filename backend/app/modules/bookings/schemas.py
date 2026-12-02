@@ -130,3 +130,8 @@ class ThreadOut(CamelModel):
     booking: OfferOut | None  # qabul qilingan taklif
     services: list[ServiceOption]  # taklif berishda tanlash uchun (vendorning faol xizmatlari)
     can_write: bool  # mijoz anonim bo'lsa yozishma yo'q (faqat telefon)
+
+
+class UnreadSummary(CamelModel):
+    client: int  # mijoz sifatida: javob kelgan kelishuvlar
+    vendor: int  # vendor sifatida: yangi/javobsiz so'rovlar

@@ -426,3 +426,15 @@ async def _undo_tasks(db: AsyncSession, wedding_id: uuid.UUID, vendor: Vendor) -
         cats = set((task.vendor_categories or "").split(","))
         if cat.slug in cats and not (cats & booked_cats):
             task.is_done, task.done_at, task.done_by_booking = False, None, False
+
+
+async def unread_summary(db: AsyncSession, user: User) -> S.UnreadSummary:
+    """Menyu uchun: mijoz sifatida va vendor sifatida o'qilmagan kelishuvlar soni (oxirgi 200 tasi)."""
+    client_rows = list(await db.scalars(select(Inquiry).where(Inquiry.user_id == user.id)
+                                        .order_by(Inquiry.last_activity_at.desc()).limit(200)))
+    vendor_id = await db.scalar(select(Vendor.id).where(Vendor.owner_user_id == user.id))
+    vendor_rows = list(await db.scalars(select(Inquiry).where(Inquiry.vendor_id == vendor_id)
+                                        .order_by(Inquiry.last_activity_at.desc()).limit(200))) if vendor_id else []
+    client = await unread_counts(db, client_rows, user.id, Party.client)
+    vendor = await unread_counts(db, vendor_rows, user.id, Party.vendor)
+    return S.UnreadSummary(client=sum(1 for v in client.values() if v), vendor=sum(1 for v in vendor.values() if v))

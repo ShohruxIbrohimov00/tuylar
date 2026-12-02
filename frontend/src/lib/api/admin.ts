@@ -139,3 +139,32 @@ export const useUpdateCategory = () =>
 export const useDeleteCategory = () =>
   useCategoryMutation((id: number) =>
     unwrap(api.DELETE("/api/v1/admin/categories/{category_id}", { params: { path: { category_id: id } } })));
+
+export function useAdminAttributes(categoryId: number) {
+  return useQuery({
+    queryKey: ["admin", "categories", categoryId, "attributes"],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/admin/categories/{category_id}/attributes", { params: { path: { category_id: categoryId } } })),
+  });
+}
+
+function useAttrMutation<V>(categoryId: number, fn: (v: V) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "categories", categoryId, "attributes"] });
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+    },
+  });
+}
+
+export const useCreateAttribute = (categoryId: number) =>
+  useAttrMutation(categoryId, (body: Schemas["AdminAttributeIn"]) =>
+    unwrap(api.POST("/api/v1/admin/categories/{category_id}/attributes", { params: { path: { category_id: categoryId } }, body })));
+export const useUpdateAttribute = (categoryId: number) =>
+  useAttrMutation(categoryId, ({ id, body }: { id: number; body: Schemas["AdminAttributeUpdate"] }) =>
+    unwrap(api.PATCH("/api/v1/admin/category-attributes/{attribute_id}", { params: { path: { attribute_id: id } }, body })));
+export const useDeleteAttribute = (categoryId: number) =>
+  useAttrMutation(categoryId, (id: number) =>
+    unwrap(api.DELETE("/api/v1/admin/category-attributes/{attribute_id}", { params: { path: { attribute_id: id } } })));

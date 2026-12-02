@@ -80,7 +80,13 @@
     "weddings": "Mening toʻylarim",
     "profile": "Profil",
     "catalog": "Katalog",
-    "vendors": "Mutaxassislar"
+    "vendors": "Mutaxassislar",
+    "deals": "Kelishuvlar",
+    "favorites": "Sevimlilar",
+    "compare": "Solishtirish",
+    "business": "Biznes kabinet",
+    "admin": "Admin panel",
+    "login": "Kirish"
   },
   "shell": {
     "soon": "tez orada",
@@ -91,7 +97,8 @@
     "toggleMenu": "Menyuni yigʻish yoki ochish",
     "notificationsSoon": "Xabarlar (tez orada)",
     "bell": "Xabarlar",
-    "bellUnread": "Xabarlar, oʻqilmagani: {count}"
+    "bellUnread": "Xabarlar, oʻqilmagani: {count}",
+    "login": "Kirish"
   },
   "roles": {
     "owner": "Toʻy egasi",
@@ -316,7 +323,27 @@
     "needTime": "Boshlanish vaqtini tanlang.",
     "eventDelete": "Tadbirni oʻchirish",
     "timelineEmptyTitle": "Reja hali yozilmagan",
-    "timelineEmptyText": "Toʻy kuni qaysi soatda nima boʻlishini yozing: mehmonlar yigʻilishi, nikoh, ovqat, raqs."
+    "timelineEmptyText": "Toʻy kuni qaysi soatda nima boʻlishini yozing: mehmonlar yigʻilishi, nikoh, ovqat, raqs.",
+    "vstage": {
+      "stage": {
+        "none": "Hali tanlanmagan",
+        "considering": "Tanlanmoqda",
+        "inquiry": "Soʻrov yuborildi",
+        "offer": "Taklif keldi",
+        "booked": "Band qilindi"
+      },
+      "next": {
+        "none": "Katalogdan topish",
+        "considering": "Soʻrov yuborish",
+        "inquiry": "Javobni koʻrish",
+        "offer": "Taklifni koʻrish"
+      },
+      "auto": "(sayt orqali bron)",
+      "manualTitle": "Sayt orqali bron qilinmadi",
+      "manualText": "Bu ish mutaxassis sayt orqali band qilinganda oʻzi bajariladi: sana kalendarda band boʻladi, narx budjetga yoziladi. Boshqa yoʻl bilan kelishgan boʻlsangiz, qoʻlda belgilang.",
+      "manualConfirm": "Boshqa yoʻl bilan kelishdim",
+      "findInCatalog": "Katalogdan topish"
+    }
   },
   "rsvp": {
     "attending": "Keladi",
@@ -496,7 +523,14 @@
     "vendorApproved": "Profilingiz tasdiqlandi va katalogda koʻrinadi.",
     "vendorRejected": "Profilingiz rad etildi: {reason}",
     "vendorSuspended": "Profilingiz toʻxtatildi: {reason}",
-    "reviewPublished": "Sizga yangi sharh qoʻshildi ({rating}/5)."
+    "reviewPublished": "Sizga yangi sharh qoʻshildi ({rating}/5).",
+    "messageFromVendor": "{name} sizga yozdi",
+    "messageFromClient": "Mijoz yozdi ({name})",
+    "offerFromVendor": "{name} taklif yubordi: sana, vaqt va narx",
+    "offerFromClient": "Mijoz oʻz taklifini yubordi ({name})",
+    "offerDeclined": "Taklif rad etildi ({name})",
+    "bookingConfirmed": "Bron tasdiqlandi: {name}",
+    "bookingCancelled": "Bron bekor qilindi: {name}"
   },
   "invitation": {
     "title": "Taklifnoma",
@@ -627,7 +661,8 @@
     "login": "Kirish",
     "profile": "Profil",
     "nav": "Asosiy boʻlimlar",
-    "back": "Katalogga qaytish"
+    "back": "Katalogga qaytish",
+    "tagline": "toʻyni birga rejalashtiramiz"
   },
   "catalog": {
     "title": "Toʻyxona va xizmatlar katalogi",
@@ -690,7 +725,10 @@
     "compareOpen": "Koʻrish",
     "compareClear": "Tozalash",
     "free": "Bepul",
-    "priceFromUnit": "{amount} dan · {unit}"
+    "priceFromUnit": "{amount} dan · {unit}",
+    "attrFilters": "Yoʻnalishga xos",
+    "atLeast": "{label}: kamida",
+    "highlights": "Asosiy xususiyatlar"
   },
   "vendor": {
     "notFound": "Bu sahifa topilmadi yoki hali eʼlon qilinmagan.",
@@ -788,7 +826,63 @@
     "zonePrice": "{price}",
     "zoneAgree": "narxi kelishiladi",
     "zoneAll": "Butun {region}",
-    "products": "Mahsulotlar"
+    "products": "Mahsulotlar",
+    "inqSlot": "Kunning qaysi qismi",
+    "inqAnySlot": "Hali bilmayman",
+    "inqNoService": "Hali tanlamadim",
+    "inqService": {
+      "venue": "Qaysi menyu yoki zal",
+      "performer": "Qaysi dastur",
+      "visual": "Qaysi paket",
+      "product": "Qaysi mahsulot",
+      "fleet": "Qaysi mashina",
+      "service": "Qaysi xizmat"
+    },
+    "inqLoginHint": "Kirgan holda yuborsangiz, javob va aniq taklif (sana, vaqt, narx) shu saytda keladi va bir bosishda bron qilasiz.",
+    "cta": {
+      "venue": "Sana va kun qismini tanlab soʻrov yuboring — toʻyxona aniq narx va shartlarni taklif qiladi.",
+      "performer": "Sana va vaqtni yozing — ijrochi dastur va narxni taklif qiladi, siz qabul qilsangiz bron tasdiqlanadi.",
+      "visual": "Sana va paketni tanlang — aniq narx va topshirish muddatini kelishasiz.",
+      "product": "Miqdor va sanani yozing — narx, yetkazish va tayyor boʻlish vaqtini kelishasiz.",
+      "fleet": "Sana, vaqt va mashinani tanlang — soatlar va umumiy narxni kelishasiz.",
+      "service": "Soʻrov yuboring — shartlar va narxni shu yerda kelishasiz."
+    },
+    "sections": {
+      "attrs": {
+        "venue": "Shartlar",
+        "performer": "Ijro haqida",
+        "visual": "Uslub va shartlar",
+        "product": "Mahsulot haqida",
+        "fleet": "Avtopark haqida",
+        "service": "Xususiyatlar"
+      },
+      "links": {
+        "visual": "Ishlardan namunalar",
+        "other": "Videolar"
+      },
+      "services": {
+        "venue": "Menyu va paketlar",
+        "performer": "Dasturlar va narxlar",
+        "visual": "Paketlar",
+        "product": "Mahsulotlar",
+        "fleet": "Avtopark",
+        "service": "Xizmatlar va narxlar"
+      }
+    },
+    "facts": {
+      "capacity": "Sigʻimi",
+      "type": "Turi",
+      "parking": "Avtoturargoh",
+      "places": "{count} joy",
+      "who": "Kim",
+      "cars": "Mashinalar",
+      "lead": "Buyurtma",
+      "days": "{count} kun oldin",
+      "delivery": "Yetkazish",
+      "main": "Asosiy"
+    },
+    "yes": "Ha",
+    "no": "Yoʻq"
   },
   "personal": {
     "favTitle": "Sevimlilar",
@@ -871,7 +965,9 @@
       "inquiries": "Soʻrovlar",
       "reviews": "Sharhlar",
       "products": "Mahsulotlar",
-      "delivery": "Yetkazib berish"
+      "delivery": "Yetkazib berish",
+      "fleet": "Avtopark",
+      "programs": "Dasturlar va narxlar"
     },
     "save": "Saqlash",
     "saved": "Saqlandi",
@@ -940,7 +1036,9 @@
       "needName": "Xizmat nomini yozing.",
       "empty": "Xizmatlar yoʻq.",
       "minHour": "Kamida necha soat (shart emas)",
-      "minPerson": "Kamida necha kishi (shart emas)"
+      "minPerson": "Kamida necha kishi (shart emas)",
+      "min": "Eng kam buyurtma (shart emas)",
+      "minHint": "Masalan, tort uchun 2 kg"
     },
     "ph": {
       "title": "Rasmlar",
@@ -980,7 +1078,8 @@
         "lost": "Kelishilmagan"
       },
       "changeStatus": "Holatni oʻzgartirish: {name}",
-      "at": "Kelgan: {date}"
+      "at": "Kelgan: {date}",
+      "hint": "Har bir soʻrov — alohida kelishuv: yozishing, aniq taklif bering, mijoz qabul qilsa bron tasdiqlanadi."
     },
     "r": {
       "title": "Sharhlar",
@@ -1008,7 +1107,9 @@
       "needName": "Mahsulot nomini yozing.",
       "empty": "Mahsulotlar yoʻq.",
       "min": "Eng kam buyurtma (shart emas)",
-      "minHint": "Masalan, tort uchun 2 kg"
+      "minHint": "Masalan, tort uchun 2 kg",
+      "minHour": "Kamida necha soat (shart emas)",
+      "minPerson": "Kamida necha kishi (shart emas)"
     },
     "dl": {
       "title": "Olib ketish va yetkazib berish",
@@ -1030,6 +1131,60 @@
       "saved": "Saqlandi",
       "needOne": "Kamida bitta usulni tanlang: olib ketish yoki yetkazish.",
       "agree": "Kelishiladi"
+    },
+    "fl": {
+      "title": "Avtopark",
+      "hint": "Har bir mashinani alohida qoʻshing: marka, model, rang, oʻrindiqlar va soatbay narx.",
+      "add": "Mashina qoʻshish",
+      "edit": "Mashinani tahrirlash",
+      "nameUz": "Nomi (masalan, Mercedes S-Class oq)",
+      "nameRu": "Nomi ruscha (shart emas)",
+      "descUz": "Tavsif (oʻzbekcha)",
+      "descRu": "Tavsif (ruscha, shart emas)",
+      "price": "Narxi",
+      "unit": "Qanday hisoblanadi",
+      "active": "Katalogda koʻrsatilsin",
+      "hidden": "Yashirin",
+      "delete": "Mashinani oʻchirish",
+      "needName": "Mashina nomini yozing.",
+      "empty": "Hali mashina qoʻshilmagan.",
+      "minHour": "Kamida necha soat",
+      "minPerson": "Kamida necha kishi (shart emas)",
+      "min": "Eng kam buyurtma (shart emas)",
+      "minHint": "Masalan, tort uchun 2 kg"
+    },
+    "pf": {
+      "title": "Dasturlar va narxlar",
+      "hint": "Chiqish turlari: masalan, «Toʻyda 2 soat jonli ijro», «Nikoh marosimi».",
+      "add": "Dastur qoʻshish",
+      "edit": "Dasturni tahrirlash",
+      "nameUz": "Dastur nomi (oʻzbekcha)",
+      "nameRu": "Dastur nomi (ruscha, shart emas)",
+      "descUz": "Tavsif (oʻzbekcha)",
+      "descRu": "Tavsif (ruscha, shart emas)",
+      "price": "Narxi",
+      "unit": "Qanday hisoblanadi",
+      "active": "Katalogda koʻrsatilsin",
+      "hidden": "Yashirin",
+      "delete": "Dasturni oʻchirish",
+      "needName": "Dastur nomini yozing.",
+      "empty": "Hali dastur yoʻq.",
+      "minHour": "Kamida necha soat (shart emas)",
+      "minPerson": "Kamida necha kishi (shart emas)",
+      "min": "Eng kam buyurtma (shart emas)",
+      "minHint": "Masalan, tort uchun 2 kg"
+    },
+    "at": {
+      "title": {
+        "venue": "Shartlar",
+        "performer": "Ijro haqida",
+        "visual": "Uslub va shartlar",
+        "product": "Mahsulot haqida",
+        "fleet": "Avtopark haqida",
+        "service": "Xususiyatlar"
+      },
+      "hint": "Bu maʼlumotlar profilingizda koʻrinadi, mijozlar katalogda shu boʻyicha saralaydi va solishtiradi. * — majburiy.",
+      "saved": "Saqlandi"
     }
   },
   "admin": {
@@ -1140,7 +1295,49 @@
       "hidden": "Yashirin",
       "vendors": "{count} ta mutaxassis",
       "inUse": "Bu boʻlimda mutaxassislar bor: turini oʻzgartirib va oʻchirib boʻlmaydi, faqat yashirish mumkin.",
-      "invalid": "Nomlarni (2+ harf) va lotincha qisqa nomni toʻgʻri yozing."
+      "invalid": "Nomlarni (2+ harf) va lotincha qisqa nomni toʻgʻri yozing.",
+      "layoutLabel": "Profil koʻrinishi",
+      "layoutHint": "Mijozga koʻrinadigan profil qanday tuzilishini belgilaydi.",
+      "attrsTitle": "Boʻlim xususiyatlari",
+      "layout": {
+        "service": "Oddiy xizmat",
+        "performer": "Ijrochi (janr, video)",
+        "visual": "Foto/video (uslub, portfolio)",
+        "product": "Mahsulot (tort, taom)",
+        "fleet": "Avtopark (mashinalar)",
+        "venue": "Toʻyxona (zallar, sigʻim)"
+      }
+    },
+    "attr": {
+      "hint": "Mutaxassislar shu maydonlarni toʻldiradi, mijozlar katalogda shu boʻyicha qidiradi.",
+      "empty": "Hali xususiyat yoʻq.",
+      "add": "Xususiyat qoʻshish",
+      "delete": "Oʻchirish",
+      "required": "Majburiy",
+      "filterable": "Katalog filtrida",
+      "optionsCount": "{count} ta variant",
+      "key": "Kalit (lotincha, masalan genres)",
+      "typeLabel": "Turi",
+      "labelUz": "Nomi (oʻzbekcha)",
+      "labelRu": "Nomi (ruscha)",
+      "unitUz": "Birlik (oʻzbekcha, masalan kishi)",
+      "unitRu": "Birlik (ruscha)",
+      "scopeLabel": "Qayerga tegishli",
+      "options": "Variantlar",
+      "optionsHint": "Har qatorda bitta: kalit | oʻzbekcha | ruscha",
+      "invalid": "Kalit (2+ lotin harf), ikki tildagi nom va tanlov uchun variantlarni toʻldiring.",
+      "type": {
+        "select": "Bitta tanlov",
+        "multiselect": "Bir nechta tanlov",
+        "number": "Son",
+        "bool": "Ha / yoʻq",
+        "text": "Matn",
+        "links": "Havolalar"
+      },
+      "scope": {
+        "vendor": "Profilga",
+        "service": "Har bir xizmatga"
+      }
     }
   },
   "mv": {
@@ -1197,7 +1394,11 @@
       "change": "Summani oʻzgartirish",
       "toExpenses": "Xarajatlarda koʻrish"
     },
-    "total": "Jami: {count}"
+    "total": "Jami: {count}",
+    "booking": {
+      "title": "Sayt orqali band qilingan",
+      "open": "Kelishuvni ochish"
+    }
   },
   "addToWedding": {
     "button": "Toʻyimga qoʻshish",
@@ -1256,5 +1457,154 @@
     "freeParts": "Boʻsh",
     "noFree": "Boʻsh qism yoʻq",
     "totalNoGuests": "Umumiy narx (mehmon sonini kiriting)"
+  },
+  "platformRoles": {
+    "couple": "Kelin-kuyov",
+    "vendor": "Mutaxassis",
+    "moderator": "Moderator",
+    "admin": "Administrator"
+  },
+  "attrs": {
+    "required": "Bu maydon majburiy",
+    "notSet": "Tanlanmagan",
+    "addLink": "Havola qoʻshish",
+    "removeLink": "Havolani oʻchirish",
+    "httpsOnly": "Havola https:// bilan boshlanishi kerak",
+    "yes": "Ha",
+    "no": "Yoʻq",
+    "title": "Xususiyatlar",
+    "hint": "Mijozlar sizni shu maʼlumotlar boʻyicha qidiradi va solishtiradi.",
+    "saved": "Saqlandi"
+  },
+  "deal": {
+    "title": "Kelishuv",
+    "listTitle": "Kelishuvlar",
+    "listHint": "Mutaxassislar bilan yozishma, takliflar va bronlar. Taklifni qabul qilsangiz — bron tasdiqlanadi.",
+    "emptyTitle": "Hali kelishuv yoʻq",
+    "emptyText": "Katalogdan mutaxassis tanlang va unga soʻrov yuboring: sana, vaqt va narxni shu yerda kelishasiz.",
+    "toCatalog": "Katalogga oʻtish",
+    "toList": "Kelishuvlarga qaytish",
+    "notFound": "Kelishuv topilmadi yoki sizga tegishli emas.",
+    "back": "Orqaga",
+    "client": "Mijoz",
+    "date": "Sana",
+    "guests": "Mehmonlar",
+    "guestsCount": "{count} kishi",
+    "wedding": "Toʻy",
+    "profile": "Profilni koʻrish",
+    "chat": "Yozishma",
+    "request": "Soʻrov",
+    "message": "Xabar",
+    "messagePlaceholder": "Xabar yozing…",
+    "send": "Yuborish",
+    "anonymous": "Mijoz roʻyxatdan oʻtmagan, shuning uchun sayt ichida yozishma yoʻq. U bilan telefon orqali bogʻlaning.",
+    "unread": "Oʻqilmagan: {count}",
+    "offerMine": "taklifingiz",
+    "offerTheirs": "sizga taklif",
+    "offerAccepted": "bron",
+    "nextClient": "Shartlarni kelishing",
+    "nextVendor": "Aniq taklif bering",
+    "howClient": "Mutaxassis sana, vaqt va narxni taklif qiladi — siz qabul qilsangiz bron tasdiqlanadi. Oʻz variantingizni ham taklif qilishingiz mumkin.",
+    "howVendor": "Sana, kun qismi, xizmat va umumiy narxni yozing. Mijoz qabul qilsa — bron tasdiqlanadi va kalendaringizda shu vaqt band boʻladi.",
+    "proposeClient": "Oʻz variantimni taklif qilish",
+    "proposeVendor": "Taklif yuborish",
+    "booked": "Bron tasdiqlangan",
+    "prepaymentText": "Oldindan toʻlov: {amount}",
+    "bookedHintClient": "Toʻyingizda mutaxassis «band qilindi», budjetga yozildi, tegishli ish bajarildi.",
+    "bookedHintVendor": "Kalendaringizda shu kun va vaqt band qilindi.",
+    "cancelBooking": "Bronni bekor qilish",
+    "closeDeal": "Kelishuvni yopish",
+    "cancelReason": "Nima uchun bekor qilinyapti?",
+    "closeReason": "Sababi (shart emas)",
+    "cancelEffects": "Band kun boʻshaydi, mutaxassis «koʻrib chiqilmoqda» holatiga qaytadi, ish qayta ochiladi. Budjetdagi yozuv va toʻlovlar saqlanadi.",
+    "cancelConfirm": "Bekor qilish",
+    "closeConfirm": "Yopish",
+    "keep": "Qoldirish",
+    "status": {
+      "new": "Yangi",
+      "viewed": "Koʻrildi",
+      "replied": "Yozishmoqda",
+      "offered": "Taklif kutmoqda",
+      "booked": "Band qilindi",
+      "won": "Kelishildi",
+      "lost": "Yopilgan",
+      "cancelled": "Bekor qilingan"
+    },
+    "event": {
+      "offer_accepted": "Taklif qabul qilindi — bron tasdiqlandi",
+      "offer_declined": "Taklif rad etildi",
+      "offer_withdrawn": "Taklif qaytarib olindi",
+      "booking_cancelled": "Bron bekor qilindi",
+      "closed": "Kelishuv yopildi",
+      "unknown": "Oʻzgarish"
+    },
+    "offer": {
+      "fromMe": "Sizning taklifingiz",
+      "fromVendor": "Mutaxassis taklifi",
+      "fromClient": "Mijoz taklifi",
+      "date": "Sana",
+      "time": "Vaqt",
+      "startsAt": "{time} da boshlanadi",
+      "quantity": "Miqdori",
+      "total": "Umumiy narx",
+      "prepayment": "Oldindan toʻlov",
+      "validUntil": "Taklif amal qiladi",
+      "expired": "Muddati oʻtgan",
+      "status": {
+        "pending": "Javob kutilmoqda",
+        "accepted": "Qabul qilindi",
+        "declined": "Rad etildi",
+        "withdrawn": "Amalda emas",
+        "cancelled": "Bekor qilingan"
+      },
+      "accept": "Qabul qilish",
+      "counter": "Boshqa variant taklif qilish",
+      "decline": "Rad etish",
+      "declineReason": "Sababini yozing (shart emas)",
+      "declineConfirm": "Rad etish",
+      "back": "Orqaga",
+      "waiting": "Ikkinchi tomon javobini kutyapmiz.",
+      "withdraw": "Qaytarib olish",
+      "confirmTitle": "Bronni tasdiqlaysizmi?",
+      "acceptConfirm": "Ha, tasdiqlayman",
+      "whichWedding": "Qaysi toʻyga yozilsin?",
+      "chooseWedding": "Toʻyni tanlang",
+      "effects": {
+        "c1": "Mutaxassis toʻyingizda «band qilindi» boʻladi",
+        "c2": "Narx budjetga xarajat sifatida yoziladi",
+        "c3": "Shu boʻlimdagi ish oʻzi bajarilgan boʻladi",
+        "c4": "Mutaxassis kalendarida shu vaqt band boʻladi",
+        "v1": "Kalendaringizda shu kun va vaqt band boʻladi",
+        "v2": "Mijozga bron tasdiqlangani haqida xabar boradi",
+        "v3": "Mijozning toʻy rejasi va budjeti yangilanadi"
+      }
+    },
+    "form": {
+      "hintVendor": "Aniq shartlarni yozing. Mijoz qabul qilsa — bron tasdiqlanadi.",
+      "hintClient": "Oʻzingizga qulay shartlarni taklif qiling. Mutaxassis qabul qilsa — bron tasdiqlanadi.",
+      "service": "Xizmat yoki mahsulot",
+      "noService": "Roʻyxatdan tanlamaslik",
+      "title": "Nima kelishilmoqda",
+      "needTitle": "Qisqacha yozing, masalan: «Kechki toʻy, 2 soat jonli ijro».",
+      "date": "Sana",
+      "needDate": "Bugundan keyingi sanani tanlang.",
+      "time": "Boshlanish vaqti (shart emas)",
+      "slot": "Kunning qaysi qismi",
+      "anySlot": "Koʻrsatilmagan",
+      "slotHint": "Kun qismi koʻrsatilsa, bron tasdiqlanganda shu vaqt kalendarda band boʻladi.",
+      "qty": "Miqdori (soat, dona, kishi…)",
+      "qtyUnit": "Miqdori ({unit})",
+      "total": "Umumiy narx",
+      "useCalc": "Hisoblangan narxni qoʻyish: {amount}",
+      "needTotal": "Umumiy narxni yozing.",
+      "prepayment": "Oldindan toʻlov (shart emas)",
+      "noPrepay": "Avans yoʻq",
+      "prepayTooBig": "Avans umumiy narxdan katta boʻlmasin.",
+      "terms": "Shartlar",
+      "termsPlaceholder": "Masalan: avans 3 kun ichida, yoʻl haqi alohida, qoʻshimcha soat — 500 000 soʻm",
+      "validUntil": "Taklif qachongacha amal qiladi",
+      "validHint": "Shu kungacha javob boʻlmasa, taklif oʻz kuchini yoʻqotadi.",
+      "send": "Taklifni yuborish"
+    }
   }
 }

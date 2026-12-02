@@ -7,6 +7,8 @@ import { Cover } from "@/components/art/cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCompare } from "@/lib/compare";
+import { useCategories } from "@/lib/api/market";
+import { highlights } from "@/lib/attributes";
 import type { Schemas } from "@/lib/api/client";
 import type { Locale } from "@/i18n/config";
 import { formatSom, formatSomShort } from "@/lib/format";
@@ -42,6 +44,9 @@ export function VendorCard({ vendor }: { vendor: Schemas["VendorCard"] }) {
     .join(", ");
   const priceText = price(vendor);
   const cap = capacity(vendor);
+  const locale = useLocale();
+  const category = useCategories().data?.find((c) => c.slug === vendor.category.slug);
+  const tags = highlights(category, vendor.attributes as Record<string, unknown>, locale, 3);
   const compare = useCompare();
   const inCompare = compare.slugs.includes(vendor.slug);
 
@@ -96,6 +101,13 @@ export function VendorCard({ vendor }: { vendor: Schemas["VendorCard"] }) {
             </span>
           )}
         </div>
+        {tags.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label={t("highlights")}>
+            {tags.map((x) => (
+              <li key={x} className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-semibold text-primary-ink">{x}</li>
+            ))}
+          </ul>
+        )}
         <div className="flex items-center justify-between gap-2">
           {priceText ? <p className="text-lg font-bold">{priceText}</p> : <span />}
           <Button

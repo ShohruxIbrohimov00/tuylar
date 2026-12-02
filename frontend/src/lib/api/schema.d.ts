@@ -1012,6 +1012,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/vendor/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Attributes
+         * @description Bo'limga xos xususiyatlar (janr, tillar, avtopark...). Ta'riflar: `GET /categories` → `attributes`.
+         */
+        put: operations["set_attributes_api_v1_me_vendor_attributes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/vendor/features": {
         parameters: {
             query?: never;
@@ -1707,6 +1727,42 @@ export interface paths {
         patch: operations["update_category_api_v1_admin_categories__category_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/categories/{category_id}/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Attributes */
+        get: operations["list_attributes_api_v1_admin_categories__category_id__attributes_get"];
+        put?: never;
+        /** Create Attribute */
+        post: operations["create_attribute_api_v1_admin_categories__category_id__attributes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/category-attributes/{attribute_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Attribute */
+        delete: operations["delete_attribute_api_v1_admin_category_attributes__attribute_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Attribute */
+        patch: operations["update_attribute_api_v1_admin_category_attributes__attribute_id__patch"];
+        trace?: never;
+    };
     "/api/v1/weddings/{wedding_id}/vendors": {
         parameters: {
             query?: never;
@@ -1766,6 +1822,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inquiries/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unread
+         * @description Menyudagi belgi: o'qilmagan xabarli kelishuvlar soni (mijoz va vendor sifatida alohida).
+         */
+        get: operations["unread_api_v1_inquiries_unread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description Kelishuv: so'rov, yozishma, takliflar. Faqat mijoz va vendor egasi ko'radi (boshqalarga 404).
+         */
+        get: operations["get_thread_api_v1_inquiries__inquiry_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Message */
+        post: operations["post_message_api_v1_inquiries__inquiry_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Offer
+         * @description Taklif (sana, vaqt, xizmat, narx, shartlar). Oldingi javob kutayotgan taklif bekor bo'ladi.
+         */
+        post: operations["post_offer_api_v1_inquiries__inquiry_id__offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Offer
+         * @description Ikkinchi tomon qabul qiladi → bron: band kun, to'ydagi mutaxassis, budjet va ishlar yangilanadi.
+         */
+        post: operations["accept_offer_api_v1_inquiries__inquiry_id__offers__offer_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}/offers/{offer_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Offer */
+        post: operations["decline_offer_api_v1_inquiries__inquiry_id__offers__offer_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}/offers/{offer_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Offer */
+        post: operations["withdraw_offer_api_v1_inquiries__inquiry_id__offers__offer_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inquiries/{inquiry_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel
+         * @description Bronni bekor qilish (hammasi orqaga qaytadi) yoki bron bo'lmagan kelishuvni yopish.
+         */
+        post: operations["cancel_api_v1_inquiries__inquiry_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1804,6 +2011,77 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Weddingid */
+            weddingId?: string | null;
+        };
+        /**
+         * AdminAttributeIn
+         * @description Bo'lim xususiyati. `select`/`multiselect` uchun `options` majburiy.
+         */
+        AdminAttributeIn: {
+            /** Key */
+            key: string;
+            /** @default vendor */
+            scope: components["schemas"]["AttrScope"];
+            type: components["schemas"]["AttrType"];
+            /** Labeluz */
+            labelUz: string;
+            /** Labelru */
+            labelRu: string;
+            /** Hintuz */
+            hintUz?: string | null;
+            /** Hintru */
+            hintRu?: string | null;
+            /** Unituz */
+            unitUz?: string | null;
+            /** Unitru */
+            unitRu?: string | null;
+            /**
+             * Options
+             * @default []
+             */
+            options: components["schemas"]["AttributeOptionIn"][];
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Filterable
+             * @default false
+             */
+            filterable: boolean;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+        };
+        /** AdminAttributeUpdate */
+        AdminAttributeUpdate: {
+            /** Labeluz */
+            labelUz?: string | null;
+            /** Labelru */
+            labelRu?: string | null;
+            /** Hintuz */
+            hintUz?: string | null;
+            /** Hintru */
+            hintRu?: string | null;
+            /** Unituz */
+            unitUz?: string | null;
+            /** Unitru */
+            unitRu?: string | null;
+            /** Options */
+            options?: components["schemas"]["AttributeOptionIn"][] | null;
+            /** Required */
+            required?: boolean | null;
+            /** Filterable */
+            filterable?: boolean | null;
+            /** Sort */
+            sort?: number | null;
+        };
         /** AdminCategory */
         AdminCategory: {
             /** Id */
@@ -1811,6 +2089,7 @@ export interface components {
             /** Slug */
             slug: string;
             kind: components["schemas"]["CategoryKind"];
+            profileLayout: components["schemas"]["ProfileLayout"];
             /** Nameuz */
             nameUz: string;
             /** Nameru */
@@ -1829,6 +2108,8 @@ export interface components {
             /** Slug */
             slug: string;
             kind: components["schemas"]["CategoryKind"];
+            /** @default service */
+            profileLayout: components["schemas"]["ProfileLayout"];
             /** Nameuz */
             nameUz: string;
             /** Nameru */
@@ -1846,6 +2127,7 @@ export interface components {
         /** AdminCategoryUpdate */
         AdminCategoryUpdate: {
             kind?: components["schemas"]["CategoryKind"] | null;
+            profileLayout?: components["schemas"]["ProfileLayout"] | null;
             /** Nameuz */
             nameUz?: string | null;
             /** Nameru */
@@ -1974,6 +2256,8 @@ export interface components {
             homeVisit: boolean;
             cover: components["schemas"]["MediaOut"] | null;
             venue: components["schemas"]["VenueSummary"] | null;
+            /** Attributes */
+            attributes: Record<string, never>;
             status: components["schemas"]["VendorStatus"];
             /** Rejectreason */
             rejectReason: string | null;
@@ -1984,6 +2268,39 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
+        };
+        /**
+         * AttrScope
+         * @enum {string}
+         */
+        AttrScope: "vendor" | "service";
+        /**
+         * AttrType
+         * @enum {string}
+         */
+        AttrType: "select" | "multiselect" | "number" | "bool" | "text" | "links";
+        /** AttributeOptionIn */
+        AttributeOptionIn: {
+            /** Value */
+            value: string;
+            /** Uz */
+            uz: string;
+            /** Ru */
+            ru: string;
+        };
+        /** AttributeOptionOut */
+        AttributeOptionOut: {
+            /** Value */
+            value: string;
+            label: components["schemas"]["LocalizedName"];
+        };
+        /**
+         * AttributesIn
+         * @description Profil xususiyatlari to'liq almashtiriladi.
+         */
+        AttributesIn: {
+            /** Values */
+            values: Record<string, never>;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -2023,6 +2340,31 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** BookingBrief */
+        BookingBrief: {
+            /**
+             * Inquiryid
+             * Format: uuid
+             */
+            inquiryId: string;
+            /**
+             * Eventdate
+             * Format: date
+             */
+            eventDate: string;
+            /** Slot */
+            slot: string | null;
+            /** Starttime */
+            startTime: string | null;
+            /** Title */
+            title: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Pricetotal */
+            priceTotal: number;
+            /** Prepayment */
+            prepayment: number | null;
         };
         /** BudgetSummaryOut */
         BudgetSummaryOut: {
@@ -2087,6 +2429,26 @@ export interface components {
          * @enum {string}
          */
         BusySlot: "morning" | "afternoon" | "evening";
+        /** CategoryAttributeOut */
+        CategoryAttributeOut: {
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            scope: components["schemas"]["AttrScope"];
+            type: components["schemas"]["AttrType"];
+            label: components["schemas"]["LocalizedName"];
+            hint: components["schemas"]["LocalizedName"] | null;
+            unit: components["schemas"]["LocalizedName"] | null;
+            /** Options */
+            options: components["schemas"]["AttributeOptionOut"][];
+            /** Required */
+            required: boolean;
+            /** Filterable */
+            filterable: boolean;
+            /** Sort */
+            sort: number;
+        };
         /** CategoryIn */
         CategoryIn: {
             /** Name */
@@ -2664,6 +3026,9 @@ export interface components {
             contactChannel: components["schemas"]["ContactChannel"];
             /** Weddingid */
             weddingId?: string | null;
+            slot?: components["schemas"]["BusySlot"] | null;
+            /** Serviceid */
+            serviceId?: string | null;
         };
         /** InquiryOut */
         InquiryOut: {
@@ -2691,13 +3056,22 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
+            slot?: components["schemas"]["BusySlot"] | null;
+            /** Lastactivityat */
+            lastActivityAt?: string | null;
+            /**
+             * Unread
+             * @default 0
+             */
+            unread: number;
+            offer?: components["schemas"]["OfferBrief"] | null;
             vendor?: components["schemas"]["VendorBrief"] | null;
         };
         /**
          * InquiryStatus
          * @enum {string}
          */
-        InquiryStatus: "new" | "viewed" | "replied" | "won" | "lost";
+        InquiryStatus: "new" | "viewed" | "replied" | "offered" | "booked" | "won" | "lost" | "cancelled";
         /** InquiryStatusUpdate */
         InquiryStatusUpdate: {
             status: components["schemas"]["InquiryStatus"];
@@ -2896,6 +3270,31 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** MessageIn */
+        MessageIn: {
+            /** Text */
+            text: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            author: components["schemas"]["Party"];
+            /** Text */
+            text: string;
+            /** Event */
+            event: string | null;
+            /** Offerid */
+            offerId: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -2915,6 +3314,107 @@ export interface components {
              */
             createdAt: string;
         };
+        /** OfferBrief */
+        OfferBrief: {
+            /**
+             * Eventdate
+             * Format: date
+             */
+            eventDate: string;
+            /** Pricetotal */
+            priceTotal: number;
+            /** Status */
+            status: string;
+            /** Author */
+            author: string;
+        };
+        /**
+         * OfferIn
+         * @description Taklif: aniq sana, kun qismi/vaqt, xizmat, miqdor va umumiy narx. Ikkinchi tomon qabul qilsa — bron.
+         */
+        OfferIn: {
+            /**
+             * Eventdate
+             * Format: date
+             */
+            eventDate: string;
+            slot?: components["schemas"]["BusySlot"] | null;
+            /** Starttime */
+            startTime?: string | null;
+            /** Serviceid */
+            serviceId?: string | null;
+            /** Title */
+            title: string;
+            /** Quantity */
+            quantity?: number | null;
+            /** Pricetotal */
+            priceTotal: number;
+            /** Prepayment */
+            prepayment?: number | null;
+            /** Terms */
+            terms?: string | null;
+            /**
+             * Details
+             * @default {}
+             */
+            details: Record<string, never>;
+            /** Validuntil */
+            validUntil?: string | null;
+        };
+        /** OfferOut */
+        OfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            author: components["schemas"]["Party"];
+            /**
+             * Eventdate
+             * Format: date
+             */
+            eventDate: string;
+            slot: components["schemas"]["BusySlot"] | null;
+            /** Starttime */
+            startTime: string | null;
+            /** Serviceid */
+            serviceId: string | null;
+            /** Servicename */
+            serviceName?: string | null;
+            priceUnit?: components["schemas"]["PriceUnit"] | null;
+            /** Title */
+            title: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Pricetotal */
+            priceTotal: number;
+            /** Prepayment */
+            prepayment: number | null;
+            /** Terms */
+            terms: string | null;
+            /** Details */
+            details: Record<string, never>;
+            /** Validuntil */
+            validUntil: string | null;
+            status: components["schemas"]["OfferStatus"];
+            /**
+             * Isexpired
+             * @default false
+             */
+            isExpired: boolean;
+            /** Respondedat */
+            respondedAt: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
+        /**
+         * OfferStatus
+         * @enum {string}
+         */
+        OfferStatus: "pending" | "accepted" | "declined" | "withdrawn" | "cancelled";
         /** OtpSendIn */
         OtpSendIn: {
             /**
@@ -3036,6 +3536,11 @@ export interface components {
             /** Pagesize */
             pageSize: number;
         };
+        /**
+         * Party
+         * @enum {string}
+         */
+        Party: "client" | "vendor" | "system";
         /** PaymentIn */
         PaymentIn: {
             /** Amount */
@@ -3098,6 +3603,11 @@ export interface components {
          * @enum {string}
          */
         PriceUnit: "event" | "hour" | "person" | "piece" | "kg" | "portion";
+        /**
+         * ProfileLayout
+         * @enum {string}
+         */
+        ProfileLayout: "venue" | "performer" | "visual" | "product" | "fleet" | "service";
         /** PublicCouple */
         PublicCouple: {
             /** Bridename */
@@ -3197,6 +3707,11 @@ export interface components {
         Reason: {
             /** Reason */
             reason: string;
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason?: string | null;
         };
         /** RecentView */
         RecentView: {
@@ -3405,10 +3920,29 @@ export interface components {
             /** Minquantity */
             minQuantity?: number | null;
             /**
+             * Attributes
+             * @default {}
+             */
+            attributes: Record<string, never>;
+            /**
              * Isactive
              * @default true
              */
             isActive: boolean;
+        };
+        /** ServiceOption */
+        ServiceOption: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            name: components["schemas"]["LocalizedName"];
+            /** Price */
+            price: number | null;
+            priceUnit: components["schemas"]["PriceUnit"];
+            /** Minquantity */
+            minQuantity: number | null;
         };
         /** ServiceOut */
         ServiceOut: {
@@ -3430,6 +3964,8 @@ export interface components {
             priceUnit: components["schemas"]["PriceUnit"];
             /** Minquantity */
             minQuantity: number | null;
+            /** Attributes */
+            attributes: Record<string, never>;
             /** Isactive */
             isActive: boolean;
         };
@@ -3448,6 +3984,8 @@ export interface components {
             priceUnit?: components["schemas"]["PriceUnit"] | null;
             /** Minquantity */
             minQuantity?: number | null;
+            /** Attributes */
+            attributes?: Record<string, never> | null;
             /** Isactive */
             isActive?: boolean | null;
         };
@@ -3629,6 +4167,32 @@ export interface components {
              * @default false
              */
             isOverdue: boolean;
+            /**
+             * Vendorcategories
+             * @default []
+             */
+            vendorCategories: string[];
+            /**
+             * Donebybooking
+             * @default false
+             */
+            doneByBooking: boolean;
+            progress?: components["schemas"]["TaskProgress"] | null;
+        };
+        /**
+         * TaskProgress
+         * @description Mutaxassisga bog'liq ish holati: none → considering → inquiry → offer → booked.
+         */
+        TaskProgress: {
+            /** Stage */
+            stage: string;
+            /** Vendorname */
+            vendorName?: string | null;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
         };
         /** TaskUpdate */
         TaskUpdate: {
@@ -3688,6 +4252,90 @@ export interface components {
             headingFont?: ("Playfair Display" | "Cormorant Garamond" | "Lora" | "Marck Script" | "Montserrat" | "Inter" | "Nunito" | "Manrope") | null;
             /** Bodyfont */
             bodyFont?: ("Playfair Display" | "Cormorant Garamond" | "Lora" | "Marck Script" | "Montserrat" | "Inter" | "Nunito" | "Manrope") | null;
+        };
+        /** ThreadClient */
+        ThreadClient: {
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+        };
+        /**
+         * ThreadOut
+         * @description So'rov (kelishuv) to'liq ko'rinishi: ikkala tomon uchun ham bir xil, `my_role` farq qiladi.
+         */
+        ThreadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["InquiryStatus"];
+            myRole: components["schemas"]["Party"];
+            vendor: components["schemas"]["ThreadVendor"];
+            client: components["schemas"]["ThreadClient"];
+            wedding: components["schemas"]["ThreadWedding"] | null;
+            /** Eventdate */
+            eventDate: string | null;
+            /** Guestcount */
+            guestCount: number | null;
+            slot: components["schemas"]["BusySlot"] | null;
+            /** Serviceid */
+            serviceId: string | null;
+            /** Message */
+            message: string | null;
+            contactChannel: components["schemas"]["ContactChannel"];
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Lastactivityat
+             * Format: date-time
+             */
+            lastActivityAt: string;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Offers */
+            offers: components["schemas"]["OfferOut"][];
+            booking: components["schemas"]["OfferOut"] | null;
+            /** Services */
+            services: components["schemas"]["ServiceOption"][];
+            /** Canwrite */
+            canWrite: boolean;
+        };
+        /** ThreadVendor */
+        ThreadVendor: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Categoryslug */
+            categorySlug: string;
+            categoryName: components["schemas"]["LocalizedName"];
+            profileLayout: components["schemas"]["ProfileLayout"];
+            /** Coverurl */
+            coverUrl: string | null;
+        };
+        /** ThreadWedding */
+        ThreadWedding: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Eventdate */
+            eventDate: string | null;
         };
         /** TimelineIn */
         TimelineIn: {
@@ -3761,6 +4409,13 @@ export interface components {
         UnreadCountOut: {
             /** Count */
             count: number;
+        };
+        /** UnreadSummary */
+        UnreadSummary: {
+            /** Client */
+            client: number;
+            /** Vendor */
+            vendor: number;
         };
         /** UploadIn */
         UploadIn: {
@@ -3847,6 +4502,8 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+            /** Categoryname */
+            categoryName?: string | null;
         };
         /** VendorCard */
         VendorCard: {
@@ -3881,6 +4538,8 @@ export interface components {
             homeVisit: boolean;
             cover: components["schemas"]["MediaOut"] | null;
             venue: components["schemas"]["VenueSummary"] | null;
+            /** Attributes */
+            attributes: Record<string, never>;
         };
         /** VendorCreate */
         VendorCreate: {
@@ -3926,6 +4585,8 @@ export interface components {
             homeVisit: boolean;
             cover: components["schemas"]["MediaOut"] | null;
             venue: components["schemas"]["VenueSummary"] | null;
+            /** Attributes */
+            attributes: Record<string, never>;
             /** Teamsize */
             teamSize: number;
             /** Leadtimedays */
@@ -4003,6 +4664,8 @@ export interface components {
             homeVisit: boolean;
             cover: components["schemas"]["MediaOut"] | null;
             venue: components["schemas"]["VenueSummary"] | null;
+            /** Attributes */
+            attributes: Record<string, never>;
             /** Teamsize */
             teamSize: number;
             /** Leadtimedays */
@@ -4347,6 +5010,7 @@ export interface components {
             plannedAmount: number | null;
             /** Paidamount */
             paidAmount: number;
+            booking?: components["schemas"]["BookingBrief"] | null;
         };
         /**
          * WeddingVendorStatus
@@ -4386,9 +5050,12 @@ export interface components {
             /** Slug */
             slug: string;
             kind: components["schemas"]["CategoryKind"];
+            profileLayout: components["schemas"]["ProfileLayout"];
             name: components["schemas"]["LocalizedName"];
             /** Icon */
             icon: string | null;
+            /** Attributes */
+            attributes: components["schemas"]["CategoryAttributeOut"][];
         };
     };
     responses: never;
@@ -6928,6 +7595,39 @@ export interface operations {
             };
         };
     };
+    set_attributes_api_v1_me_vendor_attributes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttributesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOwnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_features_api_v1_me_vendor_features_put: {
         parameters: {
             query?: never;
@@ -7332,6 +8032,8 @@ export interface operations {
                 date?: string | null;
                 /** @description Kun qismi (date bilan): morning/afternoon/evening */
                 slot?: components["schemas"]["BusySlot"] | null;
+                /** @description Xususiyat filtri: `key:value` yoki `key>=n` / `key<=n` */
+                attrs?: string[];
                 q?: string | null;
                 minRating?: number | null;
                 sort?: "rating" | "price_asc" | "price_desc" | "new" | "popular";
@@ -8399,6 +9101,136 @@ export interface operations {
             };
         };
     };
+    list_attributes_api_v1_admin_categories__category_id__attributes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAttributeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_attribute_api_v1_admin_categories__category_id__attributes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAttributeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAttributeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_attribute_api_v1_admin_category_attributes__attribute_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attribute_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_attribute_api_v1_admin_category_attributes__attribute_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attribute_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAttributeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAttributeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_vendors_api_v1_weddings__wedding_id__vendors_get: {
         parameters: {
             query?: never;
@@ -8554,6 +9386,266 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeddingVendorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unread_api_v1_inquiries_unread_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadSummary"];
+                };
+            };
+        };
+    };
+    get_thread_api_v1_inquiries__inquiry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_message_api_v1_inquiries__inquiry_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_offer_api_v1_inquiries__inquiry_id__offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_offer_api_v1_inquiries__inquiry_id__offers__offer_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_offer_api_v1_inquiries__inquiry_id__offers__offer_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_offer_api_v1_inquiries__inquiry_id__offers__offer_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_inquiries__inquiry_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
                 };
             };
             /** @description Validation Error */

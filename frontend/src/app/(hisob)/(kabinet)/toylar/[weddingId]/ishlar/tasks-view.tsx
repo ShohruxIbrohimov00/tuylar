@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { CircleCheckBig, Plus, Trash2 } from "lucide-react";
@@ -10,6 +11,7 @@ import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { Schemas } from "@/lib/api/client";
@@ -23,7 +25,40 @@ import type { Locale } from "@/i18n/config";
 type Task = Schemas["TaskOut"];
 type Filter = "all" | "open" | "done";
 
+/** Mutaxassisga bog'liq ish bosqichi: topilmagan → tanlanmoqda → so'rov → taklif → band qilindi */
+function TaskProgressLine({ task, weddingId }: { task: Task; weddingId: string }) {
+  const tp = useTranslations("plan.vstage");
+  const p = task.progress;
+  if (!p) return null;
+  const stage = p.stage as "none" | "considering" | "inquiry" | "offer" | "booked";
+  const tone = {
+    none: "bg-secondary text-muted-foreground",
+    considering: "bg-primary-soft text-primary-ink",
+    inquiry: "bg-primary-soft text-primary-ink",
+    offer: "bg-warning-soft text-foreground",
+    booked: "bg-success-soft text-foreground",
+  }[stage];
+  const href =
+    stage === "none" ? `/katalog?category=${task.vendorCategories[0]}` : stage === "considering" ? `/toylar/${weddingId}/mutaxassislar` : stage === "booked" ? `/toylar/${weddingId}/mutaxassislar` : "/sorovlarim";
+  return (
+    <span className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+      <span className={cn("rounded-full px-2.5 py-0.5 font-semibold", tone)}>
+        {tp(`stage.${stage}`)}
+        {p.vendorName && stage !== "none" ? `: ${p.vendorName}` : ""}
+      </span>
+      {stage !== "booked" && (
+        <Link href={href} onClick={(e) => e.stopPropagation()} className="font-semibold text-primary-ink underline-offset-4 hover:underline">
+          {tp(`next.${stage}`)} →
+        </Link>
+      )}
+      {task.doneByBooking && <span className="text-muted-foreground">{tp("auto")}</span>}
+    </span>
+  );
+}
+
 export function TasksView({ weddingId }: { weddingId: string }) {
+  const tp = useTranslations("plan.vstage");
+  const [confirmTask, setConfirmTask] = useState<Task | null>(null);
   const t = useTranslations("plan");
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
@@ -110,7 +145,11 @@ export function TasksView({ weddingId }: { weddingId: string }) {
                       checked={task.isDone}
                       disabled={!editable || busyId === task.id}
                       aria-label={t(task.isDone ? "markUndone" : "markDone", { title: task.title })}
-                      onCheckedChange={(v) => save.mutate({ id: task.id, body: { isDone: v === true } })}
+                      onCheckedChange={(v) => {
+                        // Mutaxassisga bog'liq ish sayt orqali bron bo'lganda o'zi bajariladi — qo'lda belgilashda so'raymiz
+                        if (v === true && task.vendorCategories.length > 0) setConfirmTask(task);
+                        else save.mutate({ id: task.id, body: { isDone: v === true } });
+                      }}
                       className="size-6"
                     />
                     <button
@@ -130,6 +169,7 @@ export function TasksView({ weddingId }: { weddingId: string }) {
                         {task.category ? `${task.category} · ` : ""}
                         {due}
                       </span>
+                      {task.progress && <TaskProgressLine task={task} weddingId={weddingId} />}
                     </button>
                   </li>
                 );
@@ -138,6 +178,30 @@ export function TasksView({ weddingId }: { weddingId: string }) {
           )}
         </Panel>
       )}
+
+      <Dialog open={!!confirmTask} onOpenChange={(o) => !o && setConfirmTask(null)}>
+        <DialogContent className="rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl">{tp("manualTitle")}</DialogTitle>
+            <DialogDescription className="text-base">{tp("manualText")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            {confirmTask && (
+              <Button asChild variant="secondary">
+                <Link href={`/katalog?category=${confirmTask.vendorCategories[0]}`}>{tp("findInCatalog")}</Link>
+              </Button>
+            )}
+            <Button
+              onClick={() => {
+                if (confirmTask) save.mutate({ id: confirmTask.id, body: { isDone: true } });
+                setConfirmTask(null);
+              }}
+            >
+              {tp("manualConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ResponsiveSheet
         open={sheet.open}

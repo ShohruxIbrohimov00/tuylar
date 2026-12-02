@@ -107,6 +107,9 @@ export function useDeleteService() {
   });
 }
 
+export const useSetAttributes = () =>
+  useVendorMutation((values: Record<string, never>) => unwrap(api.PUT("/api/v1/me/vendor/attributes", { body: { values } })));
+
 export const useSetDeliveryZones = () =>
   useVendorMutation((body: Schemas["DeliveryZonesIn"]) => unwrap(api.PUT("/api/v1/me/vendor/delivery-zones", { body })));
 

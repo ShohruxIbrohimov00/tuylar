@@ -12,7 +12,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AttributeFields, cleanValues } from "@/components/market/attribute-fields";
 import { useDeleteService, useSaveService } from "@/lib/api/business";
+import { useCategories } from "@/lib/api/market";
+import { defsFor, formatAttr, type AttrDef, type AttrValues, type ProfileLayout } from "@/lib/attributes";
 import type { Schemas } from "@/lib/api/client";
 import { formatSom } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
@@ -20,13 +23,23 @@ import type { Locale } from "@/i18n/config";
 
 type Service = Schemas["ServiceOut"];
 type Unit = Service["priceUnit"];
-/** Xizmat (fotograf, boshlovchi...) va mahsulot (tort, salat...) uchun alohida birliklar */
-const SERVICE_UNITS: Unit[] = ["event", "hour", "person"];
-const PRODUCT_UNITS: Unit[] = ["piece", "kg", "portion"];
+/** Profil turiga qarab narx birliklari: mahsulot — dona/kg/porsiya, avtopark — soat, to'yxona — kishi boshiga */
+const UNITS_BY_LAYOUT: Record<ProfileLayout, Unit[]> = {
+  product: ["piece", "kg", "portion"],
+  fleet: ["hour", "event"],
+  venue: ["person", "event"],
+  performer: ["event", "hour"],
+  visual: ["event", "hour", "piece"],
+  service: ["event", "hour", "person", "piece"],
+};
+const NS = { product: "biz.pr", fleet: "biz.fl", performer: "biz.pf", venue: "biz.s", visual: "biz.s", service: "biz.s" } as const;
 
 export function ServicesTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
-  const product = vendor.category.kind === "product";
-  const t = useTranslations(product ? "biz.pr" : "biz.s");
+  const categories = useCategories();
+  const category = categories.data?.find((c) => c.slug === vendor.category.slug);
+  const layout: ProfileLayout = category?.profileLayout ?? (vendor.category.kind === "product" ? "product" : "service");
+  const serviceDefs = defsFor(category, "service");
+  const t = useTranslations(NS[layout]);
   const tm = useTranslations("vendor.minUnit");
   const tu = useTranslations("vendor.unit");
   const locale = useLocale() as Locale;
@@ -62,6 +75,7 @@ export function ServicesTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
                       {s.minQuantity ? ` · ${tm("min", { count: s.minQuantity, unit: tm(s.priceUnit) })}` : ""}
                     </p>
                   ) : null}
+                  {serviceDefs.length > 0 && <ServiceAttrsLine defs={serviceDefs} values={s.attributes} />}
                 </div>
                 <Button size="icon" variant="ghost" aria-label={`${t("edit")}: ${s.nameUz}`} onClick={() => setSheet({ open: true, service: s })}><Pencil aria-hidden /></Button>
                 <Button size="icon" variant="ghost" aria-label={`${t("delete")}: ${s.nameUz}`} disabled={remove.isPending} onClick={() => remove.mutate(s.id)}><Trash2 aria-hidden /></Button>
@@ -72,15 +86,27 @@ export function ServicesTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
         {remove.isError && <p role="alert" className="px-5 pb-4 font-semibold text-destructive">{errorText(remove.error)}</p>}
       </Panel>
       <ResponsiveSheet open={sheet.open} onOpenChange={(open) => setSheet((p) => ({ ...p, open }))} title={t(sheet.service ? "edit" : "add")} description={t("hint")}>
-        {sheet.open && <ServiceForm key={sheet.service?.id ?? "new"} product={product} service={sheet.service} close={() => setSheet((p) => ({ ...p, open: false }))} />}
+        {sheet.open && <ServiceForm key={sheet.service?.id ?? "new"} layout={layout} defs={serviceDefs} service={sheet.service} close={() => setSheet((p) => ({ ...p, open: false }))} />}
       </ResponsiveSheet>
     </div>
   );
 }
 
-function ServiceForm({ service, product, close }: { service: Service | null; product: boolean; close: () => void }) {
-  const t = useTranslations(product ? "biz.pr" : "biz.s");
-  const UNITS = product ? PRODUCT_UNITS : SERVICE_UNITS;
+/** Xizmatga xos xususiyatlar qisqa satrda: "Mercedes-Benz · Oq · 4 ta" */
+function ServiceAttrsLine({ defs, values }: { defs: AttrDef[]; values: Record<string, unknown> }) {
+  const locale = useLocale();
+  const parts = defs
+    .map((d) => formatAttr(d, values?.[d.key], locale, "✓", ""))
+    .filter((f): f is string | string[] => !!f && f !== "")
+    .map((f) => (Array.isArray(f) ? f.join(", ") : f));
+  return parts.length ? <p className="text-sm text-muted-foreground">{parts.join(" · ")}</p> : null;
+}
+
+function ServiceForm({ service, layout, defs, close }: { service: Service | null; layout: ProfileLayout; defs: AttrDef[]; close: () => void }) {
+  const t = useTranslations(NS[layout]);
+  const product = layout === "product";
+  const UNITS = UNITS_BY_LAYOUT[layout];
+  const [attrs, setAttrs] = useState<AttrValues>(service?.attributes ?? {});
   const tc = useTranslations("common");
   const tu = useTranslations("vendor.unit");
   const errorText = useErrorText();
@@ -90,7 +116,7 @@ function ServiceForm({ service, product, close }: { service: Service | null; pro
   const [descUz, setDescUz] = useState(service?.descriptionUz ?? "");
   const [descRu, setDescRu] = useState(service?.descriptionRu ?? "");
   const [price, setPrice] = useState<number | null>(service?.price ?? null);
-  const [unit, setUnit] = useState<Unit>(service?.priceUnit ?? (product ? "piece" : "event"));
+  const [unit, setUnit] = useState<Unit>(service?.priceUnit ?? UNITS[0]);
   const [minQty, setMinQty] = useState(service?.minQuantity ? String(service.minQuantity) : "");
   const [active, setActive] = useState(service?.isActive ?? true);
   const [nameError, setNameError] = useState(false);
@@ -105,7 +131,7 @@ function ServiceForm({ service, product, close }: { service: Service | null; pro
           return;
         }
         save.mutate(
-          { id: service?.id, body: { nameUz: nameUz.trim(), nameRu: nameRu.trim() || null, descriptionUz: descUz.trim() || null, descriptionRu: descRu.trim() || null, price, priceUnit: unit, minQuantity: minQty ? Number(minQty) : null, isActive: active } },
+          { id: service?.id, body: { nameUz: nameUz.trim(), nameRu: nameRu.trim() || null, descriptionUz: descUz.trim() || null, descriptionRu: descRu.trim() || null, price, priceUnit: unit, minQuantity: minQty ? Number(minQty) : null, attributes: cleanValues(attrs) as Record<string, never>, isActive: active } },
           { onSuccess: close },
         );
       }}
@@ -127,6 +153,11 @@ function ServiceForm({ service, product, close }: { service: Service | null; pro
             <SelectContent>{UNITS.map((u) => (<SelectItem key={u} value={u}>{tu(u)}</SelectItem>))}</SelectContent>
           </Select>
         </Field>
+        {defs.length > 0 && (
+          <div className="rounded-3xl bg-secondary/50 p-4">
+            <AttributeFields defs={defs} values={attrs} onChange={setAttrs} idPrefix="sv-attr" />
+          </div>
+        )}
         {(product || unit !== "event") && (
           <Field>
             <FieldLabel htmlFor="sv-min" className="text-base">{product ? t("min") : unit === "hour" ? t("minHour") : t("minPerson")}</FieldLabel>
