@@ -95,8 +95,10 @@ async def _rsvps(db: AsyncSession, guest_ids: list[uuid.UUID]) -> dict[uuid.UUID
 
 async def list_guests(db: AsyncSession, wedding_id: uuid.UUID, *, group_id: uuid.UUID | None,
                       side: GuestSide | None, rsvp: str | None, q: str | None,
-                      offset: int, limit: int) -> tuple[list[GuestOut], int]:
+                      offset: int, limit: int, invite: str | None = None) -> tuple[list[GuestOut], int]:
     stmt = select(Guest).where(Guest.wedding_id == wedding_id)
+    if invite:
+        stmt = stmt.where(Guest.invite_status == InviteStatus(invite))
     if group_id:
         stmt = stmt.where(Guest.group_id == group_id)
     if side:

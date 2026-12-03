@@ -65,10 +65,11 @@ async def list_guests(
     group_id: uuid.UUID | None = Query(None, alias="groupId"),
     side: GuestSide | None = None,
     rsvp: Literal["attending", "declined", "maybe", "none"] | None = None,
+    invite: Literal["not_sent", "sent", "opened"] | None = None,
     q: str | None = Query(None, max_length=100),
 ):
     items, total = await service.list_guests(db, access.wedding.id, group_id=group_id, side=side, rsvp=rsvp,
-                                             q=q, offset=pages.offset, limit=pages.page_size)
+                                             invite=invite, q=q, offset=pages.offset, limit=pages.page_size)
     return Page(items=items, total=total, page=pages.page, page_size=pages.page_size)
 
 

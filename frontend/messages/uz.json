@@ -29,21 +29,27 @@
     "catalog": "Katalogni koʻrish"
   },
   "auth": {
-    "phoneTitle": "Telefon raqamingiz",
-    "phoneText": "Shu raqamga SMS orqali 6 xonali kod yuboramiz. Parol kerak emas.",
-    "phoneLabel": "Telefon",
-    "getCode": "Kodni olish",
-    "sending": "Yuborilmoqda...",
-    "changePhone": "Raqamni oʻzgartirish",
-    "codeTitle": "SMS kodni yozing",
-    "codeText": "Kod {phone} raqamiga yuborildi.",
-    "codeRecent": "Kod yaqinda yuborilgan. {phone} raqamiga kelgan SMSni tekshiring.",
-    "codeLabel": "SMS kod",
+    "title": "Telegram orqali kirish",
+    "text": "Parol va SMS kerak emas — akkauntingiz Telegram bilan himoyalangan.",
+    "withTelegram": "Telegram orqali kirish",
+    "waiting": "Telegram'da botni oching va «Ha, men kiryapman» tugmasini bosing. Shu sahifa oʻzi ochiladi.",
+    "step1": "Tugmani bosing — Telegram'da Tuylar.uz boti ochiladi.",
+    "step2": "Botda «Start» va «Ha, men kiryapman» ni bosing.",
+    "step3": "Saytga qayting — siz allaqachon ichkaridasiz.",
+    "qr": "Kompyuterda Telegram yoʻqmi? Telefon kamerasi bilan QR kodni skanerlang va telefonda tasdiqlang.",
+    "noSms": "Biz faqat Telegram ID, ismingiz va siz ulashgan raqamni saqlaymiz.",
+    "expired": "Havola muddati tugadi. Qaytadan urinib koʻring.",
+    "rejected": "Kirish botda rad etildi.",
+    "again": "Qaytadan urinish",
+    "retry": "Qayta urinish",
+    "phoneTitle": "Telefon raqamingizni ulashing",
+    "phoneText": "Raqam Telegram orqali tasdiqlanadi — SMS kod kerak emas.",
+    "sharePhone": "Raqamni ulashish",
+    "sharePhoneBot": "Telegram'da raqamni ulashish",
+    "phoneWaiting": "Botda pastdagi «Raqamni ulashish» tugmasini bosing. Shu sahifa oʻzi davom etadi.",
+    "phoneWaitingApp": "Raqam tasdiqlanmoqda...",
+    "phoneWhy": "Raqamingizni faqat siz bilan kelishgan mutaxassislar koʻradi. Undan qoʻngʻiroq va bron uchun foydalaniladi.",
     "signIn": "Kirish",
-    "checking": "Tekshirilmoqda...",
-    "attemptsLeft": "Yana {count} marta urinib koʻrishingiz mumkin.",
-    "resendIn": "Kodni qayta yuborish: {time}",
-    "resend": "Kodni qayta yuborish",
     "nameTitle": "Ismingiz nima?",
     "nameText": "Sizga shu ism bilan murojaat qilamiz.",
     "nameLabel": "Ismingiz",
@@ -54,14 +60,18 @@
     "title": "Profil",
     "name": "Ismingiz",
     "phone": "Telefon",
-    "phoneHint": "Telefon raqamni oʻzgartirib boʻlmaydi.",
+    "phoneHint": "Raqam Telegram orqali ulangan va tasdiqlangan.",
     "email": "Email (ixtiyoriy)",
     "region": "Viloyat",
     "regionPlaceholder": "Viloyatni tanlang",
     "nameRequired": "Ismingizni yozing.",
     "emailInvalid": "Email manzilni toʻgʻri yozing.",
     "signOut": "Chiqish",
-    "signingOut": "Chiqilmoqda..."
+    "signingOut": "Chiqilmoqda...",
+    "telegram": "Telegram",
+    "telegramNotify": "Xabarnomalarni Telegram'ga yuborish",
+    "telegramNotifyHint": "Yangi soʻrov, xabar, taklif, mehmon javobi va har kungi eslatmalar botga keladi.",
+    "openBot": "Botni ochish"
   },
   "money": {
     "som": "soʻm"
@@ -179,7 +189,8 @@
     "attending": "kishi keladi",
     "noResponse": "javob yoʻq",
     "declined": "kelmaydi",
-    "noGuests": "Hali mehmon qoʻshilmagan."
+    "noGuests": "Hali mehmon qoʻshilmagan.",
+    "allTasks": "Barcha ishlar"
   },
   "wedding": {
     "about": "Toʻy haqida",
@@ -281,7 +292,7 @@
   },
   "plan": {
     "tasksTitle": "Ishlar",
-    "tasksHint": "Toʻygacha qilinadigan ishlar",
+    "tasksHint": "Har bir ish saytda bajarilganda oʻzi belgilanadi",
     "progress": "{total} ta ishdan {done} tasi bajarildi",
     "filterAll": "Hammasi",
     "filterOpen": "Bajarilmagan",
@@ -337,12 +348,31 @@
         "considering": "Soʻrov yuborish",
         "inquiry": "Javobni koʻrish",
         "offer": "Taklifni koʻrish"
+      }
+    },
+    "auto": {
+      "autoBadge": "Oʻzi belgilanadi",
+      "do": "Bajarish",
+      "done": "Bajarildi",
+      "doneAuto": "Saytda bajarilgani uchun oʻzi belgilandi",
+      "hint": {
+        "date": "Toʻy sanasini kiriting",
+        "budget": "Umumiy budjetni yozing va boʻlimlarga summa ajrating",
+        "guests": "Mehmonlarni roʻyxatga qoʻshing",
+        "vendor": "Katalogdan tanlang va kelishing",
+        "invitation": "Elektron taklifnomani yarating va eʼlon qiling",
+        "send_invites": "Mehmonlarga havolani yuboring va «Yuborildi» deb belgilang",
+        "rsvp": "Javob bermagan mehmonlar bilan bogʻlaning yoki javobini oʻzingiz yozing",
+        "timeline": "Toʻy kuni rejasiga kamida 3 ta tadbir qoʻshing",
+        "confirm_vendors": "Band qilingan mutaxassislarga toʻlovni budjetda belgilang"
       },
-      "auto": "(sayt orqali bron)",
-      "manualTitle": "Sayt orqali bron qilinmadi",
-      "manualText": "Bu ish mutaxassis sayt orqali band qilinganda oʻzi bajariladi: sana kalendarda band boʻladi, narx budjetga yoziladi. Boshqa yoʻl bilan kelishgan boʻlsangiz, qoʻlda belgilang.",
-      "manualConfirm": "Boshqa yoʻl bilan kelishdim",
-      "findInCatalog": "Katalogdan topish"
+      "goal": {
+        "guests": "{current} / {target} kishi",
+        "send_invites": "{current} / {target} ta yuborildi",
+        "rsvp": "{current} / {target} ta javob",
+        "timeline": "{current} / {target} ta tadbir",
+        "confirm_vendors": "{current} / {target} ta toʻlangan"
+      }
     }
   },
   "rsvp": {
@@ -453,7 +483,8 @@
     "importDone": "Qoʻshildi: {created}. Oʻtkazib yuborildi: {skipped}.",
     "importNoFile": "Avval faylni tanlang.",
     "noInvitation": "Taklifnoma hali yaratilmagan, shuning uchun mehmon havolasi ishlamaydi.",
-    "noInvitationGo": "Taklifnoma yaratish"
+    "noInvitationGo": "Taklifnoma yaratish",
+    "filterNotSent": "Yuborilmaganlar"
   },
   "team": {
     "title": "Yordamchilar",

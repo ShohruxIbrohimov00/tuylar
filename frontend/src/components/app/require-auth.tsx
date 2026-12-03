@@ -20,14 +20,14 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   const errorText = useErrorText();
   const t = useTranslations("errors");
 
-  // Kirilmagan yoki ismi yozilmagan: kirish sahifasi, keyin shu yerga qaytadi
-  const mustLogin = session === "anonymous" || Boolean(me.data && !me.data.name);
+  // Kirilmagan, raqam ulashilmagan yoki ismi yozilmagan: kirish sahifasi, keyin shu yerga qaytadi
+  const mustLogin = session === "anonymous" || Boolean(me.data && (!me.data.name || !me.data.phone));
   useEffect(() => {
     if (mustLogin) router.replace(`/kirish?next=${encodeURIComponent(pathname)}`);
   }, [mustLogin, pathname, router]);
 
   if (session === "error") return <ErrorScreen message={t("network")} onRetry={restoreSession} />;
   if (me.isError) return <ErrorScreen message={errorText(me.error)} onRetry={() => me.refetch()} />;
-  if (session !== "authenticated" || !me.data?.name) return <LoadingScreen />;
+  if (session !== "authenticated" || !me.data?.name || !me.data.phone) return <LoadingScreen />;
   return children;
 }

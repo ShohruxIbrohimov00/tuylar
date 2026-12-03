@@ -21,8 +21,6 @@ DEFAULTS = {
     "API_PUBLIC_URL": f"http://localhost:{API_PORT}",
     "PUBLIC_SITE_URL": SITE_URL,
     "CORS_ORIGINS": f'["{SITE_URL}"]',
-    # Development'da haqiqiy raqamlarga SMS ketmaydi, kod server logiga chiqadi
-    "SMS_ENABLED": "false",
 }
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Urbanist } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import Script from "next/script";
 import "./globals.css";
 
 // Asosiy shrift. latin: oʻ, gʻ (U+02BB)
@@ -34,6 +35,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={locale} className={`${urbanist.variable} ${manrope.variable}`}>
       <body className="min-h-dvh">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        {/* Telegram Mini App: oddiy brauzerda initData boʻsh boʻladi va hech narsa qilmaydi */}
+        <Script src="https://telegram.org/js/telegram-web-app.js?59" strategy="beforeInteractive" />
       </body>
     </html>
   );

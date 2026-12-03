@@ -4,24 +4,27 @@
  */
 
 export interface paths {
-    "/api/v1/auth/otp/send": {
+    "/api/v1/auth/telegram/config": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Telegram Config
+         * @description Bot nomi va havolasi (telefon ulashish va "botni ochish" tugmalari uchun).
+         */
+        get: operations["telegram_config_api_v1_auth_telegram_config_get"];
         put?: never;
-        /** Send Otp */
-        post: operations["send_otp_api_v1_auth_otp_send_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/otp/verify": {
+    "/api/v1/auth/telegram/webapp": {
         parameters: {
             query?: never;
             header?: never;
@@ -30,8 +33,49 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Verify Otp */
-        post: operations["verify_otp_api_v1_auth_otp_verify_post"];
+        /**
+         * Telegram Webapp
+         * @description Telegram Mini App ichidan kirish: `Telegram.WebApp.initData` yuboriladi (imzo bot tokeni bilan tekshiriladi).
+         */
+        post: operations["telegram_webapp_api_v1_auth_telegram_webapp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telegram Start
+         * @description Brauzerdan kirish: bot havolasi beriladi. Foydalanuvchi botda "Tasdiqlash"ni bosadi,
+         *     sayt esa `pollSecret` bilan `/auth/telegram/poll` ni so'rab turadi.
+         */
+        post: operations["telegram_start_api_v1_auth_telegram_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Telegram Poll */
+        post: operations["telegram_poll_api_v1_auth_telegram_poll_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3195,6 +3239,39 @@ export interface components {
             /** Isnewuser */
             isNewUser: boolean;
         };
+        /** LoginPollIn */
+        LoginPollIn: {
+            /**
+             * Requestid
+             * Format: uuid
+             */
+            requestId: string;
+            /** Pollsecret */
+            pollSecret: string;
+        };
+        /** LoginPollOut */
+        LoginPollOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "confirmed" | "rejected" | "expired";
+            login?: components["schemas"]["LoginOut"] | null;
+        };
+        /** LoginRequestOut */
+        LoginRequestOut: {
+            /**
+             * Requestid
+             * Format: uuid
+             */
+            requestId: string;
+            /** Pollsecret */
+            pollSecret: string;
+            /** Boturl */
+            botUrl: string;
+            /** Expiresin */
+            expiresIn: number;
+        };
         /** ManualRsvpIn */
         ManualRsvpIn: {
             status: components["schemas"]["RsvpStatus"];
@@ -3415,28 +3492,6 @@ export interface components {
          * @enum {string}
          */
         OfferStatus: "pending" | "accepted" | "declined" | "withdrawn" | "cancelled";
-        /** OtpSendIn */
-        OtpSendIn: {
-            /**
-             * Phone
-             * @example +998901234567
-             */
-            phone: string;
-        };
-        /** OtpSendOut */
-        OtpSendOut: {
-            /** Expiresin */
-            expiresIn: number;
-            /** Resendin */
-            resendIn: number;
-        };
-        /** OtpVerifyIn */
-        OtpVerifyIn: {
-            /** Phone */
-            phone: string;
-            /** Code */
-            code: string;
-        };
         /** Page[AdminReview] */
         Page_AdminReview_: {
             /** Items */
@@ -4126,6 +4181,16 @@ export interface components {
             /** Mediaid */
             mediaId?: string | null;
         };
+        /**
+         * TaskGoal
+         * @description Raqamli maqsad: masalan 120/300 mehmon kiritilgan.
+         */
+        TaskGoal: {
+            /** Current */
+            current: number;
+            /** Target */
+            target: number;
+        };
         /** TaskIn */
         TaskIn: {
             /** Title */
@@ -4178,6 +4243,16 @@ export interface components {
              */
             doneByBooking: boolean;
             progress?: components["schemas"]["TaskProgress"] | null;
+            /** Action */
+            action?: string | null;
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /** Actionpath */
+            actionPath?: string | null;
+            goal?: components["schemas"]["TaskGoal"] | null;
         };
         /**
          * TaskProgress
@@ -4221,6 +4296,18 @@ export interface components {
             overdue: number;
             /** Upcoming */
             upcoming: components["schemas"]["TaskOut"][];
+        };
+        /** TelegramConfigOut */
+        TelegramConfigOut: {
+            /** Botusername */
+            botUsername: string | null;
+            /** Boturl */
+            botUrl: string | null;
+        };
+        /** TelegramWebAppIn */
+        TelegramWebAppIn: {
+            /** Initdata */
+            initData: string;
         };
         /** TemplateOut */
         TemplateOut: {
@@ -4451,9 +4538,21 @@ export interface components {
              */
             id: string;
             /** Phone */
-            phone: string;
+            phone: string | null;
             /** Name */
             name: string | null;
+            /** Telegramusername */
+            telegramUsername?: string | null;
+            /**
+             * Hastelegram
+             * @default false
+             */
+            hasTelegram: boolean;
+            /**
+             * Telegramnotify
+             * @default true
+             */
+            telegramNotify: boolean;
             /** Email */
             email: string | null;
             role: components["schemas"]["UserRole"];
@@ -4486,6 +4585,8 @@ export interface components {
             regionId?: number | null;
             /** Avatarmediaid */
             avatarMediaId?: string | null;
+            /** Telegramnotify */
+            telegramNotify?: boolean | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -5066,7 +5167,27 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    send_otp_api_v1_auth_otp_send_post: {
+    telegram_config_api_v1_auth_telegram_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramConfigOut"];
+                };
+            };
+        };
+    };
+    telegram_webapp_api_v1_auth_telegram_webapp_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5075,7 +5196,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OtpSendIn"];
+                "application/json": components["schemas"]["TelegramWebAppIn"];
             };
         };
         responses: {
@@ -5085,7 +5206,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OtpSendOut"];
+                    "application/json": components["schemas"]["LoginOut"];
                 };
             };
             /** @description Validation Error */
@@ -5099,7 +5220,27 @@ export interface operations {
             };
         };
     };
-    verify_otp_api_v1_auth_otp_verify_post: {
+    telegram_start_api_v1_auth_telegram_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginRequestOut"];
+                };
+            };
+        };
+    };
+    telegram_poll_api_v1_auth_telegram_poll_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5108,7 +5249,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OtpVerifyIn"];
+                "application/json": components["schemas"]["LoginPollIn"];
             };
         };
         responses: {
@@ -5118,7 +5259,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginOut"];
+                    "application/json": components["schemas"]["LoginPollOut"];
                 };
             };
             /** @description Validation Error */
@@ -6720,6 +6861,7 @@ export interface operations {
                 groupId?: string | null;
                 side?: components["schemas"]["GuestSide"] | null;
                 rsvp?: ("attending" | "declined" | "maybe" | "none") | null;
+                invite?: ("not_sent" | "sent" | "opened") | null;
                 q?: string | null;
                 page?: number;
                 pageSize?: number;

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CircleCheckBig, Plus, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
@@ -10,57 +9,19 @@ import { Panel } from "@/components/app/panel";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { Schemas } from "@/lib/api/client";
 import { useDeleteTask, useSaveTask, useTasks } from "@/lib/api/plan";
 import { canEdit, useDashboard } from "@/lib/api/weddings";
-import { formatDate } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
-import { cn } from "@/lib/utils";
-import type { Locale } from "@/i18n/config";
+import { TaskRow } from "./task-row";
 
 type Task = Schemas["TaskOut"];
 type Filter = "all" | "open" | "done";
 
-/** Mutaxassisga bog'liq ish bosqichi: topilmagan → tanlanmoqda → so'rov → taklif → band qilindi */
-function TaskProgressLine({ task, weddingId }: { task: Task; weddingId: string }) {
-  const tp = useTranslations("plan.vstage");
-  const p = task.progress;
-  if (!p) return null;
-  const stage = p.stage as "none" | "considering" | "inquiry" | "offer" | "booked";
-  const tone = {
-    none: "bg-secondary text-muted-foreground",
-    considering: "bg-primary-soft text-primary-ink",
-    inquiry: "bg-primary-soft text-primary-ink",
-    offer: "bg-warning-soft text-foreground",
-    booked: "bg-success-soft text-foreground",
-  }[stage];
-  const href =
-    stage === "none" ? `/katalog?category=${task.vendorCategories[0]}` : stage === "considering" ? `/toylar/${weddingId}/mutaxassislar` : stage === "booked" ? `/toylar/${weddingId}/mutaxassislar` : "/sorovlarim";
-  return (
-    <span className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
-      <span className={cn("rounded-full px-2.5 py-0.5 font-semibold", tone)}>
-        {tp(`stage.${stage}`)}
-        {p.vendorName && stage !== "none" ? `: ${p.vendorName}` : ""}
-      </span>
-      {stage !== "booked" && (
-        <Link href={href} onClick={(e) => e.stopPropagation()} className="font-semibold text-primary-ink underline-offset-4 hover:underline">
-          {tp(`next.${stage}`)} →
-        </Link>
-      )}
-      {task.doneByBooking && <span className="text-muted-foreground">{tp("auto")}</span>}
-    </span>
-  );
-}
-
 export function TasksView({ weddingId }: { weddingId: string }) {
-  const tp = useTranslations("plan.vstage");
-  const [confirmTask, setConfirmTask] = useState<Task | null>(null);
   const t = useTranslations("plan");
-  const locale = useLocale() as Locale;
   const errorText = useErrorText();
   const role = useDashboard(weddingId).data?.wedding.myRole;
   const editable = role ? canEdit(role) : false;
@@ -135,73 +96,21 @@ export function TasksView({ weddingId }: { weddingId: string }) {
             <p className="px-5 pb-5">{t("tasksNone")}</p>
           ) : (
             <ul className="divide-y">
-              {visible.map((task) => {
-                const due = !task.dueDate
-                  ? t("noDue")
-                  : t(task.isOverdue ? "overdue" : "due", { date: formatDate(task.dueDate, locale) });
-                return (
-                  <li key={task.id} className="flex items-center gap-3 px-5 py-3">
-                    <Checkbox
-                      checked={task.isDone}
-                      disabled={!editable || busyId === task.id}
-                      aria-label={t(task.isDone ? "markUndone" : "markDone", { title: task.title })}
-                      onCheckedChange={(v) => {
-                        // Mutaxassisga bog'liq ish sayt orqali bron bo'lganda o'zi bajariladi — qo'lda belgilashda so'raymiz
-                        if (v === true && task.vendorCategories.length > 0) setConfirmTask(task);
-                        else save.mutate({ id: task.id, body: { isDone: v === true } });
-                      }}
-                      className="size-6"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setSheet({ open: true, task })}
-                      className="min-w-0 flex-1 py-1 text-left outline-none focus-visible:underline"
-                    >
-                      <span className={cn("block font-semibold", task.isDone && "text-muted-foreground line-through")}>
-                        {task.title}
-                      </span>
-                      <span
-                        className={cn(
-                          "block text-sm",
-                          task.isOverdue && !task.isDone ? "font-semibold text-destructive" : "text-muted-foreground",
-                        )}
-                      >
-                        {task.category ? `${task.category} · ` : ""}
-                        {due}
-                      </span>
-                      {task.progress && <TaskProgressLine task={task} weddingId={weddingId} />}
-                    </button>
-                  </li>
-                );
-              })}
+              {visible.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  weddingId={weddingId}
+                  editable={editable}
+                  busy={busyId === task.id}
+                  onToggle={(isDone) => save.mutate({ id: task.id, body: { isDone } })}
+                  onOpen={() => setSheet({ open: true, task })}
+                />
+              ))}
             </ul>
           )}
         </Panel>
       )}
-
-      <Dialog open={!!confirmTask} onOpenChange={(o) => !o && setConfirmTask(null)}>
-        <DialogContent className="rounded-3xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl">{tp("manualTitle")}</DialogTitle>
-            <DialogDescription className="text-base">{tp("manualText")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            {confirmTask && (
-              <Button asChild variant="secondary">
-                <Link href={`/katalog?category=${confirmTask.vendorCategories[0]}`}>{tp("findInCatalog")}</Link>
-              </Button>
-            )}
-            <Button
-              onClick={() => {
-                if (confirmTask) save.mutate({ id: confirmTask.id, body: { isDone: true } });
-                setConfirmTask(null);
-              }}
-            >
-              {tp("manualConfirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <ResponsiveSheet
         open={sheet.open}

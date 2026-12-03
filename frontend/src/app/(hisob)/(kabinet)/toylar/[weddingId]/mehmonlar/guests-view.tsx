@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Download, FolderCog, Search, Upload, UserPlus, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
@@ -39,12 +40,20 @@ export function GuestsView({ weddingId }: { weddingId: string }) {
   const role = useDashboard(weddingId).data?.wedding.myRole;
   const editable = role ? canEdit(role) : false;
 
+  // "Ishlar"dan kelganda filtr URL'da: ?rsvp=none (javob bermaganlar), ?invite=not_sent (yuborilmaganlar)
+  const params = useSearchParams();
   const [query, setQuery] = useState("");
-  const [rsvp, setRsvp] = useState<GuestFilters["rsvp"]>(null);
+  const [rsvp, setRsvp] = useState<GuestFilters["rsvp"]>(() => {
+    const v = params.get("rsvp");
+    return v === "attending" || v === "declined" || v === "maybe" || v === "none" ? v : null;
+  });
+  const [invite, setInvite] = useState<GuestFilters["invite"]>(() =>
+    params.get("invite") === "not_sent" ? "not_sent" : null,
+  );
   const [groupId, setGroupId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const q = useDebounced(query.trim(), 300);
-  const filters: GuestFilters = { q, rsvp, groupId, page };
+  const filters: GuestFilters = { q, rsvp, invite, groupId, page };
 
   const guests = useGuests(weddingId, filters);
   const stats = useGuestStats(weddingId);
@@ -73,7 +82,7 @@ export function GuestsView({ weddingId }: { weddingId: string }) {
   const s = stats.data;
   const list = guests.data;
   const pages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
-  const hasFilter = Boolean(q || rsvp || groupId);
+  const hasFilter = Boolean(q || rsvp || invite || groupId);
   const openNew = () => setSheet({ open: true, guest: null });
   const groupName = (id: string | null) => groups.data.find((g) => g.id === id)?.name ?? "";
   const stateOf = (g: Guest): RsvpState => g.rsvp?.status ?? "none";
@@ -174,6 +183,17 @@ export function GuestsView({ weddingId }: { weddingId: string }) {
               </Button>
             );
           })}
+          <Button
+            size="sm"
+            variant={invite === "not_sent" ? "default" : "secondary"}
+            aria-pressed={invite === "not_sent"}
+            onClick={() => {
+              setInvite(invite === "not_sent" ? null : "not_sent");
+              resetPage();
+            }}
+          >
+            {t("filterNotSent")}
+          </Button>
         </div>
       </div>
       {groups.data.length > 0 && (

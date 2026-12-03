@@ -8,6 +8,8 @@ import { weddingKeys } from "./weddings";
 export type GuestFilters = {
   q: string;
   rsvp: "attending" | "declined" | "maybe" | "none" | null;
+  /** Taklif holati: "not_sent" — hali yuborilmaganlar */
+  invite?: "not_sent" | "sent" | "opened" | null;
   groupId: string | null;
   page: number;
 };
@@ -43,7 +45,7 @@ export function useGuests(weddingId: string, f: GuestFilters) {
         api.GET("/api/v1/weddings/{wedding_id}/guests", {
           params: {
             path: { wedding_id: weddingId },
-            query: { q: f.q || null, rsvp: f.rsvp, groupId: f.groupId, page: f.page, pageSize: PAGE_SIZE },
+            query: { q: f.q || null, rsvp: f.rsvp, invite: f.invite ?? null, groupId: f.groupId, page: f.page, pageSize: PAGE_SIZE },
           },
         }),
       ),
