@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "./client";
 import { ApiError } from "./errors";
 import { useSession } from "./hooks";
@@ -110,6 +110,28 @@ export function useAvailability(slug: string, month: string) {
     queryFn: () =>
       unwrap(api.GET("/api/v1/vendors/{slug}/availability", { params: { path: { slug }, query: { month } } })),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Bir nechta vendor bir vaqtda (solishtirish uchun); kesh `useVendor` bilan umumiy */
+export function useVendorsMany(slugs: string[]) {
+  return useQueries({
+    queries: slugs.map((slug) => ({
+      queryKey: marketKeys.vendor(slug),
+      queryFn: () => unwrap(api.GET("/api/v1/vendors/{slug}", { params: { path: { slug } } })),
+      retry: false,
+    })),
+  });
+}
+
+export function useAvailabilityMany(slugs: string[], month: string) {
+  return useQueries({
+    queries: slugs.map((slug) => ({
+      queryKey: marketKeys.availability(slug, month),
+      queryFn: () =>
+        unwrap(api.GET("/api/v1/vendors/{slug}/availability", { params: { path: { slug }, query: { month } } })),
+      enabled: !!month,
+    })),
   });
 }
 

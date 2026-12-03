@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { Scale, Search, Store, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Scale, Search, Sparkles, Store, X } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel } from "@/components/app/panel";
@@ -15,7 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATALOG_PAGE_SIZE, useCategories, useVendors, type VendorFilters } from "@/lib/api/market";
 import { useCompare } from "@/lib/compare";
+import type { Schemas } from "@/lib/api/client";
 import { useWeddings } from "@/lib/api/weddings";
+import type { Locale } from "@/i18n/config";
+import { formatDateLong } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
 import { FiltersSheet } from "./filters-sheet";
 
@@ -39,11 +42,13 @@ export function CatalogView() {
   const categories = useCategories();
   const weddings = useWeddings();
   const compare = useCompare();
-  // Eng yaqin to'yning taxminiy mehmon soni (bo'lsa)
-  const myGuests =
-    [...(weddings.data ?? [])]
-      .filter((w) => w.guestEstimate && w.guestEstimate > 0)
-      .sort((a, b) => (a.eventDate ?? "9999").localeCompare(b.eventDate ?? "9999"))[0]?.guestEstimate ?? null;
+  // "Toʻyim boʻyicha": havoladagi toʻy (ishlar sahifasidan) yoki eng yaqin toʻy
+  const weddingParam = params.get("wedding");
+  const myWedding =
+    (weddings.data ?? []).find((w) => w.id === weddingParam) ??
+    [...(weddings.data ?? [])].sort((a, b) => (a.eventDate ?? "9999").localeCompare(b.eventDate ?? "9999"))[0] ??
+    null;
+  const [fitApplied, setFitApplied] = useState(false);
 
   const [filters, setFilters] = useState<VendorFilters>({
     category: params.get("category"),
@@ -133,18 +138,21 @@ export function CatalogView() {
         ))}
       </div>
 
-      {isVenue && myGuests && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant={filters.capacity === myGuests ? "default" : "secondary"}
-            aria-pressed={filters.capacity === myGuests}
-            onClick={() => patch({ capacity: filters.capacity === myGuests ? null : myGuests })}
-          >
-            <Users aria-hidden />
-            {t("fitMyGuests", { count: myGuests })}
-          </Button>
-        </div>
+      {myWedding && (
+        <WeddingFit
+          wedding={myWedding}
+          isVenue={isVenue}
+          active={fitApplied}
+          auto={!!weddingParam}
+          onApply={(p) => {
+            setFitApplied(true);
+            patch(p);
+          }}
+          onReset={() => {
+            setFitApplied(false);
+            patch({ regionId: null, date: "", capacity: null });
+          }}
+        />
       )}
 
       {vendors.isError && !vendors.data ? (
@@ -215,5 +223,63 @@ export function CatalogView() {
         </div>
       )}
     </>
+  );
+}
+
+/** Toʻy shartlarini (sana, viloyat, mehmon soni) filtrga bir bosishda qoʻyadi; ishlar sahifasidan kelinsa — darhol */
+function WeddingFit({
+  wedding,
+  isVenue,
+  active,
+  auto,
+  onApply,
+  onReset,
+}: {
+  wedding: Schemas["WeddingOut"];
+  isVenue: boolean;
+  active: boolean;
+  auto: boolean;
+  onApply: (p: Partial<VendorFilters>) => void;
+  onReset: () => void;
+}) {
+  const t = useTranslations("catalog.fit");
+  const locale = useLocale();
+  const filters: Partial<VendorFilters> = {
+    regionId: wedding.regionId ?? null,
+    date: wedding.eventDate ?? "",
+    capacity: isVenue ? (wedding.guestEstimate ?? null) : null,
+  };
+  const parts = [
+    wedding.eventDate && formatDateLong(wedding.eventDate, locale as Locale),
+    isVenue && wedding.guestEstimate && t("guests", { count: wedding.guestEstimate }),
+  ].filter(Boolean);
+  const usable = !!(wedding.regionId || wedding.eventDate || (isVenue && wedding.guestEstimate));
+  const applied = useRef(false);
+
+  useEffect(() => {
+    if (auto && usable && !applied.current) {
+      applied.current = true;
+      onApply(filters);
+    }
+  });
+
+  if (!usable) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-primary-soft p-3">
+      <Sparkles aria-hidden className="size-5 shrink-0 text-primary-ink" />
+      <p className="min-w-0 flex-1 text-sm">
+        <b>{t(active ? "on" : "title")}</b>
+        {parts.length > 0 && <span className="text-muted-foreground"> · {parts.join(" · ")}</span>}
+      </p>
+      {active ? (
+        <Button size="sm" variant="ghost" onClick={onReset}>
+          {t("reset")}
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => onApply(filters)}>
+          {t("apply")}
+        </Button>
+      )}
+    </div>
   );
 }

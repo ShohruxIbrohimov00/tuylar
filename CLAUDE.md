@@ -17,7 +17,9 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 | Frontend | ✅ MVP (0–11-bosqichlar) yozilgan; asosiy va tahrirlash/o'chirish oqimlari brauzerda haqiqiy backend bilan tekshirilgan (8-bo'lim) |
 | Marketplace (katalog, vendor kabineti, so'rov/sharh/sevimlilar), admin panel | ✅ Backend (E1–E3) va frontend (E4–E5) yozilgan, brauzerda tekshirilgan |
 | To'yga mutaxassis biriktirish (`wedding_vendors`, `/toylar/[id]/mutaxassislar`) | ✅ Backend + frontend, brauzerda tekshirilgan |
-| Telegram bot, o'tirish rejasi, to'lovlar (Click/Payme) | ❌ Yo'q — bosqich F |
+| Telegram: kirish (SMS o'rniga), Mini App, bot (menyular, xabarnomalar, javob/tasdiqlash tugmalari) | ✅ 2026-12-03 (11-bo'lim) |
+| Avtomatik ishlar (qo'lda belgilanmaydi), solishtirish "eng mosi" | ✅ 2026-12-03 |
+| To'lovlar (Click/Payme) | ❌ Yo'q |
 | Git | ✅ GitHub: `ShohruxIbrohimov00/tuylar` (`main`). Eski frontend prototipi birinchi commit'da saqlangan |
 
 ### Boshqa qurilmadan (uydan, telefondan) davom etish
@@ -29,14 +31,15 @@ Foydalanuvchi o'zbek tilida yozadi — javoblar o'zbek tilida bo'lsin.
 - Bulutli muhitda to'liq sinash mumkin (✅ 2026-12-01 qilingan): PostgreSQL 16 va Chromium bor. `service postgresql start`, `tuylar`/`tuylar_test`
   bazalari, `python3 -m venv` + `pip install -r requirements-dev.txt`, `DATABASE_URL`/`SECRET_KEY` ni muhit o'zgaruvchisi qilib `alembic upgrade head`,
   `python -m app.seed`, `python dev.py` (8100), `npm run dev` (3100, `NEXT_PUBLIC_API_URL=http://localhost:8100`), Playwright (`require('playwright')`).
-  OTP kodi backend logida (`DEV OTP`). Eslatma: OTP IP limiti 20/soat (xotirada) — ko'p sinovda backendni qayta ishga tushiring.
+  Kirish Telegram orqali: haqiqiy bot yo'q — `TELEGRAM_BOT_TOKEN=123456:DEV-token`, `TELEGRAM_BOT_USERNAME=tuylar_dev_bot`, `TELEGRAM_DRY_RUN=true`;
+  bot yangilanishlari `POST /api/v1/telegram/webhook` ga qo'lda yuboriladi (11-bo'lim, 2-band). `telegram.org` skripti proxy'da bloklanadi — konsol xatosi normal.
 - 3-bo'limdagi portlar, yo'llar va `.env` holati faqat foydalanuvchining ofis kompyuteriga tegishli.
 
 ### Tasdiqlangan qarorlar (foydalanuvchi bilan kelishilgan)
 - Backend noldan qayta yozildi; eski prototip o'chirildi, lokal baza toza boshlandi.
 - To'yxona = vendor (`category.kind='venue'` + qo'shimcha jadvallar) — marketplace bosqichida amalga oshiriladi.
 - Fon vazifalari: **ARQ** (Celery emas). API JSON: **camelCase**.
-- MVP'da kirish faqat telefon + SMS (Eskiz). Eskiz loyiha oxirida ulanadi.
+- Kirish faqat Telegram orqali (2026-12-03 qarori; SMS/Eskiz butunlay olib tashlandi). Brauzerda — bot orqali tasdiqlash, telefon raqami majburiy (bot kontakt tugmasi).
 - Deploy: foydalanuvchining VPS'i (Docker Compose).
 - Dizayn: foydalanuvchi bergan mobil namuna uslubi, **rasmdagi ko'k-oq palitra** (tilla variant rad etilgan). Telefonda namunadagidek
   (suzuvchi ko'k menyu), planshet va kompyuterda admin panel kabi chap menyu. Urbanist shrifti, Lucide ikonkalar, shadcn/ui keng.
@@ -72,7 +75,7 @@ backend/
 │   ├── core/                 # config, db, errors, schemas (CamelModel, Page), security, kv, ratelimit,
 │   │                         # tasks (enqueue), phone, types (str_enum, Asia/Tashkent)
 │   ├── shared/               # deps.py (CurrentUser, DbSession, client_ip), permissions.py
-│   ├── integrations/         # sms.py (Eskiz), storage.py (Local/S3)
+│   ├── integrations/         # telegram.py (Bot API, initData tekshiruvi), storage.py (Local/S3)
 │   └── modules/<modul>/      # models.py, schemas.py, service.py, router.py
 │       auth, users, reference, media, weddings (+access.py), budget, tasks,
 │       guests, invitations (+blocks.py), notifications, audit
@@ -98,14 +101,14 @@ cd backend
 .venv\Scripts\python -m pip install -r requirements-dev.txt   # allaqachon o'rnatilgan
 .venv\Scripts\alembic upgrade head
 .venv\Scripts\python -m app.seed
-.venv\Scripts\python dev.py      # 8100-port; CORS va havolalar 3100 ga moslanadi, SMS o'chiq
+.venv\Scripts\python dev.py      # 8100-port; CORS va havolalar 3100 ga moslanadi
 ```
 
 Frontend: `cd frontend; npm run dev` (http://localhost:3100). Tekshiruv: `npm run lint`, `npm run typecheck`, `npm run build`.
 
 - `PYTHONUTF8=1` Windows'da kerak (konsol cp1251; log/emoji muammosi bo'lgan).
 - Swagger: `http://localhost:8100/docs`, OpenAPI: `http://localhost:8100/api/v1/openapi.json`.
-- SMS o'chiq bo'lsa (`SMS_ENABLED=false`) tasdiqlash kodi server logida `DEV OTP +99890***67: 123456` ko'rinishida chiqadi.
+- `TELEGRAM_DRY_RUN=true` bo'lsa bot xabarlari yuborilmaydi (`integrations/telegram.sent` ro'yxatiga yoziladi). Haqiqiy bot: `python -m app.cli telegram-poll` (webhook'siz lokal) yoki `telegram-setup` (webhook o'rnatish).
 - Testlar: `.venv\Scripts\python -m pytest` (✅ 50 passed, ~30 s). Lint: `.venv\Scripts\python -m ruff check app tests` (✅ toza).
 - Migratsiya: `alembic revision --autogenerate -m "..."`, `alembic upgrade head`, `alembic check`.
 
@@ -116,28 +119,28 @@ Qiymatlar hujjatga yozilmaydi. To'liq ro'yxat va standart qiymatlar: [backend/ap
 |---|---|
 | `ENVIRONMENT` | `development` / `test` / `production` |
 | `DATABASE_URL` | `postgresql+asyncpg://...` (majburiy) |
-| `SECRET_KEY` | JWT, OTP hash, imzolar (majburiy; production'da ≥32 belgi) |
+| `SECRET_KEY` | JWT, token hash, imzolar (majburiy; production'da ≥32 belgi) |
 | `ACCESS_TOKEN_TTL_MINUTES`=15, `REFRESH_TOKEN_TTL_DAYS`=30, `COOKIE_SECURE`=false | Token va cookie |
-| `OTP_TTL_SECONDS`=300, `OTP_MAX_ATTEMPTS`=5 | OTP |
 | `REDIS_URL` | Bo'sh yoki ulanib bo'lmasa (dev/test) — xotiradagi saqlash, ogohlantirish bilan |
 | `TASKS_MODE` | `inline` (shu jarayonda) / `arq` (worker orqali) |
 | `CORS_ORIGINS` (JSON ro'yxat), `PUBLIC_SITE_URL`, `API_PUBLIC_URL` | Frontend manzili; havolalar `PUBLIC_SITE_URL` bilan yasaladi |
-| `SMS_ENABLED`, `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM` | SMS faqat `SMS_ENABLED=true` bo'lsa yuboriladi |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Bot (token — faqat `.env`/sir sozlamasida, chatga yozilmaydi) |
+| `TELEGRAM_DRY_RUN`, `TELEGRAM_AUTH_MAX_AGE`=86400, `TELEGRAM_LOGIN_TTL_SECONDS`=300, `TELEGRAM_API_URL` | Sinov rejimi, initData va brauzer kirish so'rovi muddati |
 | `STORAGE_BACKEND` (`local`/`s3`), `STORAGE_LOCAL_DIR`, `S3_*` | Fayllar |
 | `MEDIA_MAX_IMAGE_MB`=10, `MEDIA_MAX_AUDIO_MB`=15, `TIMEZONE`=Asia/Tashkent | |
 
 Hozirgi `backend/.env` holati (✅ tekshirilgan, qiymatlarsiz): `ENVIRONMENT=development`, `REDIS_URL` berilgan, lekin Redis ishlamaydi
-(xotira ishlatiladi), `SMS_ENABLED` yo'q (= false), storage `local`, tasks `inline`. Faylda eski, ishlatilmaydigan kalitlar bor:
-`ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CLOUDINARY_*` (e'tiborsiz qoldiriladi). Undagi Eskiz login/parolini Eskiz rad etgan (401).
+(xotira ishlatiladi), Telegram kalitlari hali yo'q (foydalanuvchi bot tokenini o'zi qo'shadi), storage `local`, tasks `inline`. Faylda eski, ishlatilmaydigan kalitlar bor:
+`ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CLOUDINARY_*` (e'tiborsiz qoldiriladi).Eski `ESKIZ_*`, `SMS_ENABLED`, `OTP_*` kalitlari endi e'tiborsiz qoldiriladi.
 
 Production'da (`ENVIRONMENT=production`) ilova quyidagilarsiz **ishga tushmaydi**: kuchli `SECRET_KEY`, `REDIS_URL`,
-`SMS_ENABLED=true` + Eskiz, `STORAGE_BACKEND=s3`.
+`TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME` + `TELEGRAM_WEBHOOK_SECRET` (dry-run taqiqlangan), `STORAGE_BACKEND=s3`.
 
 ---
 
 ## 4. Ma'lumotlar bazasi
 
-✅ `tuylar` bazasi: Alembic head `3467d8775dc2` (initial → marketplace vendors → marketplace engagement → wedding vendors), `alembic check` → farq yo'q.
+✅ `tuylar` bazasi: Alembic head `90a8b6798810` (2026-12-03; quyidagi ro'yxat 2026-12-01 holati) (initial → marketplace vendors → marketplace engagement → wedding vendors), `alembic check` → farq yo'q.
 27 jadval (26 + `alembic_version`). Foydalanuvchi va to'ylar yo'q (0), faqat seed ma'lumotlari:
 regions 14, districts 202 (barcha viloyatlar: tumanlar `X-tumani` va shaharlar `X-shahri`, `app/seed.py: REGION_PLACES`), categories 15, venue_types 8, features 11, task_templates 17, invitation_templates 4.
 ✅ `tuylar_test` — testlar uchun, conftest har safar `drop_all/create_all` qiladi (Alembic ishlatilmaydi).
@@ -152,7 +155,7 @@ Konvensiyalar:
 
 | Modul | Jadvallar |
 |---|---|
-| users/auth | `users`, `otp_requests` (kod faqat HMAC hash), `refresh_tokens` (sha256 hash, `family_id`) |
+| users/auth | `users`, `telegram_login_requests` (brauzer kirishi: start/poll tokenlari faqat hash), `refresh_tokens` (sha256 hash, `family_id`) |
 | reference | `regions`, `districts`, `categories`, `venue_types`, `features` |
 | media | `media` (storage_key, status pending/ready/failed, variants JSONB) |
 | weddings | `weddings`, `wedding_members` (PK wedding_id+user_id, role), `wedding_member_invites` (token hash) |
@@ -176,7 +179,8 @@ Hali **yo'q**: `review_media` (sharhga rasm).
 
 | Endpoint | Ruxsat |
 |---|---|
-| `POST /auth/otp/send`, `POST /auth/otp/verify`, `POST /auth/refresh`, `POST /auth/logout` | public (refresh/logout — cookie) |
+| `GET /auth/telegram/config`, `POST /auth/telegram/webapp {initData}`, `POST /auth/telegram/start`, `POST /auth/telegram/poll {requestId, pollSecret}`, `POST /auth/refresh`, `POST /auth/logout` | public (refresh/logout — cookie) |
+| `POST /telegram/webhook` (OpenAPI'da yashirin; `X-Telegram-Bot-Api-Secret-Token`) | Telegram |
 | `GET/PATCH /me`; `GET /me/notifications` (sahifali, `unreadOnly`), `GET /me/notifications/unread-count`, `POST /me/notifications/read` | user |
 | `GET /regions` (tumanlar bilan), `/categories`, `/venue-types`, `/features`, `/invitation-templates` | public |
 | `POST /media/uploads`, `POST /media/{id}/complete`, `GET/DELETE /media/{id}` | user (faqat egasi) |
@@ -242,8 +246,10 @@ Admin: spravochniklar (kategoriya, hudud, shablon) CRUD **yo'q** — hali faqat 
 ## 6. Autentifikatsiya, rollar, ruxsatlar
 
 **Kirish oqimi** ([auth/service.py](backend/app/modules/auth/service.py)):
-1. `otp/send {phone}` — telefon `+998XXXXXXXXX` ga normallashtiriladi (`core/phone.py`). Limitlar: raqamga 1/60 s va 5/soat, IP'ga 20/soat. 6 xonali kod `secrets` bilan, bazada `HMAC(SECRET_KEY, phone:code)`. SMS `send_sms_task` orqali.
-2. `otp/verify {phone, code}` — 5 noto'g'ri urinishdan keyin kod bekor; muvaffaqiyatda foydalanuvchi topiladi/yaratiladi (rol `couple`). Javob: `accessToken` (JWT HS256, 15 daqiqa, `sub`, `role`, `type=access`), `user`, `isNewUser`. **Refresh token** — httpOnly cookie `refresh_token`, `path=/api/v1/auth`, `SameSite=Lax`, `Secure`=`COOKIE_SECURE`.
+1. **Mini App**: `telegram/webapp {initData}` — HMAC tekshiruvi (`integrations/telegram.verify_init_data`, muddati `TELEGRAM_AUTH_MAX_AGE`), foydalanuvchi `telegram_id` bo'yicha topiladi/yaratiladi (rol `couple`), Telegram rasmi `telegram_avatar_task` bilan avatarga yuklanadi.
+2. **Brauzer**: `telegram/start` → `{requestId, pollSecret, botUrl}` (deep link `?start=login_<token>`, QR) → botda `/start login_...` → "Ha, men kiryapman" (`lg:ok:<id>`) → frontend `telegram/poll` ni 2 s da so'raydi; `confirmed` bo'lsa token beriladi va cookie qo'yiladi (bir martalik, 5 daqiqa).
+   Javob: `accessToken` (JWT HS256, 15 daqiqa, `sub`, `role`, `type=access`), `user`, `isNewUser`. **Refresh token** — httpOnly cookie `refresh_token`, `path=/api/v1/auth`, `SameSite=Lax`, `Secure`=`COOKIE_SECURE`.
+   **Telefon majburiy**: `user.phone` bo'lmasa `RequireAuth` `/kirish` ga qaytaradi; raqam faqat bot kontakt tugmasidan (`contact.user_id == from.id`). Raqam boshqa akkauntda bo'lsa bot rad etadi (birlashtirilmaydi).
 3. `refresh` — cookie'dan; har safar rotatsiya. Bekor qilingan token qayta ishlatilsa butun `family_id` bekor qilinadi.
 4. `logout` — refresh tokenni bekor qiladi, cookie o'chadi.
 
@@ -267,7 +273,7 @@ taklifnoma yaratish/nashr/o'chirish.
 
 ## 7. Modullar biznes mantig'i (qisqa)
 
-- **weddings**: yaratilganda bitta tranzaksiyada `owner` a'zo + 10 budjet kategoriyasi (foydalanuvchi tilida) + 17 vazifa (shablondan, muddat = to'y sanasi − N hafta, o'tib ketgan bo'lsa bugun). `eventDate` o'zgarsa — bajarilmagan va qo'lda o'zgartirilmagan (`due_date_locked=false`) vazifalar qayta hisoblanadi. Dashboard: qolgan kunlar, budjet xulosasi, vazifalar (jami/bajarilgan/kechikkan + 5 ta yaqin), mehmon statistikasi, taklifnoma.
+- **weddings**: yaratilganda bitta tranzaksiyada `owner` a'zo + 10 budjet kategoriyasi (foydalanuvchi tilida) + shablon vazifalari (avtomatik, 11-bo'lim; shablondan, muddat = to'y sanasi − N hafta, o'tib ketgan bo'lsa bugun). `eventDate` o'zgarsa — bajarilmagan va qo'lda o'zgartirilmagan (`due_date_locked=false`) vazifalar qayta hisoblanadi. Dashboard: qolgan kunlar, budjet xulosasi, vazifalar (jami/bajarilgan/kechikkan + 5 ta yaqin), mehmon statistikasi, taklifnoma.
 - **budget**: kategoriya `plannedAmount` = ajratilgan limit. Xarajat: reja, haqiqiy, to'lovlar. `remainingAmount = max(0, (actual ?? planned) − paid)`, `isOverpaid`. Xulosa: `expectedTotal` (har xarajat uchun actual ?? planned), `isOverBudget = expectedTotal > budgetTotal`, kategoriyasiz xarajatlar `categoryId: null` qatorida. Kategoriya o'chirilsa xarajatlar qoladi.
 - **guests**: guruhlar, tomon (`bride/groom/both`), `maxPartySize`. Har mehmonga tasodifiy `inviteToken`; havola qayta yaratilsa eskisi ishlamaydi. CSV import (UTF-8/CP1251, `,;\t`, o'zbek/rus sarlavhalari, maks. 2000 qator, to'yga maks. 3000 mehmon), eksport (BOM bilan). Qo'lda RSVP (`source=manual`).
 - **invitations**: to'y uchun bitta sayt. Shablondan yaratiladi, bloklar to'y ma'lumotlari bilan to'ldiriladi; slug ism-familiyadan (kirill/o'zbek apostroflari transliteratsiya). Slug qoidasi: 3–50 belgi, `a-z0-9-`, rezerv so'zlar taqiqlangan. Faqat `published` sayt ommaviy; egasi `preview` orqali qoralamani ko'radi. Mehmon tokeni boshqa to'yga tegishli bo'lsa `guest: null`. RSVP faqat shaxsiy token bilan (umumiy havolada mehmon formasi yo'q); `rsvpDeadline` (Toshkent sanasi, inclusive) dan keyin `RSVP_CLOSED`; `declined` da `partySize=0`. RSVP kelganda owner/partner/organizer'ga `rsvp_received` xabarnomasi.
@@ -364,7 +370,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 ### API va i18n qanday ishlaydi
 - Tiplar: `npm run api:types` (backend 8100 da ishlab tursin) → `src/lib/api/schema.d.ts` (qo'lda tahrirlanmaydi).
 - `lib/api/client.ts` — `api` (openapi-fetch) + `unwrap()`; xato doim `ApiError` (`errors.ts`). Ekranda matn: `useErrorText()`.
-- `lib/api/session.ts` — access token faqat xotirada. **Cookie'ni o'zgartiradigan har qanday so'rov (refresh, otp/verify, logout)
+- `lib/api/session.ts` — access token faqat xotirada. **Cookie'ni o'zgartiradigan har qanday so'rov (refresh, telegram/webapp, telegram/poll, logout)
   faqat shu fayl orqali** (Web Locks + bitta promise); to'g'ridan-to'g'ri `api.POST("/api/v1/auth/refresh")` qilmang.
 - `lib/api/hooks.ts` — React Query hooklari. Sessiya faqat `app/(hisob)/` guruhida tiklanadi; ommaviy `/i/...` bu guruhga kirmasin.
 - Kirishdan keyingi yo'l: `lib/safe-next.ts` (`DEFAULT_AFTER_LOGIN` = `/kabinet`). Shaxsiy sahifalar `app/(hisob)/(kabinet)/` da, `RequireAuth` bilan.
@@ -388,13 +394,13 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 - `docker-compose.yml`, `backend/Dockerfile`, `deploy/Caddyfile` — bu kompyuterda Docker yo'q.
 - ARQ worker rejimi (`TASKS_MODE=arq`) va `RedisStore` — Redis yo'q; testlar va lokal ishga tushirish xotira + inline rejimda.
 - `S3Storage` (presigned PUT, head/get/put) — faqat `LocalStorage` sinalgan.
-- Eskiz orqali haqiqiy SMS yuborish. `.env` dagi login/parolni Eskiz 401 bilan rad etgan. `sms.OTP_TEMPLATE` matni Eskiz kabinetida shablon sifatida tasdiqlanishi kerak.
+- Haqiqiy Telegram bot bilan ishlash (token hali berilmagan): webhook, Mini App ichida initData, `request_contact`, rasm yuklash. Hammasi dry-run + qo'lda webhook bilan sinalgan.
 - Bir nechta API jarayoni (gunicorn `-w 4`) bilan ishlash — Redis'siz limitlar jarayonlar orasida bo'linmaydi.
 - `mypy` ishlatilmagan; yuklama testi yo'q.
 
 ### Ma'lum cheklovlar / kamchiliklar
 - Hudud (viloyat/tuman) va shablon spravochniklari uchun admin CRUD yo'q — faqat `app/seed.py` (kategoriyalar uchun CRUD bor). Tuman nomlari xotiradan yozilgan: foydalanuvchi tekshirib chiqishi kerak.
-- Telegram, to'lovlar (Click/Payme) — yo'q; o'tirish rejasi kerak emas (foydalanuvchi qarori).
+- To'lovlar (Click/Payme) — yo'q; o'tirish rejasi kerak emas (foydalanuvchi qarori).
 - Ommaviy taklifnoma javobi keshlanmaydi (arxitekturada kesh rejalashtirilgan edi).
 - RSVP umumiy havola orqali (tokensiz) qabul qilinmaydi.
 - Sherik taklifi SMS bilan yuborilmaydi — havola qaytariladi, egasi o'zi yuboradi.
@@ -419,24 +425,52 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 | Qaror | Sabab |
 |---|---|
 | Modulli monolit | Bitta jamoa/baza, oson deploy; modul chegaralari aniq — keyin ajratish mumkin |
-| FastAPI + SQLAlchemy 2 async + asyncpg | Tashqi API (SMS, S3) kutishda bloklanmaslik |
+| FastAPI + SQLAlchemy 2 async + asyncpg | Tashqi API (Telegram, S3) kutishda bloklanmaslik |
 | camelCase API (`CamelModel`, Pydantic alias generator) | Frontend bilan nom nomuvofiqligi (oldingi prototipdagi muammo) takrorlanmasin; tiplar OpenAPI'dan generatsiya qilinadi |
 | `VARCHAR + CHECK` enum | Migratsiyada qiymat qo'shish oson |
 | `date` + `time` to'y uchun, qolgani `timestamptz` | "18:00" vaqt zonasi o'zgarsa ham siljimasligi; muddatlar Asia/Tashkent bo'yicha |
 | Pul `BIGINT` so'm | Float xatolari yo'q; UZS'da tiyin amalda ishlatilmaydi |
 | Refresh token httpOnly cookie + rotatsiya + oila bekor qilish | XSS'da token o'g'irlanmasin; o'g'irlangan token qayta ishlatilsa aniqlanadi |
-| OTP va tokenlar faqat hash ko'rinishida | Baza sizib chiqsa ham kod/token tiklanmaydi |
+| Kirish/refresh tokenlari faqat hash ko'rinishida | Baza sizib chiqsa ham token tiklanmaydi |
 | A'zo bo'lmaganga 404 | IDOR va loyiha borligini oshkor qilishdan himoya |
 | Redis'siz xotira fallback (faqat dev/test) | Bu kompyuterda Redis yo'q; production'da Redis majburiy (config validator) |
 | `TASKS_MODE=inline` dev uchun | Worker'siz lokal ishlash; production'da ARQ |
 | Presigned upload + lokal imzoli PUT | Fayl API serverdan o'tmaydi; dev'da S3'siz ishlaydi |
 | Taklifnoma bloklari JSONB + Pydantic discriminated union | Shablonga qarab o'zgaruvchan tuzilma; validatsiya markazlashgan |
-| `SMS_ENABLED` alohida flag | Dev'da tasodifan haqiqiy raqamlarga SMS ketmasin (sinovda shunday urinish bo'lgan) |
+| `TELEGRAM_DRY_RUN` flag | Dev/testda haqiqiy foydalanuvchilarga bot xabari ketmasin |
+| Telegram xabarlari commit'dan keyin (`after_commit` → `telegram_push_task`) | Bekor qilingan tranzaksiya haqida xabar ketmasin |
 | Testlar haqiqiy PostgreSQL bilan, har test alohida IP | IP limitlari testlar orasida yig'ilmasin |
 
 ---
 
-## 11. Keyingi qadam (2026-12-02 holati)
+## 11. Keyingi qadam (2026-12-03 holati)
+
+**Katta yangilanish (2026-12-03, ✅ 65/65 test, ruff toza, lint/typecheck/build o'tgan; brauzerda telefon + 1280px tekshirilgan):**
+
+1. **Telegram SMS o'rnini butunlay oldi** (migratsiya `90a8b6798810`: `otp_requests` o'chdi, `telegram_login_requests`, `users.phone` nullable, `telegram_username`,
+   `telegram_notify`, `bot_blocked_at`). Kirish oqimi — 6-bo'lim. Frontend: `lib/telegram.ts` (initData: skript → URL `#tgWebAppData` → sessionStorage), `lib/api/session.ts`
+   (Mini App'da refresh bo'lmasa avtomatik `telegram/webapp`; `startTelegramLogin`/`pollTelegramLogin`), `kirish/login-flow.tsx` (tugma + QR + kutish; telefon bosqichi),
+   `components/app/telegram-mini-app.tsx` (ready/expand, ranglar, BackButton), profilda Telegram paneli (xabarnomalarni o'chirish, botni ochish).
+2. **Bot** (`backend/app/modules/telegram/`: `bot.py`, `push.py`, `ui.py`, `texts.py` uz/ru): `/start` (login, `phone`), kontakt, `/menu`, rolga qarab menyu tugmalari
+   (to'yim, ishlar, katalog, kelishuvlar, sozlamalar; vendor: so'rovlar, band kunlar, statistika, kabinet; admin/moderator: moderatsiya). Xabarnomalar Telegram'ga ham ketadi
+   (`notifications.notify(..., telegram=True)`), tugmalar bilan: xabarga javob (reply), taklifni qabul/rad, vendorni tasdiqlash/rad (sabab so'raladi), sharhni tasdiqlash.
+   Kundalik xulosa (ARQ cron 04:00 UTC, `cli telegram-daily`). Bot bloklansa `bot_blocked_at`. Sayt havolalari https bo'lsa `web_app` tugmasi, aks holda oddiy havola.
+   Sinov: dev'da `TELEGRAM_DRY_RUN=true` va webhook'ga update yuborish (`tests/conftest.py`: `tg_message`, `tg_callback`, `share_phone`); brauzer sinovida login so'rovi
+   ID si bazadan olinadi (`telegram_login_requests`), so'ng `lg:ok:<id>` callback.
+3. **Avtomatik ishlar** (`tasks/auto.py`): shablon ishlarida `action` (date, budget, guests, vendor, invitation, send_invites, rsvp, timeline, confirm_vendors) — holati har
+   o'qishda saytdagi ma'lumotdan hisoblanadi (`sync`), qo'lda o'zgartirish 409 `TASK_AUTO`. O'zi qo'shgan ishlar qo'lda belgilanadi. `TaskOut`: `auto`, `actionPath`, `goal{current,target}`.
+   Frontend: `ishlar/task-row.tsx` (holat belgisi, maslahat, progress, "Bajarish"/bosqich tugmasi), bosh sahifada ham shu qator. Vendor ishi → `/katalog?category=..&wedding=..`.
+   Mehmonlar: `?invite=not_sent` filtri va `?rsvp=none` URL'dan.
+4. **Solishtirish** (`lib/fit.ts`, `solishtirish/compare-view.tsx`): barcha bo'limlar; shartlar (sana, mehmon, viloyat, kun qismi) to'ydan olinadi; moslik bahosi 0–100
+   (sig'im 30, bandlik 25, narx 20, reyting 15, joylashuv 10; faqat ma'lumoti bor mezonlar), sig'maydigan/band — "mos emas"; yagona g'olib "Sizga eng mosi" (sabablar, so'rov,
+   to'yga qo'shish), teng bo'lsa g'olib yo'q. Telefonda: qator = sarlavha + ustunlar, yopishqoq vendor sarlavhalari, har qatorda eng yaxshi qiymat belgisi.
+   Katalogda "To'yim bo'yicha tanlash" (sana + viloyat + sig'im; `?wedding=` bilan darhol).
+   Admin `?tab=` qo'llaydi (bot havolalari uchun).
+
+⚠️ Tekshirilmagan: haqiqiy bot (token kerak — foydalanuvchi `.env` ga o'zi qo'yadi: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`), Telegram ichida
+Mini App (initData, kontakt so'rash, BackButton), ruscha ekranlar, planshet. Navbat: bot tokeni → `cli telegram-poll` bilan lokal sinov → BotFather'da Mini App URL (https domen kerak) → deploy.
+
+### 2026-12-02 holati (tarix)
 
 **Katta yangilanish (2026-12-02, ✅ 58/58 test, brauzerda 84 sahifa × 3 o'lcham + to'liq bron oqimi UI orqali tekshirilgan):**
 
@@ -509,7 +543,7 @@ API: `PUT /me/vendor/busy-dates {start,end,dates:[butun kun],days:[{date,slots}]
 yonma-yon jadval (reyting, joy, sig'im + mehmonlar sig'adimi, narx/kishi, jami, zallar, parkovka, qulayliklar, tanlangan sana/vaqtdagi bandlik). Sana va mehmon soni eng yaqin to'ydan olinadi.
 ⚠️ Tekshirilmagan: ruscha, kompyuter/planshet o'lchami, 3 ta to'yxona bilan, katalogda slot filtri UI orqali (API testda tekshirilgan).
 
-**Eslatma (bulutli muhit):** ishlayotgan backend `/tmp/claude-0/backend.log` ga yozadi (OTP shu yerda); yangi venv — `/tmp/venv`, bazaga `postgresql+asyncpg://tuylar:tuylar@localhost:5432/tuylar`.
+**Eslatma (bulutli muhit):** ishlayotgan backend `/tmp/claude-0/backend.log` ga yozadi ; yangi venv — `/tmp/venv`, bazaga `postgresql+asyncpg://tuylar:tuylar@localhost:5432/tuylar`.
 Migratsiyani sinashda `alembic downgrade -1` ni faqat upgrade muvaffaqiyatli bo'lganini tekshirib ishlating.
 
 

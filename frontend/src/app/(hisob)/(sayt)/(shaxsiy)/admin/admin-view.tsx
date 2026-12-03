@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/app/page-header";
 import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
@@ -15,6 +16,7 @@ import { VendorsTab } from "./vendors-tab";
 export function AdminView() {
   const t = useTranslations("admin");
   const me = useMe();
+  const tab = useSearchParams().get("tab");
   if (me.isError) return <ErrorScreen message={t("noAccess")} />;
   if (!me.data) return <LoadingScreen />;
   const role = me.data.role;
@@ -24,7 +26,7 @@ export function AdminView() {
   return (
     <>
       <PageHeader title={t("title")} hint={t("hint")} />
-      <Tabs defaultValue="stats">
+      <Tabs defaultValue={tab ?? "stats"}>
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="stats">{t("tabs.stats")}</TabsTrigger>
           <TabsTrigger value="vendors">{t("tabs.vendors")}</TabsTrigger>
