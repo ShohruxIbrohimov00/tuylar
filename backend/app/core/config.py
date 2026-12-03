@@ -22,9 +22,6 @@ class Settings(BaseSettings):
     REFRESH_COOKIE_NAME: str = "refresh_token"
     COOKIE_SECURE: bool = False
 
-    OTP_TTL_SECONDS: int = 300
-    OTP_MAX_ATTEMPTS: int = 5
-
     # Redis bo'lmasa (faqat development/test) xotiradagi saqlash ishlatiladi
     REDIS_URL: str | None = None
     # "inline" — vazifalar shu jarayonda bajariladi, "arq" — Redis navbati orqali worker
@@ -34,12 +31,17 @@ class Settings(BaseSettings):
     PUBLIC_SITE_URL: str = "http://localhost:3000"
     API_PUBLIC_URL: str = "http://localhost:8000"
 
-    # SMS (Eskiz.uz). SMS_ENABLED=false bo'lsa SMS yuborilmaydi, kod logga chiqadi (production'dan tashqari).
-    # Development'da tasodifan haqiqiy raqamlarga SMS ketmasligi uchun alohida yoqiladi.
-    SMS_ENABLED: bool = False
-    ESKIZ_EMAIL: str = ""
-    ESKIZ_PASSWORD: str = ""
-    ESKIZ_FROM: str = "4546"
+    # Telegram: kirish (Mini App va bot orqali tasdiqlash), xabarnomalar va bot.
+    # Token bo'lmasa (development/test) xabarlar yuborilmaydi — logga yoziladi.
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_BOT_USERNAME: str = ""  # @ belgisisiz, masalan tuylar_bot
+    TELEGRAM_WEBHOOK_SECRET: str = ""  # setWebhook secret_token (faqat A-Z a-z 0-9 _ -)
+    TELEGRAM_API_URL: str = "https://api.telegram.org"
+    # Mini App initData qancha vaqt yaroqli (soniya)
+    TELEGRAM_AUTH_MAX_AGE: int = 86400
+    TELEGRAM_LOGIN_TTL_SECONDS: int = 300
+    # true — Bot API'ga so'rov yuborilmaydi (testlar, internetsiz lokal sinov); imzo tekshiruvi esa ishlaydi
+    TELEGRAM_DRY_RUN: bool = False
 
     # Fayllar: "local" (development) yoki "s3"
     STORAGE_BACKEND: Literal["local", "s3"] = "local"
@@ -57,6 +59,11 @@ class Settings(BaseSettings):
     TIMEZONE: str = "Asia/Tashkent"
 
     @property
+    def telegram_configured(self) -> bool:
+        """Bot API'ga haqiqiy so'rov yuboriladimi."""
+        return bool(self.TELEGRAM_BOT_TOKEN) and not self.TELEGRAM_DRY_RUN
+
+    @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
 
@@ -68,8 +75,10 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY production uchun kamida 32 belgili tasodifiy qiymat bo'lishi kerak")
             if not self.REDIS_URL:
                 raise ValueError("REDIS_URL production'da majburiy")
-            if not (self.SMS_ENABLED and self.ESKIZ_EMAIL and self.ESKIZ_PASSWORD):
-                raise ValueError("Production'da SMS_ENABLED=true va Eskiz login/paroli kerak")
+            tg = (self.TELEGRAM_BOT_TOKEN, self.TELEGRAM_BOT_USERNAME, self.TELEGRAM_WEBHOOK_SECRET)
+            if self.TELEGRAM_DRY_RUN or not all(tg):
+                raise ValueError("Production'da TELEGRAM_BOT_TOKEN, _BOT_USERNAME, _WEBHOOK_SECRET kerak "
+                                 "(TELEGRAM_DRY_RUN=false)")
             if self.STORAGE_BACKEND != "s3":
                 raise ValueError("Production'da STORAGE_BACKEND=s3 bo'lishi kerak")
         return self

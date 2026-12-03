@@ -2,7 +2,7 @@
 
 from app.core.db import Base
 from app.modules.audit.models import AuditLog
-from app.modules.auth.models import OtpRequest, RefreshToken
+from app.modules.auth.models import RefreshToken, TelegramLoginRequest
 from app.modules.bookings.models import InquiryMessage, Offer
 from app.modules.budget.models import BudgetCategory, Expense, ExpensePayment
 from app.modules.guests.models import Guest, GuestGroup, RsvpResponse
@@ -29,7 +29,7 @@ from app.modules.wedding_vendors.models import WeddingVendor
 from app.modules.weddings.models import Wedding, WeddingMember, WeddingMemberInvite
 
 __all__ = [
-    "Base", "AuditLog", "InquiryMessage", "Offer", "OtpRequest", "RefreshToken", "BudgetCategory", "Expense",
+    "Base", "AuditLog", "InquiryMessage", "Offer", "RefreshToken", "TelegramLoginRequest", "BudgetCategory", "Expense",
     "ExpensePayment",
     "Guest", "GuestGroup", "RsvpResponse", "InvitationSite", "InvitationTemplate", "InvitationView",
     "Media", "Notification", "Category", "CategoryAttribute", "District", "Feature", "Region", "VenueType",

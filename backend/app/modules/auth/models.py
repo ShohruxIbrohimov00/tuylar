@@ -1,22 +1,36 @@
 import uuid
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, UUIDPk
+from app.core.types import str_enum
 
 
-class OtpRequest(UUIDPk, Base):
-    __tablename__ = "otp_requests"
-    __table_args__ = (Index("ix_otp_requests_phone_created", "phone", "created_at"),)
+class LoginRequestStatus(StrEnum):
+    pending = "pending"
+    confirmed = "confirmed"
+    rejected = "rejected"
+    used = "used"
 
-    phone: Mapped[str] = mapped_column(String(13))
-    code_hash: Mapped[str] = mapped_column(String(64))
-    attempts: Mapped[int] = mapped_column(Integer, default=0)
+
+class TelegramLoginRequest(UUIDPk, Base):
+    """Brauzerdan kirish: sayt so'rov yaratadi → bot havolasi (start token) → foydalanuvchi botda tasdiqlaydi →
+    sayt (poll secret bilan) tokenlarni oladi. Ikkala sir ham faqat hash ko'rinishida saqlanadi."""
+
+    __tablename__ = "telegram_login_requests"
+
+    start_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    poll_secret_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[LoginRequestStatus] = mapped_column(str_enum(LoginRequestStatus), default=LoginRequestStatus.pending)
+    # Botda havolani ochgan foydalanuvchi — faqat u tasdiqlay oladi
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip_hash: Mapped[str | None] = mapped_column(String(32))
+    user_agent: Mapped[str | None] = mapped_column(String(255))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

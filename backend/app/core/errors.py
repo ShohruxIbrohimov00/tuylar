@@ -20,10 +20,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "NOT_FOUND": {"uz": "Topilmadi", "ru": "Не найдено"},
     "RATE_LIMITED": {"uz": "Juda ko'p urinish. Birozdan keyin qayta urining", "ru": "Слишком много попыток. Повторите позже"},
     "PHONE_INVALID": {"uz": "Telefon raqam +998XXXXXXXXX formatida bo'lishi kerak", "ru": "Номер должен быть в формате +998XXXXXXXXX"},
-    "OTP_INVALID": {"uz": "Kod noto'g'ri", "ru": "Неверный код"},
-    "OTP_EXPIRED": {"uz": "Kod muddati tugagan yoki topilmadi. Yangi kod so'rang", "ru": "Код истёк или не найден. Запросите новый"},
-    "OTP_TOO_MANY_ATTEMPTS": {"uz": "Urinishlar soni tugadi. Yangi kod so'rang", "ru": "Попытки исчерпаны. Запросите новый код"},
-    "SMS_FAILED": {"uz": "SMS yuborib bo'lmadi", "ru": "Не удалось отправить SMS"},
+    "TELEGRAM_AUTH_INVALID": {"uz": "Telegram ma'lumotlari tasdiqlanmadi. Ilovani qayta oching", "ru": "Не удалось проверить данные Telegram. Откройте приложение заново"},
+    "TELEGRAM_NOT_CONFIGURED": {"uz": "Telegram orqali kirish hali sozlanmagan", "ru": "Вход через Telegram ещё не настроен"},
+    "LOGIN_REQUEST_INVALID": {"uz": "Kirish so'rovi topilmadi yoki muddati tugagan", "ru": "Запрос на вход не найден или истёк"},
+    "PHONE_REQUIRED": {"uz": "Avval Telegram orqali telefon raqamingizni ulashing", "ru": "Сначала поделитесь номером телефона в Telegram"},
     "USER_BLOCKED": {"uz": "Akkaunt bloklangan", "ru": "Аккаунт заблокирован"},
     "CONFLICT": {"uz": "Ziddiyat", "ru": "Конфликт"},
     "SLUG_TAKEN": {"uz": "Bu manzil band", "ru": "Этот адрес занят"},
@@ -57,6 +57,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "OFFER_NOT_OWN": {"uz": "Faqat o'z taklifingizni qaytarib olishingiz mumkin", "ru": "Отозвать можно только своё предложение"},
     "OFFER_EXPIRED": {"uz": "Taklif muddati o'tgan", "ru": "Срок предложения истёк"},
     "CATEGORY_IN_USE": {"uz": "Bu bo'limda mutaxassislar bor — avval o'chirib qo'yish (faolsizlantirish) mumkin", "ru": "В этом разделе есть исполнители — можно только отключить"},
+    "TASK_AUTO": {"uz": "Bu ish saytdagi amal bajarilganda o'zi belgilanadi", "ru": "Эта задача отмечается автоматически, когда действие выполнено в приложении"},
     "INTERNAL_ERROR": {"uz": "Server xatosi", "ru": "Ошибка сервера"},
 }
 

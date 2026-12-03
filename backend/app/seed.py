@@ -196,25 +196,25 @@ FEATURES = [
 # (kategoriya uz, kategoriya ru, sarlavha uz, sarlavha ru, necha hafta oldin, bog'liq mutaxassis bo'limlari)
 # Bo'lim berilgan ish sayt orqali bron tasdiqlanganda o'zi bajariladi.
 TASKS = [
-    ("Muhim", "Главное", "To'y sanasini belgilang", "Выберите дату свадьбы", 52, None),
-    ("Muhim", "Главное", "Budjetni hisoblang", "Рассчитайте бюджет", 50, None),
-    ("Muhim", "Главное", "Mehmonlar ro'yxatini tuzing", "Составьте список гостей", 44, None),
-    ("Muhim", "Главное", "To'yxonani band qiling", "Забронируйте площадку", 40, "venues"),
-    ("Xizmatlar", "Подрядчики", "Fotograf va videografni band qiling", "Забронируйте фото и видео", 36, "photographer,videographer"),
-    ("Xizmatlar", "Подрядчики", "Boshlovchini tanlang", "Выберите ведущего", 30, "toastmaster"),
-    ("Shaxsiy", "Личное", "Kelin libosini tanlang", "Выберите свадебное платье", 28, "dress"),
-    ("Xizmatlar", "Подрядчики", "Musiqachilar yoki DJ ni band qiling", "Забронируйте музыкантов или DJ", 26, "singer,cover_band,dj"),
-    ("Shaxsiy", "Личное", "Asal oyi safarini rejalashtiring", "Запланируйте медовый месяц", 24, "travel"),
-    ("Xizmatlar", "Подрядчики", "Stilist va dekoratorni band qiling", "Забронируйте стилиста и декоратора", 20, "stylist,decor"),
-    ("Shaxsiy", "Личное", "Uzuk va taqinchoqlarni tanlang", "Выберите кольца и украшения", 16, "jewelry"),
-    ("Xizmatlar", "Подрядчики", "Tortni buyurtma qiling", "Закажите торт", 12, "confectioner"),
-    ("Xizmatlar", "Подрядчики", "Kortej mashinalarini band qiling", "Забронируйте машины для кортежа", 10, "cars"),
-    ("Xizmatlar", "Подрядчики", "Nahorgi osh va taomlarni kelishing", "Договоритесь об утреннем плове и блюдах", 8, "catering"),
-    ("So'nggi haftalar", "Последние недели", "Elektron taklifnomani tayyorlang", "Подготовьте электронное приглашение", 10, None),
-    ("So'nggi haftalar", "Последние недели", "Taklifnomalarni yuboring", "Разошлите приглашения", 6, None),
-    ("So'nggi haftalar", "Последние недели", "Mehmonlar javoblarini tekshiring", "Проверьте ответы гостей", 3, None),
-    ("So'nggi haftalar", "Последние недели", "To'y kuni taymingini tuzing", "Составьте тайминг дня", 2, None),
-    ("So'nggi haftalar", "Последние недели", "Barcha xizmatlar bilan aloqani tasdiqlang", "Подтвердите детали со всеми подрядчиками", 1, None),
+    ("Muhim", "Главное", "To'y sanasini belgilang", "Выберите дату свадьбы", 52, None, "date"),
+    ("Muhim", "Главное", "Budjetni hisoblang", "Рассчитайте бюджет", 50, None, "budget"),
+    ("Muhim", "Главное", "Mehmonlar ro'yxatini tuzing", "Составьте список гостей", 44, None, "guests"),
+    ("Muhim", "Главное", "To'yxonani band qiling", "Забронируйте площадку", 40, "venues", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Fotograf va videografni band qiling", "Забронируйте фото и видео", 36, "photographer,videographer", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Boshlovchini tanlang", "Выберите ведущего", 30, "toastmaster", "vendor"),
+    ("Shaxsiy", "Личное", "Kelin libosini tanlang", "Выберите свадебное платье", 28, "dress", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Musiqachilar yoki DJ ni band qiling", "Забронируйте музыкантов или DJ", 26, "singer,cover_band,dj", "vendor"),
+    ("Shaxsiy", "Личное", "Asal oyi safarini rejalashtiring", "Запланируйте медовый месяц", 24, "travel", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Stilist va dekoratorni band qiling", "Забронируйте стилиста и декоратора", 20, "stylist,decor", "vendor"),
+    ("Shaxsiy", "Личное", "Uzuk va taqinchoqlarni tanlang", "Выберите кольца и украшения", 16, "jewelry", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Tortni buyurtma qiling", "Закажите торт", 12, "confectioner", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Kortej mashinalarini band qiling", "Забронируйте машины для кортежа", 10, "cars", "vendor"),
+    ("Xizmatlar", "Подрядчики", "Nahorgi osh va taomlarni kelishing", "Договоритесь об утреннем плове и блюдах", 8, "catering", "vendor"),
+    ("So'nggi haftalar", "Последние недели", "Elektron taklifnomani tayyorlang", "Подготовьте электронное приглашение", 10, None, "invitation"),
+    ("So'nggi haftalar", "Последние недели", "Taklifnomalarni yuboring", "Разошлите приглашения", 6, None, "send_invites"),
+    ("So'nggi haftalar", "Последние недели", "Mehmonlar javoblarini tekshiring", "Проверьте ответы гостей", 3, None, "rsvp"),
+    ("So'nggi haftalar", "Последние недели", "To'y kuni taymingini tuzing", "Составьте тайминг дня", 2, None, "timeline"),
+    ("So'nggi haftalar", "Последние недели", "Barcha xizmatlar bilan aloqani tasdiqlang", "Подтвердите детали со всеми подрядчиками", 1, None, "confirm_vendors"),
 ]
 
 INVITATION_TEMPLATES = [
@@ -267,15 +267,17 @@ async def seed(db: AsyncSession) -> None:
         await _upsert(db, VenueType, {"slug": slug}, {"name_uz": uz, "name_ru": ru, "sort": i})
     for i, (slug, scope, uz, ru) in enumerate(FEATURES):
         await _upsert(db, Feature, {"slug": slug}, {"scope": scope, "name_uz": uz, "name_ru": ru, "sort": i})
-    for i, (cat_uz, cat_ru, uz, ru, weeks, vendor_cats) in enumerate(TASKS):
+    # Har bir shablon ishi saytdagi amalga bog'langan (tasks/auto.py) — qo'lda belgilanmaydi
+    for i, (cat_uz, cat_ru, uz, ru, weeks, vendor_cats, action) in enumerate(TASKS):
         await _upsert(db, TaskTemplate, {"title_uz": uz},
                       {"title_ru": ru, "category_uz": cat_uz, "category_ru": cat_ru, "weeks_before": weeks, "sort": i,
-                       "vendor_categories": vendor_cats})
+                       "vendor_categories": vendor_cats, "action": action})
     await db.flush()
-    # Mavjud to'ylardagi shablondan olingan ishlar ham bo'limga bog'lanadi
+    # Mavjud to'ylardagi shablondan olingan ishlar ham bo'limga va amalga bog'lanadi
     await db.execute(text(
-        "UPDATE tasks SET vendor_categories = t.vendor_categories FROM task_templates t "
-        "WHERE tasks.source_template_id = t.id AND tasks.vendor_categories IS DISTINCT FROM t.vendor_categories"))
+        "UPDATE tasks SET vendor_categories = t.vendor_categories, action = t.action FROM task_templates t "
+        "WHERE tasks.source_template_id = t.id AND (tasks.vendor_categories IS DISTINCT FROM t.vendor_categories "
+        "OR tasks.action IS DISTINCT FROM t.action)"))
     for i, (slug, uz, ru, theme, blocks) in enumerate(INVITATION_TEMPLATES):
         await _upsert(db, InvitationTemplate, {"slug": slug},
                       {"name_uz": uz, "name_ru": ru, "theme": theme, "default_blocks": blocks, "sort": i})

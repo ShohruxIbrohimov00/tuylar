@@ -10,6 +10,7 @@ from app.modules.users.schemas import UserOut, UserUpdate
 
 async def user_out(db: AsyncSession, user: User) -> UserOut:
     out = UserOut.model_validate(user)
+    out.has_telegram = user.telegram_id is not None
     if user.avatar_media_id:
         media = await db.get(Media, user.avatar_media_id)
         if media:
@@ -25,6 +26,8 @@ async def update_me(db: AsyncSession, user: User, data: UserUpdate) -> User:
                        status_code=422)
     if changes.get("avatar_media_id") is not None:
         await media_service.ensure_usable(db, [changes["avatar_media_id"]], {user.id}, MediaKind.image)
+    if changes.get("telegram_notify") is None:
+        changes.pop("telegram_notify", None)
     for key, value in changes.items():
         setattr(user, key, value)
     await db.commit()

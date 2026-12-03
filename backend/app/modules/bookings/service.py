@@ -27,7 +27,7 @@ from app.modules.media import service as media_service
 from app.modules.media.models import MediaStatus
 from app.modules.notifications import service as notifications
 from app.modules.reference.models import Category, CategoryKind
-from app.modules.tasks.models import Task
+from app.modules.tasks import service as tasks_service
 from app.modules.users.models import User
 from app.modules.vendors.models import (
     Inquiry,
@@ -216,9 +216,12 @@ async def add_message(db: AsyncSession, inquiry_id: uuid.UUID, user: User, data:
     if role == Party.vendor and inquiry.status in (InquiryStatus.new, InquiryStatus.viewed):
         inquiry.status = InquiryStatus.replied
     _touch(inquiry, role)
-    if recent is None:  # ketma-ket xabarlar uchun bitta bildirishnoma
-        notifications.notify(db, _recipient(inquiry, vendor, role), "message_received", {
-            "inquiryId": str(inquiry.id), "vendorName": vendor.name, "from": role.value})
+    payload = {"inquiryId": str(inquiry.id), "vendorName": vendor.name, "from": role.value}
+    if recent is None:  # ilovada ketma-ket xabarlar uchun bitta bildirishnoma
+        notifications.notify(db, _recipient(inquiry, vendor, role), "message_received", payload, telegram=False)
+    # Telegram'da esa har bir xabar keladi — botdan to'g'ridan-to'g'ri javob yozish mumkin
+    notifications.push(db, _recipient(inquiry, vendor, role), "message_received", {
+        **payload, "text": msg.text, "clientName": inquiry.name})
     await db.commit()
     await db.refresh(msg)
     return S.MessageOut.model_validate(msg, from_attributes=True)
@@ -335,11 +338,6 @@ async def accept_offer(db: AsyncSession, inquiry_id: uuid.UUID, offer_id: uuid.U
         await db.flush()
         await wv_service.apply_budget(db, wedding.id, row, offer.price_total,
                                       None if row.expense_id else await _budget_category(db, wedding.id, cat.slug))
-        # Shu bo'limga bog'liq ishlar o'zi bajariladi
-        for task in await db.scalars(select(Task).where(Task.wedding_id == wedding.id, Task.is_done.is_(False),
-                                                        Task.vendor_categories.is_not(None))):
-            if cat.slug in task.vendor_categories.split(","):
-                task.is_done, task.done_at, task.done_by_booking = True, now, True
     _touch(inquiry, role)
     _system(db, inquiry, user, "offer_accepted", offer.title, offer)
     notifications.notify(db, [vendor.owner_user_id, *([inquiry.user_id] if inquiry.user_id else [])],
@@ -347,6 +345,8 @@ async def accept_offer(db: AsyncSession, inquiry_id: uuid.UUID, offer_id: uuid.U
                                                "eventDate": offer.event_date.isoformat(),
                                                "weddingId": str(wedding.id) if wedding else None})
     await db.commit()
+    if wedding is not None:  # shu bo'limga bog'liq ish o'zi bajariladi
+        await tasks_service.sync_wedding(db, wedding.id)
     return await thread(db, inquiry.id, user)
 
 
@@ -385,6 +385,7 @@ async def cancel(db: AsyncSession, inquiry_id: uuid.UUID, user: User, data: S.Re
     if inquiry.status in (InquiryStatus.cancelled, InquiryStatus.lost):
         raise Conflict("INQUIRY_CLOSED")
     reason = (data.reason or "").strip()
+    affected: set[uuid.UUID] = set()
     if inquiry.status == InquiryStatus.booked:
         offer = await db.scalar(select(Offer).where(Offer.inquiry_id == inquiry.id,
                                                     Offer.status == OfferStatus.accepted))
@@ -397,7 +398,7 @@ async def cancel(db: AsyncSession, inquiry_id: uuid.UUID, user: User, data: S.Re
             for row in await db.scalars(select(WeddingVendor).where(WeddingVendor.booking_offer_id == offer.id)):
                 row.status = WeddingVendorStatus.considering
                 row.booking_offer_id = None
-                await _undo_tasks(db, row.wedding_id, vendor)
+                affected.add(row.wedding_id)
         inquiry.status = InquiryStatus.cancelled
         event = "booking_cancelled"
         notifications.notify(db, _recipient(inquiry, vendor, role), "booking_cancelled",
@@ -411,21 +412,9 @@ async def cancel(db: AsyncSession, inquiry_id: uuid.UUID, user: User, data: S.Re
     _touch(inquiry, role)
     _system(db, inquiry, user, event, reason)
     await db.commit()
+    for wid in affected:  # bron bilan bajarilgan ish yana ochiladi
+        await tasks_service.sync_wedding(db, wid)
     return await thread(db, inquiry.id, user)
-
-
-async def _undo_tasks(db: AsyncSession, wedding_id: uuid.UUID, vendor: Vendor) -> None:
-    """Bron bilan bajarilgan ishlar qaytadi — agar shu bo'limda boshqa band qilingan mutaxassis bo'lmasa."""
-    await db.flush()
-    cat = await db.get(Category, vendor.category_id)
-    booked_cats = set(await db.scalars(
-        select(Category.slug).join(WeddingVendor, WeddingVendor.category_id == Category.id)
-        .where(WeddingVendor.wedding_id == wedding_id,
-               WeddingVendor.status.in_([WeddingVendorStatus.booked, WeddingVendorStatus.paid]))))
-    for task in await db.scalars(select(Task).where(Task.wedding_id == wedding_id, Task.done_by_booking.is_(True))):
-        cats = set((task.vendor_categories or "").split(","))
-        if cat.slug in cats and not (cats & booked_cats):
-            task.is_done, task.done_at, task.done_by_booking = False, None, False
 
 
 async def unread_summary(db: AsyncSession, user: User) -> S.UnreadSummary:

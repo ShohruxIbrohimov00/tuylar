@@ -14,6 +14,7 @@ from app.modules.audit import service as audit
 from app.modules.invitations.service import slugify
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaKind, MediaStatus
+from app.modules.notifications import service as notifications
 from app.modules.reference import attributes as attrs
 from app.modules.reference.models import (
     AttrScope,
@@ -362,6 +363,8 @@ async def submit(db: AsyncSession, user: User, ip: str | None) -> Vendor:
     vendor.status = VendorStatus.pending
     vendor.reject_reason = None
     audit.record(db, user.id, "vendor.submit", "vendor", vendor.id, ip=ip)
+    notifications.notify(db, await notifications.staff_ids(db), "vendor_submitted",
+                         {"vendorId": str(vendor.id), "name": vendor.name})
     await db.commit()
     return vendor
 

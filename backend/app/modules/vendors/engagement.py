@@ -159,6 +159,10 @@ async def create_review(db: AsyncSession, slug: str, data: E.ReviewCreate, user:
                     wedding_date=data.wedding_date, status=ReviewStatus.pending)
     db.add(review)
     audit.record(db, user.id, "review.create", "vendor", vendor.id, ip=ip)
+    await db.flush()
+    notifications.notify(db, await notifications.staff_ids(db), "review_submitted", {
+        "reviewId": str(review.id), "vendorId": str(vendor.id), "vendorName": vendor.name,
+        "rating": review.rating, "text": (review.text or "")[:300]})
     await db.commit()
     return review
 

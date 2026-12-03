@@ -18,7 +18,9 @@ async def test_create_wedding_seeds_defaults(client):
     tasks = (await client.get(f"/api/v1/weddings/{wid}/tasks", headers=auth(h))).json()
     assert len(tasks) == len(TASKS)
     assert all(t["dueDate"] for t in tasks)
-    assert tasks == sorted(tasks, key=lambda t: t["dueDate"])
+    # Bajarilmaganlar avval, muddat bo'yicha; sana kiritilgani uchun "sanani belgilang" o'zi bajarilgan
+    assert tasks == sorted(tasks, key=lambda t: (t["isDone"], t["dueDate"]))
+    assert [t["action"] for t in tasks if t["isDone"]] == ["date"]
 
     dash = (await client.get(f"/api/v1/weddings/{wid}/dashboard", headers=auth(h))).json()
     assert dash["tasks"]["total"] == len(TASKS) and len(dash["tasks"]["upcoming"]) == 5
@@ -141,24 +143,33 @@ async def test_budget_flow(client):
 async def test_task_due_dates_follow_wedding_date(client):
     h = await login(client)
     wid = (await create_wedding(client, h))["id"]
-    tasks = (await client.get(f"/api/v1/weddings/{wid}/tasks", headers=auth(h))).json()
-    locked = tasks[-1]
+    tasks = {t["action"] + ":" + t["title"]: t
+             for t in (await client.get(f"/api/v1/weddings/{wid}/tasks", headers=auth(h))).json()}
+    by_action = {k.split(":", 1)[0]: v for k, v in tasks.items()}
+    locked = by_action["timeline"]
     await client.patch(f"/api/v1/weddings/{wid}/tasks/{locked['id']}", json={"dueDate": "2027-01-01"},
                        headers=auth(h))
-    done = tasks[-2]
-    r = await client.patch(f"/api/v1/weddings/{wid}/tasks/{done['id']}", json={"isDone": True}, headers=auth(h))
+    # Shablon ishi qo'lda belgilanmaydi — saytdagi amal bilan o'zi bajariladi
+    r = await client.patch(f"/api/v1/weddings/{wid}/tasks/{by_action['guests']['id']}", json={"isDone": True},
+                           headers=auth(h))
+    assert r.status_code == 409 and r.json()["error"]["code"] == "TASK_AUTO"
+    # O'zi qo'shgan ish esa qo'lda belgilanadi
+    own = (await client.post(f"/api/v1/weddings/{wid}/tasks", json={"title": "Sovchilarni kutib olish"},
+                             headers=auth(h))).json()
+    assert own["auto"] is False and own["actionPath"] is None
+    r = await client.patch(f"/api/v1/weddings/{wid}/tasks/{own['id']}", json={"isDone": True}, headers=auth(h))
     assert r.json()["isDone"] is True and r.json()["doneAt"]
 
     new_date = local_today() + timedelta(weeks=100)
     await client.patch(f"/api/v1/weddings/{wid}", json={"eventDate": new_date.isoformat()}, headers=auth(h))
     after = {t["id"]: t for t in (await client.get(f"/api/v1/weddings/{wid}/tasks", headers=auth(h))).json()}
     assert after[locked["id"]]["dueDate"] == "2027-01-01"
-    assert after[done["id"]]["dueDate"] == done["dueDate"]
-    first = after[tasks[0]["id"]]
-    assert first["dueDate"] == (new_date - timedelta(weeks=52)).isoformat()
+    assert after[by_action["budget"]["id"]]["dueDate"] == (new_date - timedelta(weeks=50)).isoformat()
 
+    # Sana bor — "sanani belgilang" o'zi bajarilgan; qolgan shablon ishlari ochiq
     open_only = (await client.get(f"/api/v1/weddings/{wid}/tasks?done=false", headers=auth(h))).json()
     assert len(open_only) == len(TASKS) - 1
+    assert after[by_action["date"]["id"]]["isDone"] and after[by_action["date"]["id"]]["auto"]
 
 
 async def test_timeline(client):

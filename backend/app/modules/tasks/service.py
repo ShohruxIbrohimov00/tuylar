@@ -4,11 +4,20 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AppError, NotFound
+from app.core.errors import AppError, Conflict, NotFound
 from app.core.security import utcnow
 from app.core.types import local_today
+from app.modules.tasks import auto
 from app.modules.tasks.models import Task, TaskTemplate, TimelineEvent
-from app.modules.tasks.schemas import TaskIn, TaskOut, TaskProgress, TaskUpdate, TimelineIn, TimelineUpdate
+from app.modules.tasks.schemas import (
+    TaskGoal,
+    TaskIn,
+    TaskOut,
+    TaskProgress,
+    TaskUpdate,
+    TimelineIn,
+    TimelineUpdate,
+)
 from app.modules.weddings.models import Wedding, WeddingMember
 
 
@@ -23,10 +32,15 @@ def _cats(t: Task) -> list[str]:
     return [c for c in (t.vendor_categories or "").split(",") if c]
 
 
-def task_out(t: Task, progress: dict | None = None) -> TaskOut:
-    skip = {"is_overdue", "vendor_categories", "progress"}
+def task_out(t: Task, progress: dict | None = None, states: dict | None = None) -> TaskOut:
+    skip = {"is_overdue", "vendor_categories", "progress", "auto", "action_path", "goal"}
     out = TaskOut(**{k: getattr(t, k) for k in TaskOut.model_fields if k not in skip}, vendor_categories=_cats(t))
     out.is_overdue = not t.is_done and t.due_date is not None and t.due_date < local_today()
+    out.auto = t.action is not None
+    out.action_path = auto.action_path(t, t.wedding_id) if t.action else None
+    st = (states or {}).get(t.id)
+    if st is not None and st.goal is not None:
+        out.goal = TaskGoal(current=st.goal.current, target=st.goal.target)
     cats = out.vendor_categories
     if cats and progress is not None:
         best = None
@@ -91,6 +105,7 @@ async def seed_from_templates(db: AsyncSession, wedding: Wedding) -> None:
             sort=i,
             source_template_id=tpl.id,
             vendor_categories=tpl.vendor_categories,
+            action=tpl.action,
         ))
 
 
@@ -112,8 +127,15 @@ async def list_tasks(db: AsyncSession, wedding_id: uuid.UUID, done: bool | None,
     if category:
         stmt = stmt.where(Task.category == category)
     stmt = stmt.order_by(Task.is_done, Task.due_date.asc().nulls_last(), Task.sort)
+    states = await sync_wedding(db, wedding_id)
     progress = await vendor_progress(db, wedding_id)
-    return [task_out(t, progress) for t in await db.scalars(stmt)]
+    return [task_out(t, progress, states) for t in await db.scalars(stmt)]
+
+
+async def sync_wedding(db: AsyncSession, wedding_id: uuid.UUID) -> dict:
+    """Avtomatik ishlarni saytdagi haqiqiy holatga moslaydi (o'qishdan oldin chaqiriladi)."""
+    wedding = await db.get(Wedding, wedding_id)
+    return await auto.sync(db, wedding) if wedding else {}
 
 
 async def _task(db: AsyncSession, wedding_id: uuid.UUID, task_id: uuid.UUID) -> Task:
@@ -145,6 +167,9 @@ async def update_task(db: AsyncSession, wedding_id: uuid.UUID, task_id: uuid.UUI
         await _check_assignee(db, wedding_id, changes["assignee_user_id"])
     if "due_date" in changes:
         t.due_date_locked = True
+    if changes.get("is_done") is not None and t.action is not None and changes["is_done"] != t.is_done:
+        # Shablon ishlari saytdagi amal bilan o'zi bajariladi — qo'lda belgilab bo'lmaydi
+        raise Conflict("TASK_AUTO")
     if changes.get("is_done") is not None and changes["is_done"] != t.is_done:
         t.done_at = utcnow() if changes["is_done"] else None
         t.done_by_booking = False  # qo'lda o'zgartirildi
@@ -171,11 +196,12 @@ async def task_stats(db: AsyncSession, wedding_id: uuid.UUID) -> tuple[int, int,
     return row[0], row[1], row[2]
 
 
-async def upcoming(db: AsyncSession, wedding_id: uuid.UUID, limit: int = 5) -> list[TaskOut]:
+async def upcoming(db: AsyncSession, wedding_id: uuid.UUID, limit: int = 5,
+                   states: dict | None = None) -> list[TaskOut]:
     rows = await db.scalars(select(Task).where(Task.wedding_id == wedding_id, Task.is_done.is_(False))
                             .order_by(Task.due_date.asc().nulls_last(), Task.sort).limit(limit))
     progress = await vendor_progress(db, wedding_id)
-    return [task_out(t, progress) for t in rows]
+    return [task_out(t, progress, states) for t in rows]
 
 
 # ─── To'y kuni tayming ─────────────────────────
