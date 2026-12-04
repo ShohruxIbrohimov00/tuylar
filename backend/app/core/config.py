@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     S3_SECRET_KEY: str = ""
     S3_BUCKET: str = "tuylar"
     S3_PUBLIC_URL: str = ""
+    # Brauzer faylni yuklaydigan (presigned PUT) manzil. Bo'sh bo'lsa S3_ENDPOINT_URL.
+    # O'z serverimizdagi MinIO: ichki http://minio:9000, ommaviy https://files.<domen>
+    S3_PUBLIC_ENDPOINT_URL: str | None = None
 
     MEDIA_MAX_IMAGE_MB: int = 10
     MEDIA_MAX_AUDIO_MB: int = 15

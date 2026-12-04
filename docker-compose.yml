@@ -1,6 +1,33 @@
-# VPS uchun: docker compose up -d --build
-# Oldin backend/.env ni to'ldiring (ENVIRONMENT=production, SECRET_KEY, TELEGRAM_*, S3).
-# DATABASE_URL va REDIS_URL quyida konteyner nomlari bilan beriladi.
+# VPS uchun to'liq tizim: docker compose up -d --build
+# Barcha sozlamalar loyiha ildizidagi .env faylida (namuna: .env.example). Batafsil: deploy/README.md
+#
+#   caddy  — HTTPS (Let's Encrypt), 3 ta domen: sayt, API, fayllar
+#   web    — Next.js frontend
+#   api    — FastAPI (har ishga tushganda migratsiya + seed)
+#   worker — ARQ fon vazifalari (Telegram xabarlari, rasmlarni qayta ishlash, kundalik xulosa)
+#   s3     — SeaweedFS: o'z serverimizdagi S3-mos fayl ombori (rasmlar, musiqa)
+#   postgres, redis
+
+x-backend-env: &backend-env
+  ENVIRONMENT: production
+  SECRET_KEY: ${SECRET_KEY:?SECRET_KEY kerak}
+  DATABASE_URL: postgresql+asyncpg://tuylar:${POSTGRES_PASSWORD}@postgres:5432/tuylar
+  REDIS_URL: redis://redis:6379/0
+  TASKS_MODE: arq
+  PUBLIC_SITE_URL: ${SITE_URL:?SITE_URL kerak}
+  API_PUBLIC_URL: ${API_URL:?API_URL kerak}
+  CORS_ORIGINS: '["${SITE_URL}"]'
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN kerak}
+  TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?TELEGRAM_BOT_USERNAME kerak}
+  TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:?TELEGRAM_WEBHOOK_SECRET kerak}
+  STORAGE_BACKEND: s3
+  S3_ENDPOINT_URL: http://s3:8333
+  S3_PUBLIC_ENDPOINT_URL: ${FILES_URL:?FILES_URL kerak}
+  S3_PUBLIC_URL: ${FILES_URL}/tuylar
+  S3_BUCKET: tuylar
+  S3_ACCESS_KEY: tuylar
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY kerak}
 
 services:
   postgres:
@@ -24,45 +51,109 @@ services:
     volumes:
       - redisdata:/data
 
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    environment:
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY kerak}
+    # Kalitlar fayli ishga tushganda .env dan yoziladi; "anonymous" — fayllarni ommaviy o'qish (rasm havolalari)
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/s3.json <<JSON
+        {"identities": [
+          {"name": "tuylar", "credentials": [{"accessKey": "tuylar", "secretKey": "$$S3_SECRET_KEY"}], "actions": ["Admin", "Read", "List", "Tagging", "Write"]},
+          {"name": "anonymous", "actions": ["Read:tuylar"]}
+        ]}
+        JSON
+        exec weed server -dir=/data -ip=s3 -master.volumeSizeLimitMB=1024 -volume.max=0 -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    volumes:
+      - s3data:/data
+
+  # Bir martalik: "tuylar" bucket'ini yaratadi (bor bo'lsa hech narsa qilmaydi)
+  s3-init:
+    build: ./backend
+    environment:
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    depends_on: [s3]
+    restart: "no"
+    command:
+      - python
+      - -c
+      - |
+        import os, time, boto3
+        from botocore.config import Config
+        c = boto3.client("s3", endpoint_url="http://s3:8333", region_name="us-east-1", aws_access_key_id="tuylar",
+                         aws_secret_access_key=os.environ["S3_SECRET_KEY"], config=Config(s3={"addressing_style": "path"}))
+        for i in range(60):
+            try:
+                names = [b["Name"] for b in c.list_buckets().get("Buckets", [])]
+                if "tuylar" not in names:
+                    c.create_bucket(Bucket="tuylar")
+                print("bucket tayyor"); break
+            except Exception as e:
+                print("kutilyapti:", e); time.sleep(2)
+        else:
+            raise SystemExit("S3 ishga tushmadi")
+
   api:
     build: ./backend
     restart: unless-stopped
-    env_file: ./backend/.env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://tuylar:${POSTGRES_PASSWORD}@postgres:5432/tuylar
-      REDIS_URL: redis://redis:6379/0
-      TASKS_MODE: arq
+    environment: *backend-env
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
+      s3-init: { condition: service_completed_successfully }
     # Har deployda migratsiyalar avtomatik qo'llanadi
     command: >
       sh -c "alembic upgrade head && python -m app.seed &&
-             gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4 -b 0.0.0.0:8000
+             exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w ${API_WORKERS:-4} -b 0.0.0.0:8000
              --forwarded-allow-ips '*' --access-logfile -"
     expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      retries: 12
+      start_period: 30s
 
   worker:
     build: ./backend
     restart: unless-stopped
-    env_file: ./backend/.env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://tuylar:${POSTGRES_PASSWORD}@postgres:5432/tuylar
-      REDIS_URL: redis://redis:6379/0
-      TASKS_MODE: arq
-    depends_on: [api]
+    environment: *backend-env
+    depends_on:
+      api: { condition: service_healthy }
     command: ["arq", "app.worker.WorkerSettings"]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${API_URL}
+    restart: unless-stopped
+    environment:
+      # Serverdagi so'rovlar (sahifa sarlavhasi) ichki tarmoq orqali
+      API_INTERNAL_URL: http://api:8000
+    depends_on: [api]
+    expose: ["3000"]
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443"]
+    environment:
+      SITE_URL: ${SITE_URL}
+      API_URL: ${API_URL}
+      FILES_URL: ${FILES_URL}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL kerak}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
-    depends_on: [api]
+      - caddyconfig:/config
+    depends_on: [web, api, s3]
 
 volumes:
   pgdata:
   redisdata:
+  s3data:
   caddydata:
+  caddyconfig:

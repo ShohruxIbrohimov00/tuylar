@@ -56,8 +56,10 @@ toyxona/
 ├── CLAUDE.md                 # shu fayl
 ├── docs/architecture.md      # tasdiqlangan arxitektura (rejalashtirilgan; kod bilan farqlari 9-bo'limda)
 ├── docs/frontend/            # eski dizayn eslatmalari (ziddiyatli, 9-bo'lim)
-├── docker-compose.yml        # VPS: postgres, redis, api, worker, caddy  ⚠️ tekshirilmagan
-├── deploy/Caddyfile          # HTTPS reverse proxy  ⚠️ tekshirilmagan
+├── .env.example              # SERVER sozlamalari namunasi (/opt/tuylar/.env); backend/.env — faqat lokal
+├── docker-compose.yml        # VPS: caddy, web, api, worker, postgres, redis, s3 (SeaweedFS), s3-init
+├── deploy/                   # Caddyfile, deploy.sh, backup.sh, README.md (VPS'ga joylash qo'llanmasi)
+├── .github/workflows/deploy.yml  # main ga push → testlar → rsync + deploy.sh (SSH secrets)
 ├── .claude/launch.json       # backend (8100) va frontend (3100)
 ├── backend/                  # YANGI backend (2-7 bo'limlar)
 └── frontend/                 # YANGI frontend: Next.js 16 (8-bo'lim)
@@ -391,9 +393,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 ## 9. Muammolar va tekshirilmagan qismlar
 
 ### ⚠️ Tekshirilmagan (kod bor, ishlatib ko'rilmagan)
-- `docker-compose.yml`, `backend/Dockerfile`, `deploy/Caddyfile` — bu kompyuterda Docker yo'q.
-- ARQ worker rejimi (`TASKS_MODE=arq`) va `RedisStore` — Redis yo'q; testlar va lokal ishga tushirish xotira + inline rejimda.
-- `S3Storage` (presigned PUT, head/get/put) — faqat `LocalStorage` sinalgan.
+- Docker Compose to'plami (caddy, web, api, worker/ARQ, redis, SeaweedFS S3, presigned yuklash, rasm qayta ishlash, kirish, `backup.sh`, `deploy.sh`) ✅ 2026-12-04 bulutli muhitda Docker bilan lokal domenlarda sinalgan. ⚠️ Haqiqiy HTTPS (Let's Encrypt), GitHub Actions ishga tushishi va VPS'da qurish hali sinalmagan.
 - Haqiqiy Telegram bot bilan ishlash (token hali berilmagan): webhook, Mini App ichida initData, `request_contact`, rasm yuklash. Hammasi dry-run + qo'lda webhook bilan sinalgan.
 - Bir nechta API jarayoni (gunicorn `-w 4`) bilan ishlash — Redis'siz limitlar jarayonlar orasida bo'linmaydi.
 - `mypy` ishlatilmagan; yuklama testi yo'q.
@@ -558,6 +558,13 @@ Hammasi commit va push qilingan (branch `claude/gracious-newton-ar18pr`; `main` 
 Keyin: Telegram bot (token kerak), sharhga rasm, spravochnik CRUD (admin), vendor sahifasi `<title>`. Production tayyorlash (Eskiz SMS, Docker Compose, Redis/ARQ, S3)
 foydalanuvchining kompyuterida (Docker bor muhitda) qilinadi. Bulutli muhitda yangi sessiya boshida: `git pull`, `service postgresql start`, backend va frontend serverlarini
 qayta ko'taring (3-bo'lim va 1-bo'limdagi "bulutli muhit" qadamlari), sinov ma'lumotlari uchun katalog seed'i kerak bo'lsa — vendorlarni API orqali yarating (soxta emas).
+
+## Deploy (2026-12-04)
+- Serverda bitta `.env` (`/opt/tuylar/.env`, namuna — ildizdagi `.env.example`); compose `x-backend-env` uni backend sozlamalariga aylantiradi.
+- Fayllar: SeaweedFS (`s3` xizmati), ichki `S3_ENDPOINT_URL=http://s3:8333`, brauzer uchun imzo `S3_PUBLIC_ENDPOINT_URL=FILES_URL` (yangi sozlama), ommaviy o'qish `FILES_URL/tuylar`.
+- Frontend: `output: "standalone"`, `frontend/Dockerfile`; SSR so'rovlari `API_INTERNAL_URL` (compose'da `http://api:8000`) orqali.
+- Deploy: `main` ga push → `.github/workflows/deploy.yml` (ruff+pytest, lint+tsc+build) → rsync → `deploy/deploy.sh` (build, up, `/ready` kutish, `telegram-setup`).
+  GitHub secrets: `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, ixtiyoriy `SSH_PORT`. Batafsil: `deploy/README.md`.
 
 ## 12. Ishlash qoidalari (keyingi sessiya uchun)
 - Foydalanuvchi tasdig'isiz arxitektura qarorlarini o'zgartirmang; katta bosqich oldidan reja ko'rsating.

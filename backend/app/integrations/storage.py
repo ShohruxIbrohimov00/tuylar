@@ -72,18 +72,32 @@ class LocalStorage:
 class S3Storage:
     def __init__(self) -> None:
         import boto3
+        from botocore.config import Config
 
         self.bucket = settings.S3_BUCKET
-        self.client = boto3.client(
-            "s3",
-            endpoint_url=settings.S3_ENDPOINT_URL,
-            region_name=settings.S3_REGION,
-            aws_access_key_id=settings.S3_ACCESS_KEY,
-            aws_secret_access_key=settings.S3_SECRET_KEY,
+        # MinIO va boshqa S3-mos xizmatlar: path-style manzil, SigV4 imzo
+        config = Config(signature_version="s3v4", s3={"addressing_style": "path"})
+
+        def make(endpoint: str | None):
+            return boto3.client(
+                "s3",
+                endpoint_url=endpoint,
+                region_name=settings.S3_REGION,
+                aws_access_key_id=settings.S3_ACCESS_KEY,
+                aws_secret_access_key=settings.S3_SECRET_KEY,
+                config=config,
+            )
+
+        self.client = make(settings.S3_ENDPOINT_URL)
+        # Imzo manzil (host) bilan bog'liq: brauzer uchun havola ommaviy manzil bilan imzolanadi
+        self.presign_client = (
+            make(settings.S3_PUBLIC_ENDPOINT_URL)
+            if settings.S3_PUBLIC_ENDPOINT_URL and settings.S3_PUBLIC_ENDPOINT_URL != settings.S3_ENDPOINT_URL
+            else self.client
         )
 
     def upload_target(self, key: str, mime: str, media_id: str) -> UploadTarget:
-        url = self.client.generate_presigned_url(
+        url = self.presign_client.generate_presigned_url(
             "put_object",
             Params={"Bucket": self.bucket, "Key": key, "ContentType": mime},
             ExpiresIn=UPLOAD_TTL,

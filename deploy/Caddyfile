@@ -1,15 +1,40 @@
-# api.tuylar.uz ni o'z domeningizga almashtiring. Caddy HTTPS sertifikatini avtomatik oladi.
-api.tuylar.uz {
-	encode gzip
+# Domenlar loyiha ildizidagi .env dan olinadi (SITE_URL, API_URL, FILES_URL).
+# https:// bilan yozilgan domenga Caddy Let's Encrypt sertifikatini o'zi oladi va yangilaydi.
+{
+	email {$ACME_EMAIL}
+}
+
+(security) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+}
+
+# Sayt. X-Frame-Options yo'q: Telegram Mini App (web.telegram.org) saytni iframe ichida ochadi
+{$SITE_URL} {
+	import security
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$API_URL} {
+	import security
+	header X-Frame-Options "DENY"
+	encode zstd gzip
 	request_body {
 		max_size 2MB
 	}
 	reverse_proxy api:8000
+}
+
+# Fayllar: brauzer rasmni to'g'ridan-to'g'ri shu yerga yuklaydi (imzolangan havola) va o'qiydi
+{$FILES_URL} {
+	import security
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy s3:8333
 }
