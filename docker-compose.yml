@@ -1,5 +1,5 @@
 # VPS uchun: docker compose up -d --build
-# Oldin backend/.env ni to'ldiring (ENVIRONMENT=production, SECRET_KEY, Eskiz, S3).
+# Oldin backend/.env ni to'ldiring (ENVIRONMENT=production, SECRET_KEY, TELEGRAM_*, S3).
 # DATABASE_URL va REDIS_URL quyida konteyner nomlari bilan beriladi.
 
 services:

@@ -7,7 +7,7 @@ export type FieldError = { field: string; message: string; type?: string };
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    /** Barqaror kod (`OTP_INVALID` ...). `NETWORK` — serverga ulanib boʻlmadi, `UNKNOWN` — format boshqa. */
+    /** Barqaror kod (`TELEGRAM_AUTH_INVALID` ...). `NETWORK` — serverga ulanib boʻlmadi, `UNKNOWN` — format boshqa. */
     readonly code: string,
     /** Backend `Accept-Language` boʻyicha tarjima qilib beradi. NETWORK/UNKNOWN da boʻsh. */
     message: string,
@@ -29,11 +29,6 @@ export class ApiError extends Error {
   /** 429: necha soniyadan keyin qayta urinish mumkin */
   get retryAfter() {
     return this.detail("retryAfter");
-  }
-
-  /** OTP_INVALID: qolgan urinishlar */
-  get attemptsLeft() {
-    return this.detail("attemptsLeft");
   }
 
   /** 422: xato boʻlgan maydon nomlari (camelCase) */

@@ -71,7 +71,7 @@ backend/
 │   ├── main.py               # create_app(), routerlar, CORS, /files (lokal storage), /health, /ready
 │   ├── models.py             # barcha modellar ro'yxati (Alembic shu yerdan oladi)
 │   ├── seed.py               # spravochniklar (python -m app.seed), idempotent
-│   ├── worker.py             # ARQ: send_sms_task, process_media_task; WorkerSettings
+│   ├── worker.py             # ARQ: telegram_push_task, telegram_avatar_task, process_media_task, telegram_daily (cron)
 │   ├── core/                 # config, db, errors, schemas (CamelModel, Page), security, kv, ratelimit,
 │   │                         # tasks (enqueue), phone, types (str_enum, Asia/Tashkent)
 │   ├── shared/               # deps.py (CurrentUser, DbSession, client_ip), permissions.py
@@ -131,7 +131,7 @@ Qiymatlar hujjatga yozilmaydi. To'liq ro'yxat va standart qiymatlar: [backend/ap
 
 Hozirgi `backend/.env` holati (✅ tekshirilgan, qiymatlarsiz): `ENVIRONMENT=development`, `REDIS_URL` berilgan, lekin Redis ishlamaydi
 (xotira ishlatiladi), Telegram kalitlari hali yo'q (foydalanuvchi bot tokenini o'zi qo'shadi), storage `local`, tasks `inline`. Faylda eski, ishlatilmaydigan kalitlar bor:
-`ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CLOUDINARY_*` (e'tiborsiz qoldiriladi).Eski `ESKIZ_*`, `SMS_ENABLED`, `OTP_*` kalitlari endi e'tiborsiz qoldiriladi.
+`ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CLOUDINARY_*` (e'tiborsiz qoldiriladi). Eski `ESKIZ_*`, `SMS_ENABLED`, `OTP_*` kalitlari endi e'tiborsiz qoldiriladi.
 
 Production'da (`ENVIRONMENT=production`) ilova quyidagilarsiz **ishga tushmaydi**: kuchli `SECRET_KEY`, `REDIS_URL`,
 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME` + `TELEGRAM_WEBHOOK_SECRET` (dry-run taqiqlangan), `STORAGE_BACKEND=s3`.
@@ -403,7 +403,7 @@ kod yozishdan oldin `node_modules/next/dist/docs/` ga qarang. Foydalanuvchi tala
 - To'lovlar (Click/Payme) — yo'q; o'tirish rejasi kerak emas (foydalanuvchi qarori).
 - Ommaviy taklifnoma javobi keshlanmaydi (arxitekturada kesh rejalashtirilgan edi).
 - RSVP umumiy havola orqali (tokensiz) qabul qilinmaydi.
-- Sherik taklifi SMS bilan yuborilmaydi — havola qaytariladi, egasi o'zi yuboradi.
+- Sherik taklifi avtomatik yuborilmaydi — havola qaytariladi, egasi o'zi (Telegram orqali) yuboradi.
 - Lokal upload (`PUT /media/{id}/content`) faylni to'liq xotiraga o'qiydi (faqat development uchun).
 - Shaffof (alpha) JPEG kelib qolsa PNG baytlari `.jpg` kalitda saqlanadi (`media/service.py:_process_image`) — chekka holat.
 - Caddy `request_body max_size 2MB` — production'da fayllar S3 ga to'g'ridan-to'g'ri ketgani uchun muammo emas, lokal upload rejimi production'da ishlatilmasligi kerak.
