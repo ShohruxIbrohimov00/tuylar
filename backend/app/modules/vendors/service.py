@@ -3,7 +3,7 @@ import secrets
 import uuid
 from datetime import date, timedelta
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import Float, and_, cast, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, Conflict, NotFound
@@ -14,12 +14,27 @@ from app.modules.audit import service as audit
 from app.modules.invitations.service import slugify
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaKind, MediaStatus
-from app.modules.reference.models import Category, CategoryKind, District, Feature, Region, VenueType
+from app.modules.notifications import service as notifications
+from app.modules.reference import attributes as attrs
+from app.modules.reference.models import (
+    AttrScope,
+    AttrType,
+    Category,
+    CategoryAttribute,
+    CategoryKind,
+    District,
+    Feature,
+    Region,
+    VenueType,
+)
 from app.modules.users.models import User, UserRole
 from app.modules.vendors import schemas as S
 from app.modules.vendors.models import (
+    ALL_SLOTS,
+    BusySlot,
     Vendor,
     VendorBusyDate,
+    VendorDeliveryZone,
     VendorFeature,
     VendorPortfolio,
     VendorService,
@@ -98,12 +113,41 @@ async def update(db: AsyncSession, user: User, data: S.VendorUpdate) -> Vendor:
     if "cover_media_id" in changes:
         await media_service.ensure_usable(db, [changes["cover_media_id"]], {user.id}, MediaKind.image)
     for key, value in changes.items():
-        if key == "name" and value is None:
+        if value is None and key in ("name", "team_size", "pickup_available", "delivery_available"):
             continue
         setattr(vendor, key, value)
     if vendor.price_from is not None and vendor.price_to is not None and vendor.price_from > vendor.price_to:
         raise AppError("VALIDATION_ERROR", status_code=422,
                        details=[{"field": "priceTo", "message": "priceTo must be >= priceFrom"}])
+    await db.commit()
+    return vendor
+
+
+async def set_attributes(db: AsyncSession, user: User, values: dict) -> Vendor:
+    """Bo'limga xos profil xususiyatlari (to'liq almashtiriladi)."""
+    vendor = await get_own(db, user)
+    vendor.attributes = attrs.clean(await attrs.defs_for(db, vendor.category_id, AttrScope.vendor), values)
+    await db.commit()
+    return vendor
+
+
+async def set_delivery_zones(db: AsyncSession, user: User, data: S.DeliveryZonesIn) -> Vendor:
+    """Yetkazib berish hududlari to'liq almashtiriladi."""
+    vendor = await get_own(db, user)
+    seen: set[tuple[int, int | None]] = set()
+    for z in data.zones:
+        await _check_place(db, z.region_id, z.district_id)
+        key = (z.region_id, z.district_id)
+        if key in seen:
+            raise AppError("VALIDATION_ERROR", status_code=422,
+                           details=[{"field": "zones", "message": "duplicate"}])
+        seen.add(key)
+    for row in await db.scalars(select(VendorDeliveryZone).where(VendorDeliveryZone.vendor_id == vendor.id)):
+        await db.delete(row)
+    await db.flush()
+    for z in data.zones:
+        db.add(VendorDeliveryZone(vendor_id=vendor.id, region_id=z.region_id, district_id=z.district_id,
+                                  price=z.price))
     await db.commit()
     return vendor
 
@@ -187,7 +231,10 @@ async def add_service(db: AsyncSession, user: User, data: S.ServiceIn) -> Vendor
     count = await db.scalar(select(func.count()).select_from(VendorService).where(VendorService.vendor_id == vendor.id))
     if (count or 0) >= MAX_SERVICES:
         raise AppError("LIMIT_REACHED", status_code=409)
-    svc = VendorService(vendor_id=vendor.id, sort=count or 0, **data.model_dump())
+    payload = data.model_dump()
+    payload["attributes"] = attrs.clean(await attrs.defs_for(db, vendor.category_id, AttrScope.service),
+                                        payload.get("attributes") or {})
+    svc = VendorService(vendor_id=vendor.id, sort=count or 0, **payload)
     db.add(svc)
     await db.commit()
     return svc
@@ -203,8 +250,13 @@ async def _service(db: AsyncSession, user: User, service_id: uuid.UUID) -> Vendo
 
 async def update_service(db: AsyncSession, user: User, service_id: uuid.UUID, data: S.ServiceUpdate) -> VendorService:
     svc = await _service(db, user, service_id)
-    for key, value in data.model_dump(exclude_unset=True).items():
-        if value is None and key in ("name_uz", "price_unit", "is_active"):
+    changes = data.model_dump(exclude_unset=True)
+    if changes.get("attributes") is not None:
+        vendor = await db.get(Vendor, svc.vendor_id)
+        changes["attributes"] = attrs.clean(await attrs.defs_for(db, vendor.category_id, AttrScope.service),
+                                            changes["attributes"])
+    for key, value in changes.items():
+        if value is None and key in ("name_uz", "price_unit", "is_active", "attributes"):
             continue
         setattr(svc, key, value)
     await db.commit()
@@ -244,17 +296,28 @@ async def delete_portfolio(db: AsyncSession, user: User, item_id: uuid.UUID) -> 
 
 async def set_busy_dates(db: AsyncSession, user: User, data: S.BusyDatesIn) -> list[date]:
     vendor = await get_own(db, user)
+    wanted: set[tuple[date, BusySlot]] = {(d, sl) for d in data.dates for sl in ALL_SLOTS}
+    wanted |= {(x.date, sl) for x in data.days for sl in x.slots}
     rows = await db.scalars(select(VendorBusyDate).where(
         VendorBusyDate.vendor_id == vendor.id, VendorBusyDate.date.between(data.start, data.end)))
-    existing = {r.date: r for r in rows}
-    wanted = set(data.dates)
-    for d, row in existing.items():
-        if d not in wanted:
+    existing = {(r.date, r.slot): r for r in rows}
+    for key, row in existing.items():
+        if key not in wanted:
             await db.delete(row)
-    for d in wanted - set(existing):
-        db.add(VendorBusyDate(vendor_id=vendor.id, date=d))
+    for d, sl in wanted - set(existing):
+        db.add(VendorBusyDate(vendor_id=vendor.id, date=d, slot=sl))
     await db.commit()
-    return sorted(wanted)
+    return sorted({d for d, _ in wanted})
+
+
+def _busy_days(rows) -> tuple[list[date], list[S.BusyDay]]:
+    """(butun kun band sanalar, qismlari bilan band kunlar)"""
+    by_date: dict[date, set[BusySlot]] = {}
+    for d, sl in rows:
+        by_date.setdefault(d, set()).add(sl)
+    days = [S.BusyDay(date=d, slots=[x for x in ALL_SLOTS if x in sl]) for d, sl in sorted(by_date.items())]
+    full = [d for d, sl in sorted(by_date.items()) if len(sl) == len(ALL_SLOTS)]
+    return full, days
 
 
 async def missing_fields(db: AsyncSession, vendor: Vendor) -> list[str]:
@@ -269,6 +332,18 @@ async def missing_fields(db: AsyncSession, vendor: Vendor) -> list[str]:
         select(func.count()).select_from(VendorPortfolio).where(VendorPortfolio.vendor_id == vendor.id)) or 0
     if photos == 0:
         missing.append("portfolio")
+    category = await db.get(Category, vendor.category_id)
+    if category is not None:
+        defs = await attrs.defs_for(db, category.id, AttrScope.vendor)
+        missing += [f"attr:{k}" for k in attrs.missing_required(defs, vendor.attributes or {})]
+    if category is not None and category.kind == CategoryKind.product:
+        # Mahsulot: kamida bitta faol mahsulot va olib ketish yoki yetkazib berish usuli
+        active = await db.scalar(select(func.count()).select_from(VendorService).where(
+            VendorService.vendor_id == vendor.id, VendorService.is_active)) or 0
+        if active == 0:
+            missing.append("services")
+        if not (vendor.pickup_available or vendor.delivery_available):
+            missing.append("delivery")
     detail = await db.get(VenueDetail, vendor.id)
     if detail is not None:
         if detail.venue_type_id is None:
@@ -288,6 +363,8 @@ async def submit(db: AsyncSession, user: User, ip: str | None) -> Vendor:
     vendor.status = VendorStatus.pending
     vendor.reject_reason = None
     audit.record(db, user.id, "vendor.submit", "vendor", vendor.id, ip=ip)
+    notifications.notify(db, await notifications.staff_ids(db), "vendor_submitted",
+                         {"vendorId": str(vendor.id), "name": vendor.name})
     await db.commit()
     return vendor
 
@@ -317,8 +394,15 @@ async def _lookup(db: AsyncSession, vendors: list[Vendor]) -> dict:
             first.setdefault(vid, mid)
     cover_ids = {v.cover_media_id or first.get(v.id) for v in vendors}
     media = await media_service.get_many(db, cover_ids)
+    # Eng arzon narxli faol xizmat/mahsulot: kartada "dan" narxi va birligi uchun
+    cheapest: dict[uuid.UUID, VendorService] = {}
+    if vendor_ids:
+        for svc in await db.scalars(select(VendorService).where(
+                VendorService.vendor_id.in_(vendor_ids), VendorService.is_active, VendorService.price.is_not(None))
+                .order_by(VendorService.price, VendorService.sort)):
+            cheapest.setdefault(svc.vendor_id, svc)
     return {"categories": categories, "regions": regions, "districts": districts, "details": details,
-            "types": types, "first": first, "media": media}
+            "types": types, "first": first, "media": media, "cheapest": cheapest}
 
 
 def _card(v: Vendor, ctx: dict) -> S.VendorCard:
@@ -329,14 +413,19 @@ def _card(v: Vendor, ctx: dict) -> S.VendorCard:
     vt = ctx["types"].get(detail.venue_type_id) if detail and detail.venue_type_id else None
     cover = ctx["media"].get(v.cover_media_id or ctx["first"].get(v.id))
     cover_out = media_service.media_out(cover) if cover and cover.status == MediaStatus.ready else None
+    # Narx birligi faqat "dan" narxi eng arzon xizmatdan olingan yoki unga teng bo'lsa aniq
+    svc = ctx["cheapest"].get(v.id)
+    price_from = v.price_from if v.price_from is not None else (svc.price if svc else None)
+    price_unit = svc.price_unit if svc and svc.price == price_from and cat.kind != CategoryKind.venue else None
     return S.VendorCard(
         id=v.id, slug=v.slug, name=v.name,
         category=S.CategoryRef(id=cat.id, slug=cat.slug, kind=cat.kind, name=_loc(cat)),
         region=S.PlaceRef(id=region.id, name=_loc(region)) if region else None,
         district=S.PlaceRef(id=district.id, name=_loc(district)) if district else None,
-        address=v.address, price_from=v.price_from, price_to=v.price_to,
+        address=v.address, price_from=price_from, price_unit=price_unit, price_to=v.price_to,
         rating_avg=round(v.rating_avg or 0, 1), rating_count=v.rating_count or 0,
         is_verified=v.is_verified, is_pro=v.is_pro, home_visit=v.home_visit, cover=cover_out,
+        attributes=v.attributes or {},
         venue=S.VenueSummary(venue_type=S.PlaceRef(id=vt.id, name=_loc(vt)) if vt else None,
                              capacity_min=detail.capacity_min, capacity_max=detail.capacity_max,
                              price_per_person_from=detail.price_per_person_from) if detail else None,
@@ -366,12 +455,25 @@ async def _detail_parts(db: AsyncSession, vendor: Vendor, public: bool) -> dict:
     features = (await db.scalars(select(Feature).join(VendorFeature, VendorFeature.feature_id == Feature.id)
                                  .where(VendorFeature.vendor_id == vendor.id).order_by(Feature.sort))).all()
     detail = await db.get(VenueDetail, vendor.id)
+    zone_rows = (await db.scalars(select(VendorDeliveryZone).where(VendorDeliveryZone.vendor_id == vendor.id)
+                                  .order_by(VendorDeliveryZone.id))).all()
+    regions = {r.id: r for r in (await db.scalars(select(Region).where(
+        Region.id.in_({z.region_id for z in zone_rows})))).all()} if zone_rows else {}
+    districts = {d.id: d for d in (await db.scalars(select(District).where(
+        District.id.in_({z.district_id for z in zone_rows if z.district_id})))).all()} if zone_rows else {}
     desc = None
     if vendor.description_uz or vendor.description_ru:
         desc = LocalizedName(uz=vendor.description_uz or vendor.description_ru or "",
                              ru=vendor.description_ru or vendor.description_uz or "")
     return {
         "description": desc,
+        "team_size": vendor.team_size or 1, "lead_time_days": vendor.lead_time_days,
+        "pickup_available": vendor.pickup_available, "delivery_available": vendor.delivery_available,
+        "delivery_note": vendor.delivery_note,
+        "delivery_zones": [S.DeliveryZoneOut(
+            region=S.PlaceRef(id=z.region_id, name=_loc(regions[z.region_id])),
+            district=S.PlaceRef(id=z.district_id, name=_loc(districts[z.district_id])) if z.district_id else None,
+            price=z.price) for z in zone_rows],
         "phone": vendor.phone, "telegram": vendor.telegram, "instagram": vendor.instagram,
         "lat": vendor.lat, "lng": vendor.lng,
         "features": [S.FeatureRef(id=f.id, slug=f.slug, name=_loc(f)) for f in features],
@@ -391,14 +493,14 @@ async def detail_out(db: AsyncSession, vendor: Vendor) -> S.VendorDetail:
 async def owner_out(db: AsyncSession, vendor: Vendor) -> S.VendorOwnerOut:
     card = (await cards(db, [vendor]))[0]
     parts = await _detail_parts(db, vendor, public=False)
-    busy = (await db.scalars(select(VendorBusyDate.date).where(
+    busy_full, busy_days = _busy_days((await db.execute(select(VendorBusyDate.date, VendorBusyDate.slot).where(
         VendorBusyDate.vendor_id == vendor.id, VendorBusyDate.date >= utcnow().date())
-        .order_by(VendorBusyDate.date))).all()
+        .order_by(VendorBusyDate.date))).all())
     return S.VendorOwnerOut(
         **card.model_dump(), **parts, status=vendor.status, reject_reason=vendor.reject_reason,
         description_uz=vendor.description_uz, description_ru=vendor.description_ru, view_count=vendor.view_count,
         published_at=vendor.published_at, missing=await missing_fields(db, vendor),
-        feature_ids=[f.id for f in parts["features"]], busy_dates=list(busy),
+        feature_ids=[f.id for f in parts["features"]], busy_dates=busy_full, busy_days=busy_days,
     )
 
 
@@ -408,11 +510,63 @@ class Filters:
     def __init__(self, *, category: str | None, region_id: int | None, district_id: int | None,
                  price_max: int | None, capacity: int | None, venue_type_id: int | None,
                  feature_ids: list[int], home_visit: bool | None, on_date: date | None,
-                 q: str | None, min_rating: float | None, sort: str):
+                 slot: BusySlot | None = None, q: str | None, min_rating: float | None, sort: str,
+                 attrs: list[str] | None = None):
         self.category, self.region_id, self.district_id = category, region_id, district_id
         self.price_max, self.capacity, self.venue_type_id = price_max, capacity, venue_type_id
         self.feature_ids, self.home_visit, self.on_date = feature_ids, home_visit, on_date
         self.q, self.min_rating, self.sort = q, min_rating, sort
+        self.slot = slot
+        self.attrs = attrs or []
+
+
+_ATTR_FILTER = re.compile(r"^([a-z0-9_]{1,40})(:|>=|<=)(.{1,100})$")
+
+
+async def _attr_conds(db: AsyncSession, f: Filters) -> list:
+    """`key:value` — tanlov/ro'yxatda bor yoki ha/yo'q; `key>=n`, `key<=n` — son. Faqat `filterable` xususiyatlar."""
+    parsed = []
+    for raw in f.attrs:
+        m = _ATTR_FILTER.match(raw)
+        if not m:
+            raise AppError("VALIDATION_ERROR", status_code=422, details=[{"field": "attrs", "message": raw}])
+        parsed.append(m.groups())
+    if not parsed:
+        return []
+    q = select(CategoryAttribute).where(CategoryAttribute.key.in_({k for k, _, _ in parsed}),
+                                        CategoryAttribute.filterable.is_(True))
+    if f.category:
+        q = q.where(CategoryAttribute.category_id == select(Category.id).where(
+            Category.slug == f.category).scalar_subquery())
+    defs: dict[str, CategoryAttribute] = {}
+    for d in await db.scalars(q):
+        defs.setdefault(d.key, d)
+    conds = []
+    for key, op, value in parsed:
+        d = defs.get(key)
+        if d is None:
+            raise AppError("VALIDATION_ERROR", status_code=422, details=[{"field": "attrs", "message": key}])
+        col = Vendor.attributes if d.scope == AttrScope.vendor else VendorService.attributes
+        if op in (">=", "<="):
+            try:
+                number = float(value)
+            except ValueError:
+                raise AppError("VALIDATION_ERROR", status_code=422,
+                               details=[{"field": "attrs", "message": f"{key}{op}{value}"}]) from None
+            if d.type != AttrType.number:
+                raise AppError("VALIDATION_ERROR", status_code=422, details=[{"field": "attrs", "message": key}])
+            num = cast(col[key].astext, Float)
+            expr = and_(func.jsonb_typeof(col[key]) == "number", num >= number if op == ">=" else num <= number)
+        elif d.type == AttrType.bool:
+            expr = col.contains({key: value == "true"})
+        elif d.type == AttrType.multiselect:
+            expr = col.contains({key: [value]})
+        else:
+            expr = col.contains({key: value})
+        if d.scope == AttrScope.service:
+            expr = exists().where(and_(VendorService.vendor_id == Vendor.id, VendorService.is_active, expr))
+        conds.append(expr)
+    return conds
 
 
 def _like(q: str) -> str:
@@ -447,7 +601,15 @@ async def search(db: AsyncSession, f: Filters, offset: int, limit: int) -> tuple
     for fid in f.feature_ids:
         cond.append(exists().where(and_(VendorFeature.vendor_id == Vendor.id, VendorFeature.feature_id == fid)))
     if f.on_date:
-        cond.append(~exists().where(and_(VendorBusyDate.vendor_id == Vendor.id, VendorBusyDate.date == f.on_date)))
+        busy_q = select(func.count()).where(VendorBusyDate.vendor_id == Vendor.id, VendorBusyDate.date == f.on_date)
+        if f.slot:
+            # Tanlangan kun qismi band bo'lmaganlar
+            cond.append(busy_q.where(VendorBusyDate.slot == f.slot).scalar_subquery() == 0)
+        else:
+            # Kunning kamida bir qismi bo'sh bo'lganlar
+            cond.append(busy_q.scalar_subquery() < len(ALL_SLOTS))
+
+    cond += await _attr_conds(db, f)
 
     base = select(Vendor)
     count = select(func.count()).select_from(Vendor)
@@ -484,7 +646,8 @@ async def availability(db: AsyncSession, vendor: Vendor, month: str) -> S.Availa
         raise AppError("VALIDATION_ERROR", status_code=422,
                        details=[{"field": "month", "message": "YYYY-MM"}]) from None
     end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
-    rows = await db.scalars(select(VendorBusyDate.date).where(
+    rows = (await db.execute(select(VendorBusyDate.date, VendorBusyDate.slot).where(
         VendorBusyDate.vendor_id == vendor.id, VendorBusyDate.date >= start, VendorBusyDate.date < end)
-        .order_by(VendorBusyDate.date))
-    return S.AvailabilityOut(month=month, busy=list(rows))
+        .order_by(VendorBusyDate.date))).all()
+    full, days = _busy_days(rows)
+    return S.AvailabilityOut(month=month, busy=full, days=days)

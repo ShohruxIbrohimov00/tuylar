@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import Conflict, NotFound
+from app.core.errors import AppError, Conflict, NotFound
 from app.core.security import utcnow
 from app.modules.admin import schemas as A
 from app.modules.audit import service as audit
@@ -11,6 +11,9 @@ from app.modules.audit.models import AuditLog
 from app.modules.guests.models import Guest  # noqa: F401  (modellar to'liq yuklansin)
 from app.modules.invitations.models import InvitationSite, SiteStatus
 from app.modules.notifications import service as notifications
+from app.modules.reference.attributes import attribute_out
+from app.modules.reference.models import AttrType, Category, CategoryAttribute
+from app.modules.reference.schemas import CategoryAttributeOut
 from app.modules.users.models import User, UserRole
 from app.modules.vendors import engagement
 from app.modules.vendors import service as vendors_service
@@ -186,3 +189,129 @@ async def audit_logs(db: AsyncSession, action: str | None, entity_type: str | No
                          created_at=a.created_at) for a, name in rows], total
 
 
+
+
+# ─── Kategoriyalar (bo'limlar) ──────────────────
+
+async def _category_out(db: AsyncSession, c: Category) -> A.AdminCategory:
+    n = await db.scalar(select(func.count()).select_from(Vendor).where(Vendor.category_id == c.id)) or 0
+    return A.AdminCategory(id=c.id, slug=c.slug, kind=c.kind, profile_layout=c.profile_layout, name_uz=c.name_uz,
+                           name_ru=c.name_ru, icon=c.icon,
+                           sort=c.sort, is_active=c.is_active, vendors_count=n)
+
+
+async def list_categories(db: AsyncSession) -> list[A.AdminCategory]:
+    rows = (await db.scalars(select(Category).order_by(Category.sort, Category.id))).all()
+    return [await _category_out(db, c) for c in rows]
+
+
+async def create_category(db: AsyncSession, actor: User, data: A.AdminCategoryIn, ip: str | None) -> A.AdminCategory:
+    if await db.scalar(select(Category.id).where(Category.slug == data.slug)):
+        raise Conflict("SLUG_TAKEN")
+    sort = data.sort
+    if sort is None:
+        sort = (await db.scalar(select(func.coalesce(func.max(Category.sort), 0))) or 0) + 1
+    c = Category(slug=data.slug, kind=data.kind, profile_layout=data.profile_layout,
+                 name_uz=data.name_uz.strip(), name_ru=data.name_ru.strip(),
+                 icon=data.icon, sort=sort, is_active=data.is_active)
+    db.add(c)
+    await db.flush()
+    audit.record(db, actor.id, "category.create", "category", str(c.id), ip=ip)
+    await db.commit()
+    return await _category_out(db, c)
+
+
+async def _category(db: AsyncSession, category_id: int) -> Category:
+    c = await db.get(Category, category_id)
+    if c is None:
+        raise NotFound()
+    return c
+
+
+async def update_category(db: AsyncSession, actor: User, category_id: int, data: A.AdminCategoryUpdate,
+                          ip: str | None) -> A.AdminCategory:
+    c = await _category(db, category_id)
+    changes = data.model_dump(exclude_unset=True)
+    if "kind" in changes and changes["kind"] != c.kind:
+        if await db.scalar(select(func.count()).select_from(Vendor).where(Vendor.category_id == c.id)):
+            raise Conflict("CATEGORY_IN_USE")  # turini o'zgartirish mavjud profillarni buzadi
+    for key, value in changes.items():
+        if value is None and key != "icon":
+            continue
+        setattr(c, key, value)
+    audit.record(db, actor.id, "category.update", "category", str(c.id), ip=ip)
+    await db.commit()
+    return await _category_out(db, c)
+
+
+async def delete_category(db: AsyncSession, actor: User, category_id: int, ip: str | None) -> None:
+    c = await _category(db, category_id)
+    if await db.scalar(select(func.count()).select_from(Vendor).where(Vendor.category_id == c.id)):
+        raise Conflict("CATEGORY_IN_USE")
+    await db.delete(c)
+    audit.record(db, actor.id, "category.delete", "category", str(category_id), ip=ip)
+    await db.commit()
+
+
+# ─── Bo'lim xususiyatlari ──────────────────────
+
+def _check_options(attr_type: AttrType, options: list) -> None:
+    if attr_type in (AttrType.select, AttrType.multiselect):
+        values = [o["value"] for o in options]
+        if not values or len(values) != len(set(values)):
+            raise AppError("VALIDATION_ERROR", status_code=422,
+                           details=[{"field": "options", "message": "options required and unique"}])
+
+
+async def list_attributes(db: AsyncSession, category_id: int) -> list[CategoryAttributeOut]:
+    await _category(db, category_id)
+    rows = await db.scalars(select(CategoryAttribute).where(CategoryAttribute.category_id == category_id)
+                            .order_by(CategoryAttribute.scope, CategoryAttribute.sort, CategoryAttribute.id))
+    return [attribute_out(a) for a in rows]
+
+
+async def create_attribute(db: AsyncSession, actor: User, category_id: int, data: A.AdminAttributeIn,
+                           ip: str | None) -> CategoryAttributeOut:
+    await _category(db, category_id)
+    if await db.scalar(select(CategoryAttribute.id).where(
+            CategoryAttribute.category_id == category_id, CategoryAttribute.scope == data.scope,
+            CategoryAttribute.key == data.key)):
+        raise Conflict("ATTRIBUTE_EXISTS")
+    payload = data.model_dump()
+    _check_options(data.type, payload["options"])
+    a = CategoryAttribute(category_id=category_id, **payload)
+    db.add(a)
+    await db.flush()
+    audit.record(db, actor.id, "category_attribute.create", "category", str(category_id),
+                 changes={"key": data.key}, ip=ip)
+    await db.commit()
+    return attribute_out(a)
+
+
+async def update_attribute(db: AsyncSession, actor: User, attribute_id: int, data: A.AdminAttributeUpdate,
+                           ip: str | None) -> CategoryAttributeOut:
+    a = await db.get(CategoryAttribute, attribute_id)
+    if a is None:
+        raise NotFound()
+    changes = data.model_dump(exclude_unset=True)
+    if changes.get("options") is not None:
+        _check_options(a.type, changes["options"])
+    for key, value in changes.items():
+        if value is None and key in ("label_uz", "label_ru", "options", "required", "filterable", "sort"):
+            continue
+        setattr(a, key, value)
+    audit.record(db, actor.id, "category_attribute.update", "category", str(a.category_id),
+                 changes={"key": a.key}, ip=ip)
+    await db.commit()
+    return attribute_out(a)
+
+
+async def delete_attribute(db: AsyncSession, actor: User, attribute_id: int, ip: str | None) -> None:
+    """Ta'rif o'chiriladi; vendorlardagi eski qiymat ko'rsatilmaydi (keyingi saqlashda tozalanadi)."""
+    a = await db.get(CategoryAttribute, attribute_id)
+    if a is None:
+        raise NotFound()
+    audit.record(db, actor.id, "category_attribute.delete", "category", str(a.category_id),
+                 changes={"key": a.key}, ip=ip)
+    await db.delete(a)
+    await db.commit()

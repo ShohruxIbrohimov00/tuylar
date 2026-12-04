@@ -33,7 +33,7 @@ export function WeddingList() {
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <div className="flex items-center justify-between">
         <Logo />
         <Button asChild variant="outline" size="icon">
@@ -73,6 +73,6 @@ export function WeddingList() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

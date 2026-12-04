@@ -1,6 +1,6 @@
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
@@ -8,7 +8,7 @@ from app.core.phone import normalize_phone
 from app.core.schemas import CamelModel, LocalizedName
 from app.modules.media.schemas import MediaOut
 from app.modules.reference.models import CategoryKind
-from app.modules.vendors.models import PriceUnit, VendorStatus
+from app.modules.vendors.models import BusySlot, PriceUnit, VendorStatus
 
 Money = Annotated[int, Field(ge=0, le=10_000_000_000_000)]
 Short = Annotated[str, Field(max_length=150)]
@@ -66,6 +66,11 @@ class VendorUpdate(_Contacts):
     price_to: Money | None = None
     home_visit: bool | None = None
     cover_media_id: uuid.UUID | None = None
+    team_size: Annotated[int, Field(ge=1, le=500)] | None = None
+    lead_time_days: Annotated[int, Field(ge=0, le=365)] | None = None
+    pickup_available: bool | None = None
+    delivery_available: bool | None = None
+    delivery_note: Annotated[str, Field(max_length=300)] | None = None
 
 
 class VenueIn(CamelModel):
@@ -110,6 +115,8 @@ class ServiceIn(CamelModel):
     description_ru: Long | None = None
     price: Money | None = None
     price_unit: PriceUnit = PriceUnit.event
+    min_quantity: Annotated[int, Field(ge=1, le=100000)] | None = None
+    attributes: dict[str, Any] = {}
     is_active: bool = True
 
 
@@ -120,6 +127,8 @@ class ServiceUpdate(CamelModel):
     description_ru: Long | None = None
     price: Money | None = None
     price_unit: PriceUnit | None = None
+    min_quantity: Annotated[int, Field(ge=1, le=100000)] | None = None
+    attributes: dict[str, Any] | None = None
     is_active: bool | None = None
 
 
@@ -131,7 +140,19 @@ class ServiceOut(CamelModel):
     description_ru: str | None
     price: int | None
     price_unit: PriceUnit
+    min_quantity: int | None
+    attributes: dict[str, Any]
     is_active: bool
+
+
+class DeliveryZoneIn(CamelModel):
+    region_id: int
+    district_id: int | None = None
+    price: Money | None = None  # bo'sh = kelishiladi
+
+
+class DeliveryZonesIn(CamelModel):
+    zones: Annotated[list[DeliveryZoneIn], Field(max_length=60)]
 
 
 class PortfolioIn(CamelModel):
@@ -145,8 +166,19 @@ class PortfolioOut(CamelModel):
     media: MediaOut
 
 
+class AttributesIn(CamelModel):
+    """Profil xususiyatlari to'liq almashtiriladi."""
+
+    values: dict[str, Any]
+
+
 class FeaturesIn(CamelModel):
     feature_ids: Annotated[list[int], Field(max_length=40)]
+
+
+class BusyDay(CamelModel):
+    date: date
+    slots: Annotated[list[BusySlot], Field(min_length=1, max_length=3)]
 
 
 class BusyDatesIn(CamelModel):
@@ -154,13 +186,16 @@ class BusyDatesIn(CamelModel):
 
     start: date
     end: date
-    dates: Annotated[list[date], Field(max_length=400)]
+    # Butun kun band
+    dates: Annotated[list[date], Field(max_length=400)] = []
+    # Kunning faqat ayrim qismlari band (nahorgi osh / abet / kechki)
+    days: Annotated[list[BusyDay], Field(max_length=400)] = []
 
     @model_validator(mode="after")
     def _range(self):
         if self.end < self.start or (self.end - self.start).days > 400:
             raise ValueError("invalid range")
-        if any(not (self.start <= d <= self.end) for d in self.dates):
+        if any(not (self.start <= d <= self.end) for d in [*self.dates, *(x.date for x in self.days)]):
             raise ValueError("dates must be inside the range")
         return self
 
@@ -193,6 +228,7 @@ class VendorCard(CamelModel):
     district: PlaceRef | None
     address: str | None
     price_from: int | None
+    price_unit: PriceUnit | None  # price_from qaysi birlikda (aniq bo'lsa)
     price_to: int | None
     rating_avg: float
     rating_count: int
@@ -201,6 +237,7 @@ class VendorCard(CamelModel):
     home_visit: bool
     cover: MediaOut | None
     venue: VenueSummary | None
+    attributes: dict[str, Any]  # bo'limga xos xususiyatlar (kartada asosiylari ko'rsatiladi)
 
 
 class FeatureRef(CamelModel):
@@ -209,7 +246,19 @@ class FeatureRef(CamelModel):
     name: LocalizedName
 
 
+class DeliveryZoneOut(CamelModel):
+    region: PlaceRef
+    district: PlaceRef | None
+    price: int | None
+
+
 class VendorDetail(VendorCard):
+    team_size: int
+    lead_time_days: int | None
+    pickup_available: bool
+    delivery_available: bool
+    delivery_note: str | None
+    delivery_zones: list[DeliveryZoneOut]
     description: LocalizedName | None
     phone: str | None
     telegram: str | None
@@ -234,12 +283,14 @@ class VendorOwnerOut(VendorDetail):
     published_at: datetime | None
     missing: list[str]
     feature_ids: list[int]
-    busy_dates: list[date]
+    busy_dates: list[date]  # butun kun band
+    busy_days: list[BusyDay]  # kun qismlari bilan
 
 
 class AvailabilityOut(CamelModel):
     month: str
-    busy: list[date]
+    busy: list[date]  # butun kun band
+    days: list[BusyDay]  # band qismi bor barcha kunlar
 
 
 SortKey = Literal["rating", "price_asc", "price_desc", "new", "popular"]

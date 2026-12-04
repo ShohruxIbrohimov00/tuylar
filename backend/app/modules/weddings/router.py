@@ -85,6 +85,7 @@ class DashboardOut(CamelModel):
 @router.get("/weddings/{wedding_id}/dashboard", response_model=DashboardOut)
 async def dashboard(access: ViewAccess, db: DbSession):
     w = access.wedding
+    states = await tasks_service.sync_wedding(db, w.id)
     total, done, overdue = await tasks_service.task_stats(db, w.id)
     site = await db.scalar(select(InvitationSite).where(InvitationSite.wedding_id == w.id))
     return DashboardOut(
@@ -92,7 +93,7 @@ async def dashboard(access: ViewAccess, db: DbSession):
         days_left=service.days_left(w),
         budget=await budget_service.summary(db, w),
         tasks=TasksSummary(total=total, done=done, overdue=overdue,
-                           upcoming=await tasks_service.upcoming(db, w.id)),
+                           upcoming=await tasks_service.upcoming(db, w.id, states=states)),
         guests=await guests_service.stats(db, w.id),
         invitation=InvitationSummary(slug=site.slug, url=public_url(site.slug), status=site.status,
                                      view_count=site.view_count) if site else None,

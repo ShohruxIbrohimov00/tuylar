@@ -5,8 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import ratelimit
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
+from app.core.security import utcnow
 from app.modules.audit import service as audit
 from app.modules.notifications import service as notifications
+from app.modules.reference.models import Category
 from app.modules.users.models import User
 from app.modules.vendors import engagement_schemas as E
 from app.modules.vendors import service
@@ -17,9 +19,10 @@ from app.modules.vendors.models import (
     Review,
     ReviewStatus,
     Vendor,
+    VendorService,
 )
 from app.modules.weddings.access import member_user_ids
-from app.modules.weddings.models import Wedding
+from app.modules.weddings.models import Wedding, WeddingMember, WeddingRole
 
 
 def _author_name(user: User | None) -> str:
@@ -45,10 +48,23 @@ async def create_inquiry(db: AsyncSession, slug: str, data: E.InquiryCreate, use
                 or await db.get(Wedding, data.wedding_id) is None:
             raise AppError("VALIDATION_ERROR", status_code=422,
                            details=[{"field": "weddingId", "message": "not found"}])
-    inquiry = Inquiry(vendor_id=vendor.id, user_id=user.id if user else None, wedding_id=data.wedding_id,
+    if data.service_id is not None:
+        svc = await db.get(VendorService, data.service_id)
+        if svc is None or svc.vendor_id != vendor.id:
+            raise AppError("VALIDATION_ERROR", status_code=422,
+                           details=[{"field": "serviceId", "message": "not found"}])
+    wedding_id = data.wedding_id
+    if wedding_id is None and user is not None:
+        # Mijozning yagona to'yi bo'lsa so'rov o'shanga bog'lanadi (bron shu to'yga yoziladi)
+        ids = list(await db.scalars(select(WeddingMember.wedding_id).where(
+            WeddingMember.user_id == user.id,
+            WeddingMember.role.in_([WeddingRole.owner, WeddingRole.partner, WeddingRole.organizer]))))
+        wedding_id = ids[0] if len(ids) == 1 else None
+    inquiry = Inquiry(vendor_id=vendor.id, user_id=user.id if user else None, wedding_id=wedding_id,
                       name=data.name.strip(), phone=data.phone, event_date=data.event_date,
                       guest_count=data.guest_count, message=data.message,
-                      contact_channel=data.contact_channel)
+                      contact_channel=data.contact_channel, slot=data.slot, service_id=data.service_id,
+                      client_read_at=utcnow() if user else None)
     db.add(inquiry)
     await db.flush()
     notifications.notify(db, [vendor.owner_user_id], "inquiry_received", {
@@ -57,23 +73,41 @@ async def create_inquiry(db: AsyncSession, slug: str, data: E.InquiryCreate, use
     return inquiry
 
 
-def inquiry_out(i: Inquiry, vendor: Vendor | None = None) -> E.InquiryOut:
+def inquiry_out(i: Inquiry, vendor: Vendor | None = None, category: Category | None = None,
+                unread: int = 0, offer=None) -> E.InquiryOut:
     out = E.InquiryOut.model_validate(i)
+    out.unread = unread
+    if offer is not None:
+        out.offer = E.OfferBrief(event_date=offer.event_date, price_total=offer.price_total,
+                                 status=offer.status, author=offer.author)
     if vendor:
-        out.vendor = E.VendorBrief(slug=vendor.slug, name=vendor.name)
+        out.vendor = E.VendorBrief(slug=vendor.slug, name=vendor.name,
+                                   category_name=category.name_uz if category else None)
     return out
 
 
+async def _decorate(db: AsyncSession, rows: list[tuple[Inquiry, Vendor | None, Category | None]],
+                    user: User, role) -> list[E.InquiryOut]:
+    from app.modules.bookings import service as bookings
+
+    inquiries = [r[0] for r in rows]
+    unread = await bookings.unread_counts(db, inquiries, user.id, role)
+    offers = await bookings.latest_offers(db, [i.id for i in inquiries])
+    return [inquiry_out(i, v, c, unread.get(i.id, 0), offers.get(i.id)) for i, v, c in rows]
+
+
 async def list_vendor_inquiries(db: AsyncSession, user: User, status: InquiryStatus | None,
-                                offset: int, limit: int) -> tuple[list[Inquiry], int]:
+                                offset: int, limit: int) -> tuple[list[E.InquiryOut], int]:
+    from app.modules.bookings.models import Party
+
     vendor = await service.get_own(db, user)
     cond = [Inquiry.vendor_id == vendor.id]
     if status:
         cond.append(Inquiry.status == status)
     total = await db.scalar(select(func.count()).select_from(Inquiry).where(*cond)) or 0
-    rows = await db.scalars(select(Inquiry).where(*cond).order_by(Inquiry.created_at.desc())
+    rows = await db.scalars(select(Inquiry).where(*cond).order_by(Inquiry.last_activity_at.desc())
                             .offset(offset).limit(limit))
-    return list(rows), total
+    return await _decorate(db, [(i, None, None) for i in rows], user, Party.vendor), total
 
 
 async def set_inquiry_status(db: AsyncSession, user: User, inquiry_id: uuid.UUID,
@@ -82,6 +116,11 @@ async def set_inquiry_status(db: AsyncSession, user: User, inquiry_id: uuid.UUID
     inquiry = await db.get(Inquiry, inquiry_id)
     if inquiry is None or inquiry.vendor_id != vendor.id:
         raise NotFound()
+    # Bron faqat taklif qabul qilinganda bo'ladi; qo'lda faqat "ko'rildi / javob berildi / rad etildi"
+    if status not in (InquiryStatus.viewed, InquiryStatus.replied, InquiryStatus.lost) \
+            or inquiry.status in (InquiryStatus.booked, InquiryStatus.cancelled):
+        raise Conflict("INQUIRY_CLOSED" if inquiry.status in (InquiryStatus.booked, InquiryStatus.cancelled)
+                       else "VALIDATION_ERROR")
     inquiry.status = status
     await db.commit()
     return inquiry
@@ -89,11 +128,14 @@ async def set_inquiry_status(db: AsyncSession, user: User, inquiry_id: uuid.UUID
 
 async def list_my_inquiries(db: AsyncSession, user: User, offset: int,
                             limit: int) -> tuple[list[E.InquiryOut], int]:
+    from app.modules.bookings.models import Party
+
     total = await db.scalar(select(func.count()).select_from(Inquiry).where(Inquiry.user_id == user.id)) or 0
-    rows = (await db.execute(select(Inquiry, Vendor).join(Vendor, Vendor.id == Inquiry.vendor_id)
-                             .where(Inquiry.user_id == user.id).order_by(Inquiry.created_at.desc())
+    rows = (await db.execute(select(Inquiry, Vendor, Category).join(Vendor, Vendor.id == Inquiry.vendor_id)
+                             .join(Category, Category.id == Vendor.category_id)
+                             .where(Inquiry.user_id == user.id).order_by(Inquiry.last_activity_at.desc())
                              .offset(offset).limit(limit))).all()
-    return [inquiry_out(i, v) for i, v in rows], total
+    return await _decorate(db, [tuple(r) for r in rows], user, Party.client), total
 
 
 # ─── Sharhlar ─────────────────────────────────
@@ -117,6 +159,10 @@ async def create_review(db: AsyncSession, slug: str, data: E.ReviewCreate, user:
                     wedding_date=data.wedding_date, status=ReviewStatus.pending)
     db.add(review)
     audit.record(db, user.id, "review.create", "vendor", vendor.id, ip=ip)
+    await db.flush()
+    notifications.notify(db, await notifications.staff_ids(db), "review_submitted", {
+        "reviewId": str(review.id), "vendorId": str(vendor.id), "vendorName": vendor.name,
+        "rating": review.rating, "text": (review.text or "")[:300]})
     await db.commit()
     return review
 

@@ -6,7 +6,7 @@ from pydantic import Field, field_validator
 
 from app.core.phone import normalize_phone
 from app.core.schemas import CamelModel
-from app.modules.vendors.models import ContactChannel, InquiryStatus, ReviewStatus
+from app.modules.vendors.models import BusySlot, ContactChannel, InquiryStatus, ReviewStatus
 
 
 class InquiryCreate(CamelModel):
@@ -17,6 +17,8 @@ class InquiryCreate(CamelModel):
     message: Annotated[str, Field(max_length=2000)] | None = None
     contact_channel: ContactChannel = ContactChannel.phone
     wedding_id: uuid.UUID | None = None
+    slot: BusySlot | None = None  # nahorgi osh / abet / kechki
+    service_id: uuid.UUID | None = None  # qaysi paket/mahsulot qiziqtiradi
 
     @field_validator("phone", mode="before")
     @classmethod
@@ -31,6 +33,14 @@ class InquiryStatusUpdate(CamelModel):
 class VendorBrief(CamelModel):
     slug: str
     name: str
+    category_name: str | None = None
+
+
+class OfferBrief(CamelModel):
+    event_date: date
+    price_total: int
+    status: str
+    author: str
 
 
 class InquiryOut(CamelModel):
@@ -44,6 +54,10 @@ class InquiryOut(CamelModel):
     status: InquiryStatus
     wedding_id: uuid.UUID | None
     created_at: datetime
+    slot: BusySlot | None = None
+    last_activity_at: datetime | None = None
+    unread: int = 0  # men o'qimagan xabarlar
+    offer: OfferBrief | None = None  # amaldagi taklif (kutilmoqda yoki qabul qilingan)
     vendor: VendorBrief | None = None
 
 

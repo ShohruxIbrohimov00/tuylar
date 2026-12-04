@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CircleCheckBig, Plus, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
@@ -9,23 +9,19 @@ import { Panel } from "@/components/app/panel";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { Schemas } from "@/lib/api/client";
 import { useDeleteTask, useSaveTask, useTasks } from "@/lib/api/plan";
 import { canEdit, useDashboard } from "@/lib/api/weddings";
-import { formatDate } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
-import { cn } from "@/lib/utils";
-import type { Locale } from "@/i18n/config";
+import { TaskRow } from "./task-row";
 
 type Task = Schemas["TaskOut"];
 type Filter = "all" | "open" | "done";
 
 export function TasksView({ weddingId }: { weddingId: string }) {
   const t = useTranslations("plan");
-  const locale = useLocale() as Locale;
   const errorText = useErrorText();
   const role = useDashboard(weddingId).data?.wedding.myRole;
   const editable = role ? canEdit(role) : false;
@@ -100,40 +96,17 @@ export function TasksView({ weddingId }: { weddingId: string }) {
             <p className="px-5 pb-5">{t("tasksNone")}</p>
           ) : (
             <ul className="divide-y">
-              {visible.map((task) => {
-                const due = !task.dueDate
-                  ? t("noDue")
-                  : t(task.isOverdue ? "overdue" : "due", { date: formatDate(task.dueDate, locale) });
-                return (
-                  <li key={task.id} className="flex items-center gap-3 px-5 py-3">
-                    <Checkbox
-                      checked={task.isDone}
-                      disabled={!editable || busyId === task.id}
-                      aria-label={t(task.isDone ? "markUndone" : "markDone", { title: task.title })}
-                      onCheckedChange={(v) => save.mutate({ id: task.id, body: { isDone: v === true } })}
-                      className="size-6"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setSheet({ open: true, task })}
-                      className="min-w-0 flex-1 py-1 text-left outline-none focus-visible:underline"
-                    >
-                      <span className={cn("block font-semibold", task.isDone && "text-muted-foreground line-through")}>
-                        {task.title}
-                      </span>
-                      <span
-                        className={cn(
-                          "block text-sm",
-                          task.isOverdue && !task.isDone ? "font-semibold text-destructive" : "text-muted-foreground",
-                        )}
-                      >
-                        {task.category ? `${task.category} · ` : ""}
-                        {due}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+              {visible.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  weddingId={weddingId}
+                  editable={editable}
+                  busy={busyId === task.id}
+                  onToggle={(isDone) => save.mutate({ id: task.id, body: { isDone } })}
+                  onOpen={() => setSheet({ open: true, task })}
+                />
+              ))}
             </ul>
           )}
         </Panel>

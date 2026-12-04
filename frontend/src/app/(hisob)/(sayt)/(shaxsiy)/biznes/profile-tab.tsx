@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Map } from "@/components/map/map";
 import { MoneyField } from "@/components/app/money-field";
 import { PhoneField } from "@/components/app/phone-field";
 import { Panel } from "@/components/app/panel";
@@ -18,6 +19,8 @@ import { useErrorText } from "@/lib/use-error-text";
 
 const NONE = "none";
 const trigger = "h-12! w-full rounded-full bg-card px-4 text-base";
+
+const num = (v: string) => (v.trim() ? Number(v.replace(",", ".")) : null);
 
 export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
   const t = useTranslations("biz");
@@ -42,6 +45,8 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
   const [priceFrom, setPriceFrom] = useState<number | null>(vendor.priceFrom);
   const [priceTo, setPriceTo] = useState<number | null>(vendor.priceTo);
   const [homeVisit, setHomeVisit] = useState(vendor.homeVisit);
+  const [teamSize, setTeamSize] = useState(vendor.teamSize);
+  const isProduct = vendor.category.kind === "product";
   const [lat, setLat] = useState(vendor.lat?.toString() ?? "");
   const [lng, setLng] = useState(vendor.lng?.toString() ?? "");
   const [featureIds, setFeatureIds] = useState<number[]>(vendor.featureIds);
@@ -67,7 +72,6 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
       return;
     }
     setSaved(false);
-    const num = (v: string) => (v.trim() ? Number(v.replace(",", ".")) : null);
     try {
       await update.mutateAsync({
         name: name.trim(),
@@ -81,7 +85,8 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
         instagram: instagram.trim() || null,
         priceFrom,
         priceTo,
-        homeVisit,
+        homeVisit: isProduct ? false : homeVisit,
+        teamSize: isVenue ? 1 : teamSize,
         lat: num(lat),
         lng: num(lng),
       });
@@ -164,6 +169,25 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
           </div>
           {errors.price && <p className="-mt-2 text-sm font-semibold text-destructive">{tp("priceOrder")}</p>}
           {!isVenue && (
+            <fieldset className="space-y-2">
+              <legend className="text-base font-semibold">{tp("who")}</legend>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant={teamSize === 1 ? "default" : "secondary"} aria-pressed={teamSize === 1} onClick={() => setTeamSize(1)}>
+                  {tp("solo")}
+                </Button>
+                <Button type="button" variant={teamSize > 1 ? "default" : "secondary"} aria-pressed={teamSize > 1} onClick={() => setTeamSize(Math.max(teamSize, 2))}>
+                  {tp("team")}
+                </Button>
+              </div>
+              {teamSize > 1 && (
+                <Field>
+                  <FieldLabel htmlFor="pr-team" className="text-base">{tp("teamSize")}</FieldLabel>
+                  <Input id="pr-team" inputMode="numeric" value={String(teamSize)} onChange={(e) => setTeamSize(Math.min(500, Math.max(2, Number(e.target.value.replace(/\D/g, "")) || 2)))} className="h-12 max-w-32 bg-background" />
+                </Field>
+              )}
+            </fieldset>
+          )}
+          {!isVenue && !isProduct && (
             <label className="flex items-center gap-3 text-base font-semibold">
               <Checkbox checked={homeVisit} onCheckedChange={(v) => setHomeVisit(v === true)} className="size-6" />
               {tp("homeVisit")}
@@ -186,6 +210,22 @@ export function ProfileTab({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
           )}
           <details className="rounded-2xl bg-secondary/60 px-4 py-3">
             <summary className="cursor-pointer font-semibold">{tp("coords")}</summary>
+            <p className="mt-3 text-sm text-muted-foreground">{tp("mapHint")}</p>
+            <div className="mt-2 overflow-hidden rounded-2xl">
+              <Map
+                lat={num(lat)}
+                lng={num(lng)}
+                onPick={(a, b) => {
+                  setLat(String(a));
+                  setLng(String(b));
+                }}
+              />
+            </div>
+            {(lat || lng) && (
+              <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => { setLat(""); setLng(""); }}>
+                {tp("mapClear")}
+              </Button>
+            )}
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="pr-lat">{tp("lat")}</FieldLabel>

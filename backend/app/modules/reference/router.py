@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Response
 from sqlalchemy import select
 
-from app.modules.reference.models import Category, District, Feature, Region, VenueType
+from app.modules.reference.attributes import attribute_out
+from app.modules.reference.models import Category, CategoryAttribute, District, Feature, Region, VenueType
 from app.modules.reference.schemas import (
     CategoryOut,
     DistrictOut,
@@ -32,8 +33,13 @@ async def list_regions(db: DbSession, response: Response):
 @router.get("/categories", response_model=list[CategoryOut])
 async def list_categories(db: DbSession, response: Response):
     response.headers["Cache-Control"] = CACHE
-    rows = await db.scalars(select(Category).where(Category.is_active).order_by(Category.sort, Category.id))
-    return [CategoryOut(id=c.id, slug=c.slug, kind=c.kind, name=localized(c), icon=c.icon) for c in rows]
+    response.headers["Cache-Control"] = "public, max-age=300"  # admin bo'lim/xususiyat qo'shsa tez yangilansin
+    rows = (await db.scalars(select(Category).where(Category.is_active).order_by(Category.sort, Category.id))).all()
+    attrs: dict[int, list] = {}
+    for a in await db.scalars(select(CategoryAttribute).order_by(CategoryAttribute.sort, CategoryAttribute.id)):
+        attrs.setdefault(a.category_id, []).append(attribute_out(a))
+    return [CategoryOut(id=c.id, slug=c.slug, kind=c.kind, profile_layout=c.profile_layout, name=localized(c),
+                        icon=c.icon, attributes=attrs.get(c.id, [])) for c in rows]
 
 
 @router.get("/venue-types", response_model=list[VenueTypeOut])

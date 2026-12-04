@@ -16,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Timestamps, UUIDPk
@@ -34,6 +35,9 @@ class PriceUnit(StrEnum):
     event = "event"
     hour = "hour"
     person = "person"
+    piece = "piece"  # dona
+    kg = "kg"
+    portion = "portion"  # porsiya
 
 
 class Vendor(UUIDPk, Timestamps, Base):
@@ -69,6 +73,13 @@ class Vendor(UUIDPk, Timestamps, Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_pro: Mapped[bool] = mapped_column(Boolean, default=False)
     home_visit: Mapped[bool] = mapped_column(Boolean, default=False)
+    team_size: Mapped[int] = mapped_column(Integer, default=1, server_default="1")  # 1 = yakka usta, >1 = jamoa
+    lead_time_days: Mapped[int | None] = mapped_column(Integer)  # necha kun oldin buyurtma (mahsulot)
+    pickup_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    delivery_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    delivery_note: Mapped[str | None] = mapped_column(String(300))
+    # Bo'limga xos xususiyatlar qiymatlari: {"genres": ["pop"], "languages": ["uz", "ru"]}
+    attributes: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     cover_media_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
     view_count: Mapped[int] = mapped_column(Integer, default=0)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -122,6 +133,8 @@ class VendorService(UUIDPk, Base):
     description_ru: Mapped[str | None] = mapped_column(Text)
     price: Mapped[int | None] = mapped_column(BigInteger)
     price_unit: Mapped[PriceUnit] = mapped_column(str_enum(PriceUnit), default=PriceUnit.event)
+    min_quantity: Mapped[int | None] = mapped_column(Integer)  # min. soat / dona / kg / kishi
+    attributes: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")  # xizmatga xos xususiyatlar
     sort: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
@@ -136,11 +149,41 @@ class VendorPortfolio(UUIDPk, Base):
     sort: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class VendorDeliveryZone(Base):
+    """Yetkazib berish narxi hudud bo'yicha. `district_id` bo'sh = butun viloyat/shahar; `price` bo'sh = kelishiladi."""
+
+    __tablename__ = "vendor_delivery_zones"
+    __table_args__ = (
+        UniqueConstraint("vendor_id", "region_id", "district_id", name="vendor_region_district"),
+        CheckConstraint("price IS NULL OR price >= 0", name="price_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), index=True)
+    region_id: Mapped[int] = mapped_column(ForeignKey("regions.id", ondelete="CASCADE"))
+    district_id: Mapped[int | None] = mapped_column(ForeignKey("districts.id", ondelete="CASCADE"))
+    price: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class BusySlot(StrEnum):
+    """Kunning qismi: nahorgi osh (ertalab), abet (kunduzi), kechki (kechqurun)."""
+
+    morning = "morning"
+    afternoon = "afternoon"
+    evening = "evening"
+
+
+ALL_SLOTS = tuple(BusySlot)
+
+
 class VendorBusyDate(Base):
+    """Band kun qismi. Butun kun band = 3 ta qator."""
+
     __tablename__ = "vendor_busy_dates"
 
     vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
+    slot: Mapped[BusySlot] = mapped_column(str_enum(BusySlot), primary_key=True, default=BusySlot.morning)
     note: Mapped[str | None] = mapped_column(String(200))
 
 
@@ -179,9 +222,12 @@ class Favorite(Base):
 class InquiryStatus(StrEnum):
     new = "new"
     viewed = "viewed"
-    replied = "replied"
-    won = "won"
+    replied = "replied"  # yozishma boshlangan
+    offered = "offered"  # taklif berilgan, javob kutilmoqda
+    booked = "booked"  # taklif qabul qilindi — bron tasdiqlangan
+    won = "won"  # (eski) vendor qo'lda "kelishildi" deb belgilagan
     lost = "lost"
+    cancelled = "cancelled"  # bron bekor qilindi
 
 
 class ContactChannel(StrEnum):
@@ -206,4 +252,10 @@ class Inquiry(UUIDPk, Base):
     message: Mapped[str | None] = mapped_column(Text)
     contact_channel: Mapped[ContactChannel] = mapped_column(str_enum(ContactChannel), default=ContactChannel.phone)
     status: Mapped[InquiryStatus] = mapped_column(str_enum(InquiryStatus), default=InquiryStatus.new)
+    # Mijoz so'rovda tanlagan kun qismi va xizmat (taklif uchun boshlang'ich ma'lumot)
+    slot: Mapped[BusySlot | None] = mapped_column(str_enum(BusySlot))
+    service_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vendor_services.id", ondelete="SET NULL"))
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    client_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    vendor_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

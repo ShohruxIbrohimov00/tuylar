@@ -16,7 +16,10 @@ $env:PYTHONUTF8=1; .venv\Scripts\python -m uvicorn app.main:app --reload --port 
 
 - API hujjati: http://localhost:8000/docs
 - OpenAPI sxema (frontend tiplari uchun): http://localhost:8000/api/v1/openapi.json
-- `SMS_ENABLED=false` bo'lsa SMS yuborilmaydi, tasdiqlash kodi server logida `DEV OTP` qatorida chiqadi.
+- Kirish faqat Telegram orqali (SMS yo'q). Lokal sinov uchun BotFather'dan alohida test bot oling,
+  `.env` ga `TELEGRAM_BOT_TOKEN` va `TELEGRAM_BOT_USERNAME` yozing va botni webhook'siz ishga tushiring:
+  `.venv\Scripts\python -m app.cli telegram-poll` (alohida oynada). Saytda "Telegram orqali kirish" → bot → "Tasdiqlash".
+- Birinchi admin: botga `/start` yozib, raqamni ulashing, so'ng `python -m app.cli set-role +998XXXXXXXXX admin`.
 - Redis bo'lmasa limitlar xotirada saqlanadi, fon vazifalari shu jarayonda bajariladi.
 
 ## Testlar
@@ -38,5 +41,8 @@ Testlar `<baza>_test` nomli alohida bazani avtomatik yaratadi va har safar jadva
 ## Production (VPS)
 
 Loyiha ildizidagi `docker-compose.yml`: postgres, redis, api, worker (ARQ), caddy (HTTPS).
-`.env` da `ENVIRONMENT=production`, kuchli `SECRET_KEY`, `SMS_ENABLED=true` va Eskiz, `STORAGE_BACKEND=s3`
-va S3 sozlamalari bo'lishi shart — aks holda ilova ishga tushmaydi.
+`.env` da `ENVIRONMENT=production`, kuchli `SECRET_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`,
+`TELEGRAM_WEBHOOK_SECRET`, `STORAGE_BACKEND=s3` va S3 sozlamalari bo'lishi shart — aks holda ilova ishga tushmaydi.
+Deploy'dan keyin bir marta: `python -m app.cli telegram-setup` (webhook, bot buyruqlari, Mini App menyu tugmasi).
+BotFather'da: `/setdomain` (sayt domeni) va Mini App uchun `/newapp` yoki menyu tugmasi `telegram-setup` orqali.
+Kunlik eslatma ARQ worker'ida har kuni 09:00 (Toshkent) yuboriladi.

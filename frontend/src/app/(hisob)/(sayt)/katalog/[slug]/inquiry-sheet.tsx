@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { PhoneField } from "@/components/app/phone-field";
@@ -9,13 +11,28 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useMe } from "@/lib/api/hooks";
+import type { Schemas } from "@/lib/api/client";
+import { useMe, useSession } from "@/lib/api/hooks";
+import type { ProfileLayout } from "@/lib/attributes";
+import { formatSom } from "@/lib/format";
+import { SLOTS, type Slot } from "@/lib/slots";
 import { useCreateInquiry } from "@/lib/api/market";
 import { useErrorText } from "@/lib/use-error-text";
 
 const CHANNELS = ["phone", "telegram", "whatsapp"] as const;
+const NONE = "none";
 
-export function InquirySheet({ slug, vendorName }: { slug: string; vendorName: string }) {
+export function InquirySheet({
+  slug,
+  vendorName,
+  services = [],
+  layout = "service",
+}: {
+  slug: string;
+  vendorName: string;
+  services?: Schemas["ServiceOut"][];
+  layout?: ProfileLayout;
+}) {
   const t = useTranslations("vendor");
   const [open, setOpen] = useState(false);
   return (
@@ -31,13 +48,21 @@ export function InquirySheet({ slug, vendorName }: { slug: string; vendorName: s
         </Button>
       }
     >
-      {open && <InquiryForm slug={slug} />}
+      {open && <InquiryForm slug={slug} services={services} layout={layout} />}
     </ResponsiveSheet>
   );
 }
 
-function InquiryForm({ slug }: { slug: string }) {
+function InquiryForm({ slug, services, layout }: { slug: string; services: Schemas["ServiceOut"][]; layout: ProfileLayout }) {
   const t = useTranslations("vendor");
+  const ts = useTranslations("slots");
+  const tu = useTranslations("vendor.unit");
+  const locale = useLocale();
+  const router = useRouter();
+  const session = useSession();
+  const authed = session === "authenticated";
+  const [slot, setSlot] = useState<Slot | typeof NONE>(NONE);
+  const [serviceId, setServiceId] = useState<string>(NONE);
   const errorText = useErrorText();
   const me = useMe();
   const create = useCreateInquiry(slug);
@@ -70,14 +95,20 @@ function InquiryForm({ slug }: { slug: string }) {
           setErrors(next);
           return;
         }
-        create.mutate({
-          name: name.trim(),
-          phone: `+998${phone}`,
-          eventDate: date || null,
-          guestCount: guests ? Number(guests) : null,
-          message: message.trim() || null,
-          contactChannel: channel,
-        });
+        create.mutate(
+          {
+            name: name.trim(),
+            phone: `+998${phone}`,
+            eventDate: date || null,
+            guestCount: guests ? Number(guests) : null,
+            message: message.trim() || null,
+            contactChannel: channel,
+            slot: slot === NONE ? null : slot,
+            serviceId: serviceId === NONE ? null : serviceId,
+          },
+          // Kirgan foydalanuvchi darhol kelishuv sahifasiga o'tadi: javob, taklif va bron shu yerda
+          { onSuccess: (inq) => authed && router.push(`/kelishuv/${inq.id}`) },
+        );
       }}
     >
       <FieldGroup className="gap-4">
@@ -105,6 +136,36 @@ function InquiryForm({ slug }: { slug: string }) {
             <Input id="iq-guests" inputMode="numeric" value={guests} placeholder="200" onChange={(e) => setGuests(e.target.value.replace(/\D/g, "").slice(0, 5))} className="h-12" />
           </Field>
         </div>
+        <fieldset className="space-y-2">
+          <legend className="font-medium">{t("inqSlot")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {([NONE, ...SLOTS] as const).map((s) => (
+              <Button key={s} type="button" size="sm" variant={slot === s ? "default" : "secondary"} aria-pressed={slot === s} onClick={() => setSlot(s)}>
+                {s === NONE ? t("inqAnySlot") : ts(`${s}Long`)}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+        {services.length > 0 && (
+          <Field>
+            <FieldLabel htmlFor="iq-service">{t(`inqService.${layout}`)}</FieldLabel>
+            <Select value={serviceId} onValueChange={setServiceId}>
+              <SelectTrigger id="iq-service" className="h-12! w-full rounded-full bg-card px-4 text-base">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{t("inqNoService")}</SelectItem>
+                {services.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {locale === "ru" ? s.nameRu || s.nameUz : s.nameUz}
+                    {s.price ? ` — ${formatSom(s.price, locale as "uz")} ${tu(s.priceUnit)}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+        {!authed && <p className="rounded-2xl bg-secondary/60 p-3 text-sm">{t("inqLoginHint")}</p>}
         <Field>
           <FieldLabel htmlFor="iq-channel">{t("inqChannel")}</FieldLabel>
           <Select value={channel} onValueChange={(v) => setChannel(v as (typeof CHANNELS)[number])}>

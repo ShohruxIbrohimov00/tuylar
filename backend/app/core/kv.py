@@ -21,12 +21,17 @@ class KeyValueStore(Protocol):
 
     async def delete(self, key: str) -> None: ...
 
+    async def set_value(self, key: str, value: str, ttl_seconds: int) -> None: ...
+
+    async def get_value(self, key: str) -> str | None: ...
+
     async def close(self) -> None: ...
 
 
 class MemoryStore:
     def __init__(self) -> None:
         self._data: dict[str, tuple[int, float]] = {}
+        self._values: dict[str, tuple[str, float]] = {}
 
     def _alive(self, key: str) -> tuple[int, float] | None:
         item = self._data.get(key)
@@ -53,9 +58,21 @@ class MemoryStore:
 
     async def delete(self, key: str) -> None:
         self._data.pop(key, None)
+        self._values.pop(key, None)
+
+    async def set_value(self, key: str, value: str, ttl_seconds: int) -> None:
+        self._values[key] = (value, time.monotonic() + ttl_seconds)
+
+    async def get_value(self, key: str) -> str | None:
+        item = self._values.get(key)
+        if item and item[1] > time.monotonic():
+            return item[0]
+        self._values.pop(key, None)
+        return None
 
     async def close(self) -> None:
         self._data.clear()
+        self._values.clear()
 
 
 class RedisStore:
@@ -75,6 +92,12 @@ class RedisStore:
 
     async def delete(self, key: str) -> None:
         await self._r.delete(key)
+
+    async def set_value(self, key: str, value: str, ttl_seconds: int) -> None:
+        await self._r.set(key, value, ex=ttl_seconds)
+
+    async def get_value(self, key: str) -> str | None:
+        return await self._r.get(key)
 
     async def close(self) -> None:
         await self._r.aclose()

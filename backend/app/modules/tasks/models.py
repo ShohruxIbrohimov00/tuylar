@@ -16,6 +16,10 @@ class TaskTemplate(Base):
     category_uz: Mapped[str] = mapped_column(String(100))
     category_ru: Mapped[str] = mapped_column(String(100))
     weeks_before: Mapped[int] = mapped_column(Integer)
+    # Qaysi mutaxassis bo'limlari bilan bog'liq (vergul bilan slug'lar): bron tasdiqlansa ish o'zi bajariladi
+    vendor_categories: Mapped[str | None] = mapped_column(String(200))
+    # Saytdagi qaysi amal bajarilganda ish o'zi bajariladi (tasks/auto.py: Action)
+    action: Mapped[str | None] = mapped_column(String(30))
     sort: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
@@ -36,6 +40,10 @@ class Task(UUIDPk, Timestamps, Base):
     note: Mapped[str | None] = mapped_column(Text)
     sort: Mapped[int] = mapped_column(Integer, default=0)
     source_template_id: Mapped[int | None] = mapped_column(ForeignKey("task_templates.id", ondelete="SET NULL"))
+    vendor_categories: Mapped[str | None] = mapped_column(String(200))
+    # None — foydalanuvchi qo'shgan ish (qo'lda belgilanadi); aks holda o'zi bajariladi
+    action: Mapped[str | None] = mapped_column(String(30))
+    done_by_booking: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class TimelineEvent(UUIDPk, Base):

@@ -52,3 +52,28 @@ def test_block_media_ids():
     ])
     assert {str(i) for i in media_ids(blocks)} == {
         "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"}
+
+
+def test_seed_districts_are_complete_and_unique():
+    from app.seed import DISTRICTS, REGIONS
+
+    assert {r[0] for r in REGIONS} == set(DISTRICTS)  # har viloyatda tumanlar bor
+    total = 0
+    for region, items in DISTRICTS.items():
+        slugs = [i[0] for i in items]
+        assert len(slugs) == len(set(slugs)), region
+        for _, uz, ru in items:  # rus nomida lotin harfi qolmasin
+            assert uz and ru and not any("a" <= c.lower() <= "z" for c in ru), (region, ru)
+        total += len(items)
+    assert total > 180
+
+
+def test_demo_data_specs_match_seed_categories():
+    from app.demo_data import SPECS, make_art
+    from app.seed import CATEGORIES
+
+    slugs = {c[0] for c in CATEGORIES}
+    assert set(SPECS) <= slugs and "venues" in slugs  # demo bo'limlari seed'dagi bo'limlar bilan mos
+    for slug, spec in SPECS.items():
+        assert spec["n"] > 0 and spec["services"] and len(spec["uz"]) >= 2 and len(spec["ru"]) >= 2, slug
+    assert make_art("Test", "Sinov", ("#02a2fe", "#7c4dff"), 1, size=(320, 213))[:2] == b"\xff\xd8"  # JPEG

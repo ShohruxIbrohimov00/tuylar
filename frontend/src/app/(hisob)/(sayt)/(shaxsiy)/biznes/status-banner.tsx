@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CircleAlert, CircleCheckBig, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
 import { useSubmitVendor } from "@/lib/api/business";
+import { useCategories } from "@/lib/api/market";
+import { pick } from "@/lib/attributes";
 import { useErrorText } from "@/lib/use-error-text";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,8 @@ const TONE = {
 
 export function StatusBanner({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) {
   const t = useTranslations("biz");
+  const locale = useLocale();
+  const category = useCategories().data?.find((c) => c.slug === vendor.category.slug);
   const errorText = useErrorText();
   const submit = useSubmitVendor();
   const canSubmit = vendor.status === "draft" || vendor.status === "rejected";
@@ -39,7 +43,11 @@ export function StatusBanner({ vendor }: { vendor: Schemas["VendorOwnerOut"] }) 
           <p className="font-semibold">{t("missingTitle")}</p>
           <ul className="list-disc pl-6">
             {vendor.missing.map((m) => (
-              <li key={m}>{t(`missing.${m as "description"}`)}</li>
+              <li key={m}>
+                {m.startsWith("attr:")
+                  ? pick(category?.attributes.find((a) => a.key === m.slice(5) && a.scope === "vendor")?.label, locale) || m.slice(5)
+                  : t(`missing.${m as "description"}`)}
+              </li>
             ))}
           </ul>
         </div>

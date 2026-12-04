@@ -1,9 +1,10 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "./client";
 import { ApiError } from "./errors";
 import { useSession } from "./hooks";
+import type { Slot } from "@/lib/slots";
 
 export type VendorFilters = {
   category: string | null;
@@ -15,6 +16,9 @@ export type VendorFilters = {
   featureIds: number[];
   homeVisit: boolean;
   date: string;
+  slot: Slot | "";
+  /** Bo'lim xususiyatlari filtri: `genres:pop`, `seats>=7`, `with_driver:true` */
+  attrs: string[];
   minRating: number | null;
   sort: "rating" | "price_asc" | "price_desc" | "new" | "popular";
   page: number;
@@ -41,7 +45,7 @@ export function useCategories() {
   return useQuery({
     queryKey: marketKeys.categories,
     queryFn: () => unwrap(api.GET("/api/v1/categories")),
-    staleTime: HOUR,
+    staleTime: 5 * 60 * 1000, // admin boʻlim yoki xususiyat qoʻshsa tez yangilansin
   });
 }
 
@@ -78,6 +82,8 @@ export function useVendors(f: VendorFilters) {
               featureIds: f.featureIds,
               homeVisit: f.homeVisit || null,
               date: f.date || null,
+              slot: f.date && f.slot ? f.slot : null,
+              attrs: f.attrs,
               minRating: f.minRating,
               sort: f.sort,
               page: f.page,
@@ -104,6 +110,28 @@ export function useAvailability(slug: string, month: string) {
     queryFn: () =>
       unwrap(api.GET("/api/v1/vendors/{slug}/availability", { params: { path: { slug }, query: { month } } })),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Bir nechta vendor bir vaqtda (solishtirish uchun); kesh `useVendor` bilan umumiy */
+export function useVendorsMany(slugs: string[]) {
+  return useQueries({
+    queries: slugs.map((slug) => ({
+      queryKey: marketKeys.vendor(slug),
+      queryFn: () => unwrap(api.GET("/api/v1/vendors/{slug}", { params: { path: { slug } } })),
+      retry: false,
+    })),
+  });
+}
+
+export function useAvailabilityMany(slugs: string[], month: string) {
+  return useQueries({
+    queries: slugs.map((slug) => ({
+      queryKey: marketKeys.availability(slug, month),
+      queryFn: () =>
+        unwrap(api.GET("/api/v1/vendors/{slug}/availability", { params: { path: { slug }, query: { month } } })),
+      enabled: !!month,
+    })),
   });
 }
 

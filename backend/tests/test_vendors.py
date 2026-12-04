@@ -152,6 +152,30 @@ async def test_vendor_full_flow_and_catalog_filters(client):
     assert av["busy"] == ["2027-09-21"]
     assert (await client.get(f"/api/v1/vendors/{slug}/availability?month=2027-13")).status_code == 422
 
+    # Kun qismlari: 23-kuni faqat kechki band, 24-kuni nahorgi + abet band
+    r = await client.put("/api/v1/me/vendor/busy-dates", headers=auth(h), json={
+        "start": "2027-09-01", "end": "2027-09-30", "dates": ["2027-09-21"],
+        "days": [{"date": "2027-09-23", "slots": ["evening"]},
+                 {"date": "2027-09-24", "slots": ["morning", "afternoon"]}]})
+    assert r.status_code == 200
+    av = (await client.get(f"/api/v1/vendors/{slug}/availability?month=2027-09")).json()
+    assert av["busy"] == ["2027-09-21"]  # faqat butun kun band
+    days = {d["date"]: d["slots"] for d in av["days"]}
+    assert days["2027-09-23"] == ["evening"] and days["2027-09-24"] == ["morning", "afternoon"]
+    assert days["2027-09-21"] == ["morning", "afternoon", "evening"]
+    # Sana bo'yicha: qisman band kun hali bo'sh hisoblanadi, butun band — yo'q
+    assert vendor_id in ids(await client.get(base + "&date=2027-09-23"))
+    assert vendor_id not in ids(await client.get(base + "&date=2027-09-23&slot=evening"))
+    assert vendor_id in ids(await client.get(base + "&date=2027-09-23&slot=morning"))
+    assert vendor_id in ids(await client.get(base + "&date=2027-09-24&slot=evening"))
+    assert vendor_id not in ids(await client.get(base + "&date=2027-09-21&slot=morning"))
+    assert vendor_id not in ids(await client.get(base + "&date=2027-09-21"))
+    assert (await client.get(base + "&date=2027-09-23&slot=bad")).status_code == 422
+    # Kabinet ham kun qismlarini qaytaradi
+    mine = (await client.get("/api/v1/me/vendor", headers=auth(h))).json()
+    assert mine["busyDates"] == ["2027-09-21"]
+    assert {d["date"] for d in mine["busyDays"]} >= {"2027-09-21", "2027-09-23", "2027-09-24"}
+
     # Ko'rishlar hisoblanadi
     async with SessionLocal() as db:
         views = await db.scalar(select(Vendor.view_count).where(Vendor.id == vendor_id))

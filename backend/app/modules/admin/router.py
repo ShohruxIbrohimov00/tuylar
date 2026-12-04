@@ -1,10 +1,11 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.core.schemas import Page, PageParams
 from app.modules.admin import schemas as A
 from app.modules.admin import service
+from app.modules.reference.schemas import CategoryAttributeOut
 from app.modules.users.models import UserRole
 from app.modules.vendors import service as vendors_service
 from app.modules.vendors.models import ReviewStatus, VendorStatus
@@ -99,3 +100,52 @@ async def audit_logs(db: DbSession, page: PageParams = Depends(), action: str | 
                      entity_type: str | None = Query(None, alias="entityType", max_length=50)):
     items, total = await service.audit_logs(db, action, entity_type, page.offset, page.page_size)
     return _page(items, total, page)
+
+
+@router.get("/categories", response_model=list[A.AdminCategory], dependencies=[require_permission("catalog:manage")])
+async def list_categories(db: DbSession):
+    return await service.list_categories(db)
+
+
+@router.post("/categories", response_model=A.AdminCategory, status_code=201)
+async def create_category(body: A.AdminCategoryIn, request: Request, db: DbSession,
+                          actor=require_permission("catalog:manage")):
+    return await service.create_category(db, actor, body, client_ip(request))
+
+
+@router.patch("/categories/{category_id}", response_model=A.AdminCategory)
+async def update_category(category_id: int, body: A.AdminCategoryUpdate, request: Request, db: DbSession,
+                          actor=require_permission("catalog:manage")):
+    return await service.update_category(db, actor, category_id, body, client_ip(request))
+
+
+@router.delete("/categories/{category_id}", status_code=204)
+async def delete_category(category_id: int, request: Request, db: DbSession,
+                          actor=require_permission("catalog:manage")):
+    await service.delete_category(db, actor, category_id, client_ip(request))
+    return Response(status_code=204)
+
+
+@router.get("/categories/{category_id}/attributes", response_model=list[CategoryAttributeOut],
+            dependencies=[require_permission("catalog:manage")])
+async def list_attributes(category_id: int, db: DbSession):
+    return await service.list_attributes(db, category_id)
+
+
+@router.post("/categories/{category_id}/attributes", response_model=CategoryAttributeOut, status_code=201)
+async def create_attribute(category_id: int, body: A.AdminAttributeIn, request: Request, db: DbSession,
+                           actor=require_permission("catalog:manage")):
+    return await service.create_attribute(db, actor, category_id, body, client_ip(request))
+
+
+@router.patch("/category-attributes/{attribute_id}", response_model=CategoryAttributeOut)
+async def update_attribute(attribute_id: int, body: A.AdminAttributeUpdate, request: Request, db: DbSession,
+                           actor=require_permission("catalog:manage")):
+    return await service.update_attribute(db, actor, attribute_id, body, client_ip(request))
+
+
+@router.delete("/category-attributes/{attribute_id}", status_code=204)
+async def delete_attribute(attribute_id: int, request: Request, db: DbSession,
+                           actor=require_permission("catalog:manage")):
+    await service.delete_attribute(db, actor, attribute_id, client_ip(request))
+    return Response(status_code=204)

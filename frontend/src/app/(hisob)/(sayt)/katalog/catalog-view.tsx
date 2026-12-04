@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { Search, Store } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Scale, Search, Sparkles, Store, X } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel } from "@/components/app/panel";
@@ -14,6 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATALOG_PAGE_SIZE, useCategories, useVendors, type VendorFilters } from "@/lib/api/market";
+import { useCompare } from "@/lib/compare";
+import type { Schemas } from "@/lib/api/client";
+import { useWeddings } from "@/lib/api/weddings";
+import type { Locale } from "@/i18n/config";
+import { formatDateLong } from "@/lib/format";
 import { useErrorText } from "@/lib/use-error-text";
 import { FiltersSheet } from "./filters-sheet";
 
@@ -35,6 +40,15 @@ export function CatalogView() {
   const params = useSearchParams();
   const errorText = useErrorText();
   const categories = useCategories();
+  const weddings = useWeddings();
+  const compare = useCompare();
+  // "Toʻyim boʻyicha": havoladagi toʻy (ishlar sahifasidan) yoki eng yaqin toʻy
+  const weddingParam = params.get("wedding");
+  const myWedding =
+    (weddings.data ?? []).find((w) => w.id === weddingParam) ??
+    [...(weddings.data ?? [])].sort((a, b) => (a.eventDate ?? "9999").localeCompare(b.eventDate ?? "9999"))[0] ??
+    null;
+  const [fitApplied, setFitApplied] = useState(false);
 
   const [filters, setFilters] = useState<VendorFilters>({
     category: params.get("category"),
@@ -46,6 +60,8 @@ export function CatalogView() {
     featureIds: [],
     homeVisit: false,
     date: "",
+    slot: "",
+    attrs: [],
     minRating: null,
     sort: "rating",
     page: 1,
@@ -62,7 +78,7 @@ export function CatalogView() {
 
   function pickCategory(slug: string | null) {
     // Toʻyxona boʻlmagan kategoriyada sigʻim va joy turi ma'nosiz
-    patch({ category: slug, capacity: null, venueTypeId: null, featureIds: [] });
+    patch({ category: slug, capacity: null, venueTypeId: null, featureIds: [], attrs: [] });
     router.replace(slug ? `/katalog?category=${slug}` : "/katalog", { scroll: false });
   }
 
@@ -88,7 +104,7 @@ export function CatalogView() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <FiltersSheet filters={filters} isVenue={isVenue} onApply={(d) => patch(d)} />
+          <FiltersSheet filters={filters} isVenue={isVenue} category={selected} onApply={(d) => patch(d)} />
           <Select value={filters.sort} onValueChange={(v) => patch({ sort: v as VendorFilters["sort"] })}>
             <SelectTrigger aria-label={t("sortLabel")} className="h-12! w-52 rounded-full bg-card px-4 text-base">
               <SelectValue />
@@ -121,6 +137,23 @@ export function CatalogView() {
           </Button>
         ))}
       </div>
+
+      {myWedding && (
+        <WeddingFit
+          wedding={myWedding}
+          isVenue={isVenue}
+          active={fitApplied}
+          auto={!!weddingParam}
+          onApply={(p) => {
+            setFitApplied(true);
+            patch(p);
+          }}
+          onReset={() => {
+            setFitApplied(false);
+            patch({ regionId: null, date: "", capacity: null });
+          }}
+        />
+      )}
 
       {vendors.isError && !vendors.data ? (
         <ErrorScreen message={errorText(vendors.error)} onRetry={() => vendors.refetch()} />
@@ -171,6 +204,82 @@ export function CatalogView() {
           </Button>
         </div>
       </Panel>
+      {compare.slugs.length > 0 && (
+        <div className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-full bg-card px-5 py-3 shadow-soft ring-1 ring-border md:bottom-6">
+          <span className="flex items-center gap-2 font-semibold">
+            <Scale aria-hidden className="size-5 text-primary-ink" />
+            {t("compareCount", { count: compare.slugs.length })}
+          </span>
+          <span className="flex items-center gap-2">
+            <Button size="icon" variant="ghost" aria-label={t("compareClear")} onClick={compare.clear}>
+              <X aria-hidden />
+            </Button>
+            <Button asChild size="sm" disabled={compare.slugs.length < 2}>
+              <Link href="/solishtirish" aria-disabled={compare.slugs.length < 2}>
+                {t("compareOpen")}
+              </Link>
+            </Button>
+          </span>
+        </div>
+      )}
     </>
+  );
+}
+
+/** Toʻy shartlarini (sana, viloyat, mehmon soni) filtrga bir bosishda qoʻyadi; ishlar sahifasidan kelinsa — darhol */
+function WeddingFit({
+  wedding,
+  isVenue,
+  active,
+  auto,
+  onApply,
+  onReset,
+}: {
+  wedding: Schemas["WeddingOut"];
+  isVenue: boolean;
+  active: boolean;
+  auto: boolean;
+  onApply: (p: Partial<VendorFilters>) => void;
+  onReset: () => void;
+}) {
+  const t = useTranslations("catalog.fit");
+  const locale = useLocale();
+  const filters: Partial<VendorFilters> = {
+    regionId: wedding.regionId ?? null,
+    date: wedding.eventDate ?? "",
+    capacity: isVenue ? (wedding.guestEstimate ?? null) : null,
+  };
+  const parts = [
+    wedding.eventDate && formatDateLong(wedding.eventDate, locale as Locale),
+    isVenue && wedding.guestEstimate && t("guests", { count: wedding.guestEstimate }),
+  ].filter(Boolean);
+  const usable = !!(wedding.regionId || wedding.eventDate || (isVenue && wedding.guestEstimate));
+  const applied = useRef(false);
+
+  useEffect(() => {
+    if (auto && usable && !applied.current) {
+      applied.current = true;
+      onApply(filters);
+    }
+  });
+
+  if (!usable) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-primary-soft p-3">
+      <Sparkles aria-hidden className="size-5 shrink-0 text-primary-ink" />
+      <p className="min-w-0 flex-1 text-sm">
+        <b>{t(active ? "on" : "title")}</b>
+        {parts.length > 0 && <span className="text-muted-foreground"> · {parts.join(" · ")}</span>}
+      </p>
+      {active ? (
+        <Button size="sm" variant="ghost" onClick={onReset}>
+          {t("reset")}
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => onApply(filters)}>
+          {t("apply")}
+        </Button>
+      )}
+    </div>
   );
 }

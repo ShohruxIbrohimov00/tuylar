@@ -3,7 +3,12 @@ import uuid
 from fastapi import APIRouter, Response
 
 from app.modules.wedding_vendors import service
-from app.modules.wedding_vendors.schemas import WeddingVendorIn, WeddingVendorOut, WeddingVendorUpdate
+from app.modules.wedding_vendors.schemas import (
+    WeddingVendorBudgetIn,
+    WeddingVendorIn,
+    WeddingVendorOut,
+    WeddingVendorUpdate,
+)
 from app.modules.weddings.access import EditAccess, ViewAccess
 from app.shared.deps import DbSession
 
@@ -24,6 +29,12 @@ async def add_vendor(body: WeddingVendorIn, access: EditAccess, db: DbSession):
 @router.patch("/{item_id}", response_model=WeddingVendorOut)
 async def update_vendor(item_id: uuid.UUID, body: WeddingVendorUpdate, access: EditAccess, db: DbSession):
     return await service.update(db, access.wedding.id, item_id, body)
+
+
+@router.put("/{item_id}/budget", response_model=WeddingVendorOut)
+async def set_vendor_budget(item_id: uuid.UUID, body: WeddingVendorBudgetIn, access: EditAccess, db: DbSession):
+    """Narxni to'y budjetiga xarajat sifatida qo'shadi/yangilaydi (to'lovlar budjet sahifasida)."""
+    return await service.set_budget(db, access.wedding.id, item_id, body)
 
 
 @router.delete("/{item_id}", status_code=204)

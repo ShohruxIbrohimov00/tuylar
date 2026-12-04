@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useDaysText } from "@/components/wedding/days-text";
 import { ApiError } from "@/lib/api/errors";
 import { useMe } from "@/lib/api/hooks";
+import { useDealsUnread } from "@/lib/api/deals";
 import { useUnreadCount } from "@/lib/api/team";
 import { coupleName, useDashboard } from "@/lib/api/weddings";
 import { saveLastWedding } from "@/lib/last-wedding";
@@ -26,7 +27,12 @@ export function WeddingShell({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const dashboard = useDashboard(weddingId);
   const unread = useUnreadCount();
-  const nav = useNavItems(base, READY, true);
+  const deals = useDealsUnread();
+  const nav = useNavItems(base, READY, {
+    authed: true,
+    role: me.data?.role,
+    dealsUnread: (deals.data?.client ?? 0) + (deals.data?.vendor ?? 0),
+  });
   const daysText = useDaysText();
   const errorText = useErrorText();
 
@@ -61,7 +67,7 @@ export function WeddingShell({ children }: { children: React.ReactNode }) {
       nav={nav}
       title={coupleName(wedding)}
       subtitle={daysText(daysLeft)}
-      user={me.data?.name ?? ""}
+      user={me.data?.name || me.data?.phone || ""}
       role={t(`roles.${wedding.myRole}`)}
       accountHref="/profil"
       notifications={{ href: `${base}/xabarlar`, unread: unread.data?.count ?? 0 }}

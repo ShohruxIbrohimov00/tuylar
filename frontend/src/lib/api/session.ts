@@ -8,6 +8,7 @@
  */
 import { API_ORIGIN, requestLanguage } from "./config";
 import { safeFetch, toApiError } from "./errors";
+import { getInitData } from "../telegram";
 
 export type SessionStatus = "unknown" | "authenticated" | "anonymous" | "error";
 
@@ -74,6 +75,17 @@ export function refreshSession(): Promise<boolean> {
         return true;
       }
       if (response.status === 401 || response.status === 403) {
+        // Telegram Mini App ichida: Telegram imzolagan ma'lumot bilan o'zi kiradi (kod/parol yo'q)
+        const initData = getInitData();
+        if (initData) {
+          const login = await authRequest("telegram/webapp", { initData });
+          const loginBody = await login.json().catch(() => null);
+          if (login.ok) {
+            update((loginBody as { accessToken: string }).accessToken, "authenticated", true);
+            return true;
+          }
+          if (login.status >= 500) throw toApiError(login.status, loginBody);
+        }
         update(null, "anonymous", status === "authenticated");
         return false;
       }
@@ -97,15 +109,33 @@ export function restoreSession(): void {
   }
 }
 
-/** SMS kodni tasdiqlab kirish. Backend refresh cookie oʻrnatadi, shuning uchun qulf ichida. */
-export function signIn<T extends { accessToken: string }>(phone: string, code: string): Promise<T> {
+export type TelegramLoginRequest = { requestId: string; pollSecret: string; botUrl: string; expiresIn: number };
+export type TelegramPollStatus = "pending" | "confirmed" | "rejected" | "expired";
+
+/** Brauzerdan kirish: bot havolasi olinadi, foydalanuvchi botda tasdiqlaydi. */
+export async function startTelegramLogin(): Promise<TelegramLoginRequest> {
+  const response = await authRequest("telegram/start");
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw toApiError(response.status, body);
+  return body as TelegramLoginRequest;
+}
+
+/**
+ * Botda tasdiqlandimi — tekshirish. Tasdiqlangan bo'lsa backend refresh cookie o'rnatadi (shuning uchun qulf ichida)
+ * va sessiya ochiladi.
+ */
+export function pollTelegramLogin<T extends { accessToken: string }>(
+  request: Pick<TelegramLoginRequest, "requestId" | "pollSecret">,
+): Promise<{ status: TelegramPollStatus; login: T | null }> {
   return withAuthLock(async () => {
-    const response = await authRequest("otp/verify", { phone, code });
+    const response = await authRequest("telegram/poll", request);
     const body = await response.json().catch(() => null);
     if (!response.ok) throw toApiError(response.status, body);
-    const result = body as T;
-    update(result.accessToken, "authenticated", true);
-    channel?.postMessage("signed-in");
+    const result = body as { status: TelegramPollStatus; login: T | null };
+    if (result.status === "confirmed" && result.login) {
+      update(result.login.accessToken, "authenticated", true);
+      channel?.postMessage("signed-in");
+    }
     return result;
   });
 }

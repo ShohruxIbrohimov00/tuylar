@@ -24,6 +24,21 @@ class TaskUpdate(CamelModel):
     sort: int | None = None
 
 
+class TaskProgress(CamelModel):
+    """Mutaxassisga bog'liq ish holati: none → considering → inquiry → offer → booked."""
+
+    stage: str
+    vendor_name: str | None = None
+    count: int = 0  # shu bosqichdagi mutaxassislar soni
+
+
+class TaskGoal(CamelModel):
+    """Raqamli maqsad: masalan 120/300 mehmon kiritilgan."""
+
+    current: int
+    target: int
+
+
 class TaskOut(CamelModel):
     id: uuid.UUID
     title: str
@@ -35,6 +50,15 @@ class TaskOut(CamelModel):
     note: str | None
     sort: int
     is_overdue: bool = False
+    vendor_categories: list[str] = []
+    done_by_booking: bool = False
+    progress: TaskProgress | None = None
+    action: str | None = None
+    # true — saytdagi amal bilan o'zi bajariladi (qo'lda belgilanmaydi)
+    auto: bool = False
+    # Ishni bajarish uchun ilovadagi sahifa
+    action_path: str | None = None
+    goal: TaskGoal | None = None
 
 
 class TimelineIn(CamelModel):

@@ -45,16 +45,17 @@ os.environ.update({
     "TASKS_MODE": "inline",
     "STORAGE_BACKEND": "local",
     "STORAGE_LOCAL_DIR": tempfile.mkdtemp(prefix="tuylar-test-"),
-    "SMS_ENABLED": "false",
-    "ESKIZ_EMAIL": "",
-    "ESKIZ_PASSWORD": "",
+    "TELEGRAM_BOT_TOKEN": "123456:TEST-token",
+    "TELEGRAM_BOT_USERNAME": "tuylar_test_bot",
+    "TELEGRAM_WEBHOOK_SECRET": "",
+    "TELEGRAM_DRY_RUN": "true",
     "API_PUBLIC_URL": "http://test",
 })
 
 import httpx  # noqa: E402
 
 from app.core.db import engine  # noqa: E402
-from app.integrations import sms  # noqa: E402
+from app.integrations import telegram  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
 from app.seed import seed  # noqa: E402
@@ -106,21 +107,60 @@ def random_phone() -> str:
     return "+99890" + "".join(random.choices("0123456789", k=7))
 
 
-def last_code(phone: str) -> str:
-    for p, text in reversed(sms.sent_messages):
-        if p == phone:
-            return next(w for w in text.replace(".", " ").split() if w.isdigit() and len(w) == 6)
-    raise AssertionError("SMS topilmadi")
+def random_tg_id() -> int:
+    return random.randint(10_000_000, 9_000_000_000)
+
+
+def init_data(tg_id: int, **user) -> str:
+    import json
+    import time
+
+    data = {"id": tg_id, "first_name": user.pop("first_name", "Test"), "language_code": "uz", **user}
+    return telegram.sign_init_data({"auth_date": str(int(time.time())), "query_id": "AAH",
+                                    "user": json.dumps(data, separators=(",", ":"))})
+
+
+async def send_update(client: httpx.AsyncClient, update: dict) -> None:
+    from app.modules.notifications.service import drain
+
+    r = await client.post("/api/v1/telegram/webhook", json={"update_id": random.randint(1, 10**9), **update})
+    assert r.status_code == 200, r.text
+    await drain()
+
+
+def tg_message(tg_id: int, text: str | None = None, **extra) -> dict:
+    msg = {"message_id": random.randint(1, 10**6), "date": 0, "chat": {"id": tg_id, "type": "private"},
+           "from": {"id": tg_id, "is_bot": False, "first_name": "Test", "language_code": "uz"}, **extra}
+    if text is not None:
+        msg["text"] = text
+    return {"message": msg}
+
+
+def tg_callback(tg_id: int, data: str, message_id: int = 1) -> dict:
+    return {"callback_query": {"id": str(random.randint(1, 10**9)), "data": data,
+                               "from": {"id": tg_id, "is_bot": False, "first_name": "Test"},
+                               "message": {"message_id": message_id, "chat": {"id": tg_id, "type": "private"},
+                                           "text": "..."}}}
+
+
+async def share_phone(client: httpx.AsyncClient, tg_id: int, phone: str) -> None:
+    await send_update(client, tg_message(tg_id, contact={"phone_number": phone.lstrip("+"), "user_id": tg_id,
+                                                          "first_name": "Test"}))
+
+
+def sent_to(tg_id: int, method: str = "sendMessage") -> list[dict]:
+    return [p for m, p in telegram.sent if m == method and p.get("chat_id") == tg_id]
 
 
 async def login(client: httpx.AsyncClient, phone: str | None = None) -> dict:
+    """Mini App orqali kirish + Telegram'da raqam ulashish (haqiqiy oqim kabi)."""
     phone = phone or random_phone()
-    r = await client.post("/api/v1/auth/otp/send", json={"phone": phone})
+    tg_id = random_tg_id()
+    r = await client.post("/api/v1/auth/telegram/webapp", json={"initData": init_data(tg_id)})
     assert r.status_code == 200, r.text
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": last_code(phone)})
-    assert r.status_code == 200, r.text
+    await share_phone(client, tg_id, phone)
     return {"Authorization": f"Bearer {r.json()['accessToken']}", "_phone": phone,
-            "_user_id": r.json()["user"]["id"]}
+            "_user_id": r.json()["user"]["id"], "_tg": tg_id}
 
 
 def auth(h: dict) -> dict:

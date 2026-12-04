@@ -1,12 +1,17 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/app/page-header";
 import { ErrorScreen, LoadingScreen } from "@/components/app/status-screen";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOwnVendor, useVendorStats } from "@/lib/api/business";
+import { useCategories } from "@/lib/api/market";
+import { defsFor, type ProfileLayout } from "@/lib/attributes";
 import { useErrorText } from "@/lib/use-error-text";
+import { AttributesTab } from "./attributes-tab";
 import { BusyTab } from "./busy-tab";
+import { DeliveryTab } from "./delivery-tab";
 import { InquiriesTab } from "./inquiries-tab";
 import { Onboarding } from "./onboarding";
 import { PhotosTab } from "./photos-tab";
@@ -21,13 +26,20 @@ export function BusinessView() {
   const errorText = useErrorText();
   const vendor = useOwnVendor();
   const stats = useVendorStats();
+  const categories = useCategories();
+  const params = useSearchParams();
 
   if (vendor.isError) return <ErrorScreen message={errorText(vendor.error)} onRetry={() => vendor.refetch()} />;
   if (vendor.data === undefined) return <LoadingScreen />;
   if (vendor.data === null) return <Onboarding />;
 
   const v = vendor.data;
+  const category = categories.data?.find((c) => c.slug === v.category.slug);
+  const layout: ProfileLayout = category?.profileLayout ?? "service";
+  const vendorDefs = defsFor(category, "vendor");
+  const servicesLabel = { product: "tabs.products", fleet: "tabs.fleet", performer: "tabs.programs" }[layout as string] ?? "tabs.services";
   const isVenue = v.category.kind === "venue";
+  const isProduct = v.category.kind === "product";
   const s = stats.data;
   const cards = [
     { label: t("stats.views"), value: String(s?.viewCount ?? v.viewCount) },
@@ -48,11 +60,13 @@ export function BusinessView() {
           </div>
         ))}
       </dl>
-      <Tabs defaultValue="profile">
+      <Tabs defaultValue={params.get("tab") ?? "profile"}>
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="profile">{t("tabs.profile")}</TabsTrigger>
           {isVenue && <TabsTrigger value="venue">{t("tabs.venue")}</TabsTrigger>}
-          <TabsTrigger value="services">{t("tabs.services")}</TabsTrigger>
+          {vendorDefs.length > 0 && <TabsTrigger value="attrs">{t(`at.title.${layout}`)}</TabsTrigger>}
+          <TabsTrigger value="services">{t(servicesLabel as "tabs.services")}</TabsTrigger>
+          {isProduct && <TabsTrigger value="delivery">{t("tabs.delivery")}</TabsTrigger>}
           <TabsTrigger value="photos">{t("tabs.photos")}</TabsTrigger>
           <TabsTrigger value="busy">{t("tabs.busy")}</TabsTrigger>
           <TabsTrigger value="inquiries">{t("tabs.inquiries")}</TabsTrigger>
@@ -66,9 +80,19 @@ export function BusinessView() {
             <VenueTab vendor={v} />
           </TabsContent>
         )}
+        {vendorDefs.length > 0 && (
+          <TabsContent value="attrs">
+            <AttributesTab key={v.id} vendor={v} defs={vendorDefs} layout={layout} />
+          </TabsContent>
+        )}
         <TabsContent value="services">
           <ServicesTab vendor={v} />
         </TabsContent>
+        {isProduct && (
+          <TabsContent value="delivery">
+            <DeliveryTab key={v.id} vendor={v} />
+          </TabsContent>
+        )}
         <TabsContent value="photos">
           <PhotosTab vendor={v} />
         </TabsContent>

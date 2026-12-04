@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { LogOut, Send } from "lucide-react";
 import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { Panel } from "@/components/app/panel";
 import { Logo } from "@/components/brand/logo";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Schemas } from "@/lib/api/client";
+import { api, unwrap, type Schemas } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useMe, useRegions, useUpdateMe } from "@/lib/api/hooks";
 import { signOut } from "@/lib/api/session";
@@ -27,7 +29,7 @@ export function ProfileView() {
   const t = useTranslations("nav");
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6">
+    <div className="flex w-full max-w-2xl flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <Link href="/kabinet">
           <Logo />
@@ -37,7 +39,7 @@ export function ProfileView() {
         </Button>
       </div>
       {me.data && <ProfileForm user={me.data} />}
-    </main>
+    </div>
   );
 }
 
@@ -72,6 +74,7 @@ function ProfileForm({ user }: { user: Schemas["UserOut"] }) {
     <>
       <div className="flex items-center gap-4">
         <Avatar className="size-16">
+          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
           <AvatarFallback className="bg-primary-soft text-2xl font-bold text-primary-ink">
             {(user.name ?? "?").slice(0, 1)}
           </AvatarFallback>
@@ -116,7 +119,7 @@ function ProfileForm({ user }: { user: Schemas["UserOut"] }) {
               <FieldLabel htmlFor="phone" className="text-base">
                 {t("phone")}
               </FieldLabel>
-              <Input id="phone" readOnly value={`+998 ${formatPhoneLocal(user.phone.slice(4))}`} className="bg-secondary" />
+              <Input id="phone" readOnly value={formatUserPhone(user.phone)} className="bg-secondary" />
               <FieldDescription>{t("phoneHint")}</FieldDescription>
             </Field>
             <Field data-invalid={emailError || undefined}>
@@ -163,6 +166,8 @@ function ProfileForm({ user }: { user: Schemas["UserOut"] }) {
         </form>
       </Panel>
 
+      <TelegramPanel user={user} />
+
       <Panel className="space-y-3 p-5">
         <p className="font-semibold">
           <LanguageLabel />
@@ -187,4 +192,52 @@ function ProfileForm({ user }: { user: Schemas["UserOut"] }) {
 function LanguageLabel() {
   const t = useTranslations("language");
   return t("label");
+}
+
+function formatUserPhone(phone: string | null): string {
+  if (!phone) return "—";
+  return phone.startsWith("+998") ? `+998 ${formatPhoneLocal(phone.slice(4))}` : phone;
+}
+
+/** Telegram: xabarnomalarni yoqish/oʻchirish va botni ochish */
+function TelegramPanel({ user }: { user: Schemas["UserOut"] }) {
+  const t = useTranslations("profile");
+  const errorText = useErrorText();
+  const update = useUpdateMe();
+  const config = useQuery({
+    queryKey: ["telegram-config"],
+    queryFn: () => unwrap(api.GET("/api/v1/auth/telegram/config")),
+    staleTime: Infinity,
+  });
+  return (
+    <Panel className="space-y-4 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-semibold">
+          {t("telegram")}
+          {user.telegramUsername && <span className="ml-2 font-normal text-muted-foreground">@{user.telegramUsername}</span>}
+        </p>
+        {config.data?.botUrl && (
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <a href={config.data.botUrl} target="_blank" rel="noopener noreferrer">
+              <Send aria-hidden />
+              {t("openBot")}
+            </a>
+          </Button>
+        )}
+      </div>
+      <label className="flex cursor-pointer items-start gap-3">
+        <Checkbox
+          className="mt-1 size-5"
+          checked={user.telegramNotify ?? true}
+          disabled={update.isPending}
+          onCheckedChange={(v) => update.mutate({ telegramNotify: v === true })}
+        />
+        <span>
+          <span className="block font-medium">{t("telegramNotify")}</span>
+          <span className="block text-sm text-muted-foreground">{t("telegramNotifyHint")}</span>
+        </span>
+      </label>
+      {update.isError && <FieldError className="text-base">{errorText(update.error)}</FieldError>}
+    </Panel>
+  );
 }

@@ -7,6 +7,7 @@ from app.core import ratelimit
 from app.core.schemas import Page, PageParams
 from app.modules.vendors import schemas as S
 from app.modules.vendors import service
+from app.modules.vendors.models import BusySlot
 from app.shared.deps import CurrentUser, DbSession, client_ip
 
 me_router = APIRouter(prefix="/me/vendor", tags=["Vendor cabinet"])
@@ -38,6 +39,12 @@ async def update_vendor(body: S.VendorUpdate, user: CurrentUser, db: DbSession):
 async def submit_vendor(request: Request, user: CurrentUser, db: DbSession):
     """Profilni moderatsiyaga yuboradi. To'ldirilmagan majburiy maydonlar bo'lsa 422 `VENDOR_INCOMPLETE`."""
     return await service.owner_out(db, await service.submit(db, user, client_ip(request)))
+
+
+@me_router.put("/attributes", response_model=S.VendorOwnerOut)
+async def set_attributes(body: S.AttributesIn, user: CurrentUser, db: DbSession):
+    """Bo'limga xos xususiyatlar (janr, tillar, avtopark...). Ta'riflar: `GET /categories` → `attributes`."""
+    return await service.owner_out(db, await service.set_attributes(db, user, body.values))
 
 
 @me_router.put("/features", response_model=S.VendorOwnerOut)
@@ -96,6 +103,12 @@ async def delete_portfolio(item_id: uuid.UUID, user: CurrentUser, db: DbSession)
     return Response(status_code=204)
 
 
+@me_router.put("/delivery-zones", response_model=S.VendorOwnerOut)
+async def set_delivery_zones(body: S.DeliveryZonesIn, user: CurrentUser, db: DbSession):
+    vendor = await service.set_delivery_zones(db, user, body)
+    return await service.owner_out(db, vendor)
+
+
 @me_router.put("/busy-dates", response_model=list[date])
 async def set_busy_dates(body: S.BusyDatesIn, user: CurrentUser, db: DbSession):
     """Berilgan oraliqdagi band kunlarni to'liq almashtiradi."""
@@ -115,20 +128,26 @@ async def list_vendors(
     feature_ids: list[int] = Query([], alias="featureIds", max_length=10),
     home_visit: bool | None = Query(None, alias="homeVisit"),
     on_date: date | None = Query(None, alias="date", description="Shu sanada band bo'lmaganlar"),
+    slot: BusySlot | None = Query(None, description="Kun qismi (date bilan): morning/afternoon/evening"),
+    attrs: list[str] = Query([], max_length=10,
+                             description="Xususiyat filtri: `key:value` yoki `key>=n` / `key<=n`"),
     q: str | None = Query(None, max_length=100),
     min_rating: float | None = Query(None, alias="minRating", ge=0, le=5),
     sort: S.SortKey = "rating",
 ):
     f = service.Filters(category=category, region_id=region_id, district_id=district_id, price_max=price_max,
                         capacity=capacity, venue_type_id=venue_type_id, feature_ids=feature_ids,
-                        home_visit=home_visit, on_date=on_date, q=q, min_rating=min_rating, sort=sort)
+                        home_visit=home_visit, on_date=on_date, slot=slot, attrs=attrs, q=q,
+                        min_rating=min_rating, sort=sort)
     vendors, total = await service.search(db, f, page.offset, page.page_size)
     return Page(items=await service.cards(db, vendors), total=total, page=page.page, page_size=page.page_size)
 
 
 @public_router.get("/{slug}", response_model=S.VendorDetail)
-async def get_vendor_public(slug: str, request: Request, db: DbSession):
-    vendor = await service.get_public(db, slug, client_ip(request))
+async def get_vendor_public(slug: str, request: Request, db: DbSession,
+                            count_view: bool = Query(True, alias="countView",
+                                                     description="false — ko'rish sanalmasin (SSR metadata)")):
+    vendor = await service.get_public(db, slug, client_ip(request), count_view=count_view)
     return await service.detail_out(db, vendor)
 
 

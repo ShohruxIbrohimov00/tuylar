@@ -63,3 +63,19 @@ export function useAddCatalogVendor() {
     onSuccess: (_d, { weddingId }) => queryClient.invalidateQueries({ queryKey: weddingVendorKeys.list(weddingId) }),
   });
 }
+
+/** Mutaxassis narxini toʻy budjetiga xarajat sifatida qoʻshadi/yangilaydi */
+export function useSetVendorBudget(weddingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Schemas["WeddingVendorBudgetIn"] }) =>
+      unwrap(
+        api.PUT("/api/v1/weddings/{wedding_id}/vendors/{item_id}/budget", {
+          params: { path: { wedding_id: weddingId, item_id: id } },
+          body,
+        }),
+      ),
+    // Budjet xulosasi, xarajatlar roʻyxati va bosh sahifa ham yangilansin
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["wedding", weddingId] }),
+  });
+}

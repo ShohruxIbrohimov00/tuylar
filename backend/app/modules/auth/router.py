@@ -2,8 +2,17 @@ from fastapi import APIRouter, Request, Response
 
 from app.core.config import settings
 from app.core.schemas import Message
+from app.integrations import telegram
 from app.modules.auth import service
-from app.modules.auth.schemas import LoginOut, OtpSendIn, OtpSendOut, OtpVerifyIn, TokenOut
+from app.modules.auth.schemas import (
+    LoginOut,
+    LoginPollIn,
+    LoginPollOut,
+    LoginRequestOut,
+    TelegramConfigOut,
+    TelegramWebAppIn,
+    TokenOut,
+)
 from app.modules.users.service import user_out
 from app.shared.deps import DbSession, client_ip
 
@@ -24,19 +33,43 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
     )
 
 
-@router.post("/otp/send", response_model=OtpSendOut)
-async def send_otp(body: OtpSendIn, request: Request, db: DbSession):
-    expires_in, resend_in = await service.send_otp(db, body.phone, client_ip(request))
-    return OtpSendOut(expires_in=expires_in, resend_in=resend_in)
-
-
-@router.post("/otp/verify", response_model=LoginOut)
-async def verify_otp(body: OtpVerifyIn, request: Request, response: Response, db: DbSession):
-    user, is_new = await service.verify_otp(db, body.phone, body.code)
+async def _login(db, user, is_new: bool, request: Request, response: Response) -> LoginOut:
     refresh = await service.issue_refresh_token(db, user, request.headers.get("user-agent"))
     access, ttl = service.issue_access_token(user)
     _set_refresh_cookie(response, refresh)
     return LoginOut(access_token=access, expires_in=ttl, user=await user_out(db, user), is_new_user=is_new)
+
+
+@router.get("/telegram/config", response_model=TelegramConfigOut)
+async def telegram_config():
+    """Bot nomi va havolasi (telefon ulashish va "botni ochish" tugmalari uchun)."""
+    return TelegramConfigOut(bot_username=settings.TELEGRAM_BOT_USERNAME or None, bot_url=telegram.bot_url())
+
+
+@router.post("/telegram/webapp", response_model=LoginOut)
+async def telegram_webapp(body: TelegramWebAppIn, request: Request, response: Response, db: DbSession):
+    """Telegram Mini App ichidan kirish: `Telegram.WebApp.initData` yuboriladi (imzo bot tokeni bilan tekshiriladi)."""
+    user, is_new = await service.login_webapp(db, body.init_data, client_ip(request))
+    return await _login(db, user, is_new, request, response)
+
+
+@router.post("/telegram/start", response_model=LoginRequestOut)
+async def telegram_start(request: Request, db: DbSession):
+    """Brauzerdan kirish: bot havolasi beriladi. Foydalanuvchi botda "Tasdiqlash"ni bosadi,
+    sayt esa `pollSecret` bilan `/auth/telegram/poll` ni so'rab turadi."""
+    req, start_token, poll_secret = await service.create_login_request(
+        db, client_ip(request), request.headers.get("user-agent"))
+    return LoginRequestOut(request_id=req.id, poll_secret=poll_secret,
+                           bot_url=telegram.bot_url(service.LOGIN_START_PREFIX + start_token),
+                           expires_in=settings.TELEGRAM_LOGIN_TTL_SECONDS)
+
+
+@router.post("/telegram/poll", response_model=LoginPollOut)
+async def telegram_poll(body: LoginPollIn, request: Request, response: Response, db: DbSession):
+    status, user = await service.poll_login(db, body.request_id, body.poll_secret)
+    if user is None:
+        return LoginPollOut(status=status)
+    return LoginPollOut(status=status, login=await _login(db, user, False, request, response))
 
 
 @router.post("/refresh", response_model=TokenOut)

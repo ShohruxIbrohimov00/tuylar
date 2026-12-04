@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Bell, CircleCheckBig, UserPlus } from "lucide-react";
+import { Bell, CalendarCheck, CalendarX, CircleCheckBig, FileText, MessageCircle, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel } from "@/components/app/panel";
@@ -59,9 +59,21 @@ export function NotificationsView() {
         href: weddingId ? `/toylar/${weddingId}/mehmonlar` : null,
       };
     }
+    const deal = str(p.inquiryId) ? `/kelishuv/${str(p.inquiryId)}` : null;
     if (n.type === "inquiry_received") {
-      return { icon: Bell, text: t("inquiryReceived", { name: str(p.name) || "—" }), href: "/biznes" };
+      return { icon: Bell, text: t("inquiryReceived", { name: str(p.name) || "—" }), href: deal ?? "/biznes" };
     }
+    // Kelishuv: yozishma, taklif va bron — havola yagona kelishuv sahifasiga
+    const who = str(p.vendorName) || "—";
+    if (n.type === "message_received") {
+      return { icon: MessageCircle, text: t(str(p.from) === "client" ? "messageFromClient" : "messageFromVendor", { name: who }), href: deal };
+    }
+    if (n.type === "offer_received") {
+      return { icon: FileText, text: t(str(p.from) === "client" ? "offerFromClient" : "offerFromVendor", { name: who }), href: deal };
+    }
+    if (n.type === "offer_declined") return { icon: FileText, text: t("offerDeclined", { name: who }), href: deal };
+    if (n.type === "booking_confirmed") return { icon: CalendarCheck, text: t("bookingConfirmed", { name: who }), href: deal };
+    if (n.type === "booking_cancelled") return { icon: CalendarX, text: t("bookingCancelled", { name: who }), href: deal };
     if (n.type === "vendor_approved") return { icon: CircleCheckBig, text: t("vendorApproved"), href: "/biznes" };
     if (n.type === "vendor_rejected") return { icon: Bell, text: t("vendorRejected", { reason: str(p.reason) }), href: "/biznes" };
     if (n.type === "vendor_suspended") return { icon: Bell, text: t("vendorSuspended", { reason: str(p.reason) }), href: "/biznes" };
