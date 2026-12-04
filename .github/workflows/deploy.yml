@@ -73,22 +73,31 @@ jobs:
     environment: production
     env:
       SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_USER: ${{ secrets.SSH_USER || 'root' }}
       SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      # sshpass parolni shu nomli o'zgaruvchidan o'qiydi (buyruq satrida ko'rinmaydi)
+      SSHPASS: ${{ secrets.SSH_PASSWORD }}
       APP_DIR: ${{ vars.APP_DIR || '/opt/tuylar' }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: SSH kalitini sozlash
+      - name: SSH ulanishini sozlash (kalit yoki parol)
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$SSH_PRIVATE_KEY" \
-            || { echo "SSH_HOST, SSH_USER va SSH_PRIVATE_KEY secrets kerak (deploy/README.md)"; exit 1; }
+          test -n "$SSH_HOST" || { echo "SSH_HOST secret kerak (deploy/README.md)"; exit 1; }
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$SSH_PRIVATE_KEY" ]; then
+            printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+            chmod 600 ~/.ssh/id_deploy
+            echo "RSH=ssh -i $HOME/.ssh/id_deploy -o BatchMode=yes -o ConnectTimeout=20 -p $SSH_PORT" >> "$GITHUB_ENV"
+          elif [ -n "$SSHPASS" ]; then
+            command -v sshpass >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq sshpass; }
+            echo "RSH=sshpass -e ssh -o PubkeyAuthentication=no -o ConnectTimeout=20 -p $SSH_PORT" >> "$GITHUB_ENV"
+          else
+            echo "SSH_PASSWORD yoki SSH_PRIVATE_KEY secret kerak (deploy/README.md)"; exit 1
+          fi
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
@@ -96,13 +105,27 @@ jobs:
             ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts
           fi
 
+      - name: Serverni tayyorlash (Docker, papka; band port bo'lsa to'xtaydi)
+        run: $RSH "$SSH_USER@$SSH_HOST" "bash -s -- '$APP_DIR'" < deploy/server-prepare.sh
+
       - name: Kodni serverga ko'chirish
         run: |
           rsync -az --delete \
             --exclude '.git/' --exclude '.env' --exclude 'node_modules/' --exclude '.next/' \
             --exclude '.venv/' --exclude 'venv/' --exclude '__pycache__/' --exclude 'backend/storage/' \
-            -e "ssh -i ~/.ssh/id_deploy -p $SSH_PORT" \
+            -e "$RSH" \
             ./ "$SSH_USER@$SSH_HOST:$APP_DIR/"
 
+      - name: Server sozlamalari (.env)
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
+          TELEGRAM_BOT_USERNAME: ${{ vars.TELEGRAM_BOT_USERNAME }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          for key in DOMAIN ACME_EMAIL TELEGRAM_BOT_USERNAME TELEGRAM_BOT_TOKEN; do
+            printf '%s=%s\n' "$key" "${!key}"
+          done | $RSH "$SSH_USER@$SSH_HOST" "bash '$APP_DIR/deploy/write-env.sh' '$APP_DIR'"
+
       - name: Qurish va ishga tushirish
-        run: ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "bash '$APP_DIR/deploy/deploy.sh'"
+        run: $RSH "$SSH_USER@$SSH_HOST" "bash '$APP_DIR/deploy/deploy.sh'"

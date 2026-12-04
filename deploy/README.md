@@ -11,6 +11,34 @@ Maxfiy sozlamalar faqat serverdagi `/opt/tuylar/.env` faylida turadi. GitHub'ga 
 
 ---
 
+## Qisqa yo'l: serverga kirmasdan, faqat GitHub orqali
+
+Kompyuterdan SSH qilib bo'lmasa shu yo'l yetarli (telefondan ham bo'ladi). Pastdagi 2- va 3-bo'limlar kerak emas.
+Server: Ubuntu 22.04/24.04, `root` paroli bilan SSH ochiq, 80 va 443-portlar bo'sh.
+
+1. Domenda uchta A yozuv (pastdagi 1-bo'lim).
+2. GitHub: **Settings → Secrets and variables → Actions**.
+
+   | Nomi | Qiymati | Bo'lim |
+   |---|---|---|
+   | `SSH_HOST` | server IP | Secrets |
+   | `SSH_PASSWORD` | server `root` paroli | Secrets |
+   | `TELEGRAM_BOT_TOKEN` | @BotFather bergan token | Secrets |
+   | `DOMAIN` | masalan `tuylar.uz` (`https://` siz) | Variables |
+   | `TELEGRAM_BOT_USERNAME` | bot nomi, `@` siz | Variables |
+   | `ACME_EMAIL` | emailingiz | Variables |
+
+3. **Actions → Deploy → Run workflow** (`main` tarmog'ida).
+
+Deploy o'zi: portlarni tekshiradi (band bo'lsa hech narsaga tegmay to'xtaydi), Docker o'rnatadi, kodni ko'chiradi,
+`.env` ni yaratadi (maxfiy kalitlar serverda tasodifiy yaratiladi) va xizmatlarni ishga tushiradi.
+Keyingi deploylarda maxfiy kalitlar o'zgarmaydi. Serverda firewall (ufw) sozlanmaydi; baza va Redis tashqariga ochilmaydi.
+
+Sayt ishlagach **root parolini almashtiring** (va `SSH_PASSWORD` secret'ini yangilang) yoki SSH kalitga o'ting
+(`SSH_PRIVATE_KEY` berilsa parol ishlatilmaydi).
+
+---
+
 ## 1. Domen (DNS)
 
 Domen sozlamalarida uchta **A** yozuv qo'shing, hammasi Contabo serveringiz IP manziliga:
